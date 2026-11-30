@@ -22,8 +22,8 @@ const OTHER_SMU = "others";
  * Saved Flexi Talent cost calculations. A lead can have several (e.g. one per resource); saving
  * one overwrites its previous values, so there is no version history.
  *
- * General calculations, made from the Leads page for no particular lead, have no lead and belong
- * to the user who created them: each user sees and changes only their own.
+ * General calculations, made from the Leads page for no particular lead, have no lead. Like a lead's
+ * calculations they are shared: every talent manager sees and can change all of them.
  */
 @Injectable()
 export class EngagementLeadCalculationsService {
@@ -88,11 +88,9 @@ export class EngagementLeadCalculationsService {
     });
   }
 
-  async findAllGeneral(
-    userId: string,
-  ): Promise<EngagementLeadCalculationResponseDto[]> {
+  async findAllGeneral(): Promise<EngagementLeadCalculationResponseDto[]> {
     const calculations = await this.db.engagementLeadCalculation.findMany({
-      where: { engagementLeadId: null, createdBy: userId },
+      where: { engagementLeadId: null },
       orderBy: { createdAt: "asc" },
     });
 
@@ -120,7 +118,7 @@ export class EngagementLeadCalculationsService {
     dto: SaveEngagementLeadCalculationDto,
     userId: string,
   ): Promise<EngagementLeadCalculationResponseDto> {
-    await this.assertGeneralCalculationExists(calculationId, userId);
+    await this.assertGeneralCalculationExists(calculationId);
 
     const updated = await this.db.engagementLeadCalculation.update({
       where: { id: calculationId },
@@ -133,8 +131,8 @@ export class EngagementLeadCalculationsService {
     return this.toResponse(updated);
   }
 
-  async removeGeneral(calculationId: string, userId: string): Promise<void> {
-    await this.assertGeneralCalculationExists(calculationId, userId);
+  async removeGeneral(calculationId: string): Promise<void> {
+    await this.assertGeneralCalculationExists(calculationId);
 
     await this.db.engagementLeadCalculation.delete({
       where: { id: calculationId },
@@ -167,13 +165,12 @@ export class EngagementLeadCalculationsService {
     }
   }
 
-  // Someone else's general calculation, or a lead's, is reported as missing rather than forbidden.
+  // A lead's calculation can't be changed through the general calculations' URL.
   private async assertGeneralCalculationExists(
     calculationId: string,
-    userId: string,
   ): Promise<void> {
     const calculation = await this.db.engagementLeadCalculation.findFirst({
-      where: { id: calculationId, engagementLeadId: null, createdBy: userId },
+      where: { id: calculationId, engagementLeadId: null },
       select: { id: true },
     });
 

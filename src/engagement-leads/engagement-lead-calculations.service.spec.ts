@@ -257,24 +257,29 @@ describe("EngagementLeadCalculationsService", () => {
   });
 
   describe("general calculations", () => {
-    it("lists only the user's calculations without a lead", async () => {
+    it("lists everyone's calculations without a lead", async () => {
       db.engagementLeadCalculation.findMany.mockResolvedValue([
         storedCalculation({ engagementLeadId: null, createdBy: "tm-1" }),
+        storedCalculation({
+          id: "calc-2",
+          engagementLeadId: null,
+          createdBy: "tm-2",
+        }),
       ]);
 
-      const result = await service.findAllGeneral("tm-1");
+      const result = await service.findAllGeneral();
 
       expect(db.engagementLeadCalculation.findMany).toHaveBeenCalledWith({
-        where: { engagementLeadId: null, createdBy: "tm-1" },
+        where: { engagementLeadId: null },
         orderBy: { createdAt: "asc" },
       });
-      expect(result[0]).toMatchObject({
-        engagementLeadId: null,
-        smu: "Others",
-      });
+      expect(result.map((calculation) => calculation.createdBy)).toEqual([
+        "tm-1",
+        "tm-2",
+      ]);
     });
 
-    it("saves a calculation without a lead, owned by the user", async () => {
+    it("saves a calculation without a lead with who saved it", async () => {
       await service.createGeneral({ smu: "EURP", durationWeeks: 12 }, "tm-1");
 
       expect(db.engagementLead.findUnique).not.toHaveBeenCalled();
@@ -289,32 +294,32 @@ describe("EngagementLeadCalculationsService", () => {
       });
     });
 
-    it("updates and deletes only the user's own general calculation", async () => {
-      await service.updateGeneral("calc-1", { smu: "EURP" }, "tm-1");
-      await service.removeGeneral("calc-1", "tm-1");
+    it("lets anyone update and delete a general calculation", async () => {
+      await service.updateGeneral("calc-1", { smu: "EURP" }, "tm-2");
+      await service.removeGeneral("calc-1");
 
       expect(db.engagementLeadCalculation.findFirst).toHaveBeenCalledWith({
-        where: { id: "calc-1", engagementLeadId: null, createdBy: "tm-1" },
+        where: { id: "calc-1", engagementLeadId: null },
         select: { id: true },
       });
       expect(db.engagementLeadCalculation.update).toHaveBeenCalledWith({
         where: { id: "calc-1" },
-        data: expect.objectContaining({ smu: "EURP", updatedBy: "tm-1" }),
+        data: expect.objectContaining({ smu: "EURP", updatedBy: "tm-2" }),
       });
       expect(db.engagementLeadCalculation.delete).toHaveBeenCalledWith({
         where: { id: "calc-1" },
       });
     });
 
-    it("treats another user's calculation as not found", async () => {
+    it("does not reach a lead's calculation through the general routes", async () => {
       db.engagementLeadCalculation.findFirst.mockResolvedValue(null);
 
       await expect(
-        service.updateGeneral("calc-1", { smu: "EURP" }, "tm-2"),
+        service.updateGeneral("lead-calc", { smu: "EURP" }, "tm-1"),
       ).rejects.toBeInstanceOf(NotFoundException);
-      await expect(
-        service.removeGeneral("calc-1", "tm-2"),
-      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(service.removeGeneral("lead-calc")).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
       expect(db.engagementLeadCalculation.update).not.toHaveBeenCalled();
       expect(db.engagementLeadCalculation.delete).not.toHaveBeenCalled();
     });
