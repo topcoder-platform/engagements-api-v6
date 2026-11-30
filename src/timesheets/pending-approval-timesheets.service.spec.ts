@@ -166,11 +166,11 @@ describe("PendingApprovalTimesheetsService", () => {
       );
 
       expect(result.data.map((row) => [row.id, row.entryIds])).toEqual([
+        [`asg1:${firstSubmission.toISOString()}:1001`, ["e3"]],
         ["asg1:entry:e1", ["e1"]],
         ["asg1:entry:e2", ["e2"]],
-        [`asg1:${firstSubmission.toISOString()}:1001`, ["e3"]],
       ]);
-      expect(result.data[0].submittedAt).toBeNull();
+      expect(result.data[1].submittedAt).toBeNull();
     });
 
     it("returns no approvers for an engagement without managers", async () => {
@@ -278,6 +278,37 @@ describe("PendingApprovalTimesheetsService", () => {
       ).toEqual([
         [["e1"], reminder],
         [["e2"], null],
+      ]);
+    });
+
+    it("lists the oldest submission first, then entries without a submission time", async () => {
+      db.engagementTimesheetEntry.findMany.mockResolvedValue([
+        entry({
+          id: "newest",
+          submittedAt: secondSubmission,
+          assignment: assignment({
+            engagement: { title: "A Engagement", projectId: "100" },
+          }),
+        }),
+        entry({ id: "unsubmitted", submittedAt: null, submittedBy: null }),
+        entry({
+          id: "oldest",
+          assignment: assignment({
+            id: "asg2",
+            engagement: { title: "Z Engagement", projectId: "100" },
+          }),
+        }),
+      ]);
+
+      const result = await service.findPendingApprovals(
+        { page: 1, perPage: 20 },
+        admin,
+      );
+
+      expect(result.data.map((row) => row.entryIds)).toEqual([
+        ["oldest"],
+        ["newest"],
+        ["unsubmitted"],
       ]);
     });
 

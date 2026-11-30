@@ -33,7 +33,7 @@ export class ApprovedTimesheetsController {
     description:
       "One row per approval: the unpaid entries one approver approved together on one assignment, \
       with the work period they cover, their hours, the approver, and the approval comment. Paid \
-      entries drop off the list. An administrator sees every engagement; a TM sees only engagements \
+      entries drop off the list, and so does an approval whose hours add up to zero. An administrator sees every engagement; a TM sees only engagements \
       on projects they are a member of.",
   })
   @ApiResponse({

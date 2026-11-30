@@ -585,6 +585,8 @@ describe("EngagementLeadsService", () => {
       expect(db.engagementLead.update).toHaveBeenCalledWith({
         where: { id: "lead-1" },
         data: {
+          updatedAt: expect.any(Date),
+          updatedBy: "tm-handle",
           notes: {
             create: {
               content: "Call back next week.",
@@ -622,6 +624,8 @@ describe("EngagementLeadsService", () => {
         expect(db.engagementLead.update).toHaveBeenCalledWith(
           expect.objectContaining({
             data: {
+              updatedAt: expect.any(Date),
+              updatedBy: "tm",
               notes: {
                 create: {
                   content: "Follow up with the account.",
