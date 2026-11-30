@@ -69,6 +69,10 @@ describe("PendingApprovalTimesheetsService", () => {
       engagementTimesheetEntry: { findMany: jest.fn().mockResolvedValue([]) },
       engagementAssignment: { findMany: jest.fn().mockResolvedValue([]) },
       engagementManager: { findMany: jest.fn() },
+      engagementTimesheetReminder: {
+        findMany: jest.fn().mockResolvedValue([]),
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
     };
     access = new TimesheetAccessService(db);
     jest.spyOn(access, "findActiveManagers").mockResolvedValue(managers);
@@ -129,6 +133,7 @@ describe("PendingApprovalTimesheetsService", () => {
         hours: 15.25,
         entryIds: ["e1", "e2"],
         approvers: managers.get("eng1"),
+        reminderSentAt: null,
       });
       expect(result.data[1]).toMatchObject({
         workPeriodStart: "2026-10-12",
@@ -243,6 +248,39 @@ describe("PendingApprovalTimesheetsService", () => {
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
+    it("shows the last reminder sent since the submission", async () => {
+      const reminder = new Date("2026-10-15T08:00:00.000Z");
+      db.engagementTimesheetEntry.findMany.mockResolvedValue([
+        entry({ id: "e1" }),
+        entry({
+          id: "e2",
+          workDate: utcDate("2026-10-12"),
+          submittedAt: secondSubmission,
+        }),
+      ]);
+      db.engagementTimesheetReminder.findMany.mockResolvedValue([
+        { engagementAssignmentId: "asg1", sentAt: reminder },
+      ]);
+
+      const result = await service.findPendingApprovals(
+        { page: 1, perPage: 20 },
+        admin,
+      );
+
+      expect(db.engagementTimesheetReminder.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { engagementAssignmentId: { in: ["asg1"] }, type: "APPROVAL" },
+        }),
+      );
+      // Sent after the first submission; the second was submitted after it.
+      expect(
+        result.data.map((row) => [row.entryIds, row.reminderSentAt]),
+      ).toEqual([
+        [["e1"], reminder],
+        [["e2"], null],
+      ]);
+    });
+
     it("paginates the grouped rows", async () => {
       db.engagementTimesheetEntry.findMany.mockResolvedValue([
         entry({ id: "e1" }),
@@ -345,6 +383,21 @@ describe("PendingApprovalTimesheetsService", () => {
           { engagementId: "eng3", engagementTitle: "Designer" },
         ],
         skippedAssignmentIds: ["stale"],
+      });
+      // eng3 has no manager, so its assignment was not reminded about.
+      expect(db.engagementTimesheetReminder.createMany).toHaveBeenCalledWith({
+        data: [
+          {
+            engagementAssignmentId: "asg1",
+            type: "APPROVAL",
+            sentBy: "3003",
+          },
+          {
+            engagementAssignmentId: "asg2",
+            type: "APPROVAL",
+            sentBy: "3003",
+          },
+        ],
       });
     });
 

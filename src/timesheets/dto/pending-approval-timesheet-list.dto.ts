@@ -153,6 +153,14 @@ export class PendingApprovalTimesheetRowDto {
     isArray: true,
   })
   approvers: PendingApprovalTimesheetApproverDto[];
+
+  @ApiPropertyOptional({
+    description:
+      "When an approval reminder was last sent to this engagement's managers about this submission. Null when none was sent since it was submitted.",
+    type: Date,
+    nullable: true,
+  })
+  reminderSentAt: Date | null;
 }
 
 export class PendingApprovalTimesheetListMetaDto {

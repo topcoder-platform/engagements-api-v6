@@ -5,7 +5,12 @@ import {
   Logger,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { AssignmentStatus, Prisma, TimesheetEntryStatus } from "@prisma/client";
+import {
+  AssignmentStatus,
+  Prisma,
+  TimesheetEntryStatus,
+  TimesheetReminderType,
+} from "@prisma/client";
 import { ERROR_MESSAGES } from "../common/constants";
 import { getTestProjectIds } from "../common/project-ids.util";
 import { DbService } from "../db/db.service";
@@ -53,6 +58,14 @@ type PendingAssignment = Prisma.EngagementAssignmentGetPayload<{
 interface WorkPeriod {
   fromDate: Date;
   toDate: Date;
+}
+
+function reminderKey(assignmentId: string, fromDate: Date, toDate: Date) {
+  return [
+    assignmentId,
+    toWorkDateString(fromDate),
+    toWorkDateString(toDate),
+  ].join(":");
 }
 
 /**
@@ -188,6 +201,12 @@ export class PendingSubmissionTimesheetsService {
       );
     const sentCount = recipients.filter((recipient) => recipient.sent).length;
 
+    await this.recordReminders(
+      assignments.filter((_assignment, index) => recipients[index].sent),
+      period,
+      authUser,
+    );
+
     this.logger.log(
       `Timesheet submission reminders requested by ${authUser?.userId ?? "unknown"}: ` +
         `${sentCount}/${recipients.length} members reminded for ` +
@@ -195,6 +214,84 @@ export class PendingSubmissionTimesheetsService {
     );
 
     return { sentCount, recipients, skippedAssignmentIds };
+  }
+
+  /**
+   * Keeps a record of the reminders that went out, for the list's Reminder Sent column. The emails are
+   * already on their way, so a failed write is logged rather than reported as a failed send.
+   */
+  private async recordReminders(
+    assignments: PendingAssignment[],
+    period: WorkPeriod,
+    authUser?: Record<string, any>,
+  ): Promise<void> {
+    if (!assignments.length) {
+      return;
+    }
+
+    try {
+      await this.db.engagementTimesheetReminder.createMany({
+        data: assignments.map((assignment) => {
+          const workPeriod = this.clipToAssignment(assignment, period);
+
+          return {
+            engagementAssignmentId: assignment.id,
+            type: TimesheetReminderType.SUBMISSION,
+            fromDate: workPeriod.fromDate,
+            toDate: workPeriod.toDate,
+            sentBy: authUser?.userId ? String(authUser.userId) : null,
+          };
+        }),
+      });
+    } catch (error) {
+      this.logger.error(
+        `Failed to record timesheet submission reminders: ${
+          error instanceof Error ? error.message : "unknown error"
+        }`,
+      );
+    }
+  }
+
+  /**
+   * When each listed assignment was last reminded about the exact period its row shows. A reminder
+   * about another period is not about this row, so it does not count.
+   */
+  private async findLastReminders(
+    assignments: PendingAssignment[],
+  ): Promise<Map<string, Date>> {
+    const reminders = await this.db.engagementTimesheetReminder.findMany({
+      where: {
+        engagementAssignmentId: {
+          in: assignments.map((assignment) => assignment.id),
+        },
+        type: TimesheetReminderType.SUBMISSION,
+      },
+      select: {
+        engagementAssignmentId: true,
+        fromDate: true,
+        toDate: true,
+        sentAt: true,
+      },
+      orderBy: { sentAt: "desc" },
+    });
+    const lastSent = new Map<string, Date>();
+
+    reminders.forEach((reminder) => {
+      if (!reminder.fromDate || !reminder.toDate) {
+        return;
+      }
+
+      const key = reminderKey(
+        reminder.engagementAssignmentId,
+        reminder.fromDate,
+        reminder.toDate,
+      );
+      if (!lastSent.has(key)) {
+        lastSent.set(key, reminder.sentAt);
+      }
+    });
+
+    return lastSent;
   }
 
   private assertAdministrator(authUser?: Record<string, any>): void {
@@ -283,9 +380,12 @@ export class PendingSubmissionTimesheetsService {
       return [];
     }
 
-    const managersByEngagement = await this.access.findActiveManagers(
-      assignments.map((assignment) => assignment.engagementId),
-    );
+    const [managersByEngagement, lastReminders] = await Promise.all([
+      this.access.findActiveManagers(
+        assignments.map((assignment) => assignment.engagementId),
+      ),
+      this.findLastReminders(assignments),
+    ]);
 
     return assignments.map((assignment) => {
       const workPeriod = this.clipToAssignment(assignment, period);
@@ -301,6 +401,10 @@ export class PendingSubmissionTimesheetsService {
         workPeriodStart: toWorkDateString(workPeriod.fromDate),
         workPeriodEnd: toWorkDateString(workPeriod.toDate),
         approvers: managersByEngagement.get(assignment.engagementId) ?? [],
+        reminderSentAt:
+          lastReminders.get(
+            reminderKey(assignment.id, workPeriod.fromDate, workPeriod.toDate),
+          ) ?? null,
       };
     });
   }

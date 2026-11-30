@@ -333,6 +333,16 @@ exports.Prisma.EngagementManagerScalarFieldEnum = {
   removedBy: 'removedBy'
 };
 
+exports.Prisma.EngagementTimesheetReminderScalarFieldEnum = {
+  id: 'id',
+  engagementAssignmentId: 'engagementAssignmentId',
+  type: 'type',
+  fromDate: 'fromDate',
+  toDate: 'toDate',
+  sentAt: 'sentAt',
+  sentBy: 'sentBy'
+};
+
 exports.Prisma.SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -491,6 +501,11 @@ exports.TimesheetAuditAction = exports.$Enums.TimesheetAuditAction = {
   DELETED: 'DELETED'
 };
 
+exports.TimesheetReminderType = exports.$Enums.TimesheetReminderType = {
+  SUBMISSION: 'SUBMISSION',
+  APPROVAL: 'APPROVAL'
+};
+
 exports.Prisma.ModelName = {
   Engagement: 'Engagement',
   EngagementApplication: 'EngagementApplication',
@@ -502,7 +517,8 @@ exports.Prisma.ModelName = {
   EngagementLeadCalculation: 'EngagementLeadCalculation',
   EngagementTimesheetEntry: 'EngagementTimesheetEntry',
   EngagementTimesheetAudit: 'EngagementTimesheetAudit',
-  EngagementManager: 'EngagementManager'
+  EngagementManager: 'EngagementManager',
+  EngagementTimesheetReminder: 'EngagementTimesheetReminder'
 };
 
 /**
