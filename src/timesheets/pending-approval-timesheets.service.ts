@@ -51,6 +51,10 @@ interface SubmissionGroup {
   entries: SubmittedEntry[];
 }
 
+function submittedTime(group: SubmissionGroup): number {
+  return group.entries[0].submittedAt?.getTime() ?? Number.POSITIVE_INFINITY;
+}
+
 /**
  * The submitted-but-unapproved timesheets behind the Work App's Pending Timesheet Approvals tab, and
  * the reminder emails an administrator sends from it to the engagements' managers.
@@ -259,8 +263,11 @@ export class PendingApprovalTimesheetsService {
       }
     });
 
+    // Oldest submission first, so whatever has waited longest for a manager is at the top. Entries
+    // without a submission time go last; the engagement and member settle ties.
     return Array.from(groupsById.values()).sort(
       (left, right) =>
+        submittedTime(left) - submittedTime(right) ||
         left.assignment.engagement.title.localeCompare(
           right.assignment.engagement.title,
         ) ||
