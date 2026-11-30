@@ -302,7 +302,10 @@ export class EngagementLeadResponseDto {
   @ApiProperty()
   createdAt: Date;
 
-  @ApiProperty()
+  @ApiProperty({
+    description:
+      "When the lead last changed: a status change or a note. Cost calculations do not count.",
+  })
   updatedAt: Date;
 }
 
