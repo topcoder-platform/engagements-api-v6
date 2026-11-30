@@ -5,7 +5,11 @@ import {
   Logger,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { Prisma, TimesheetEntryStatus } from "@prisma/client";
+import {
+  Prisma,
+  TimesheetEntryStatus,
+  TimesheetReminderType,
+} from "@prisma/client";
 import { ERROR_MESSAGES } from "../common/constants";
 import { getTestProjectIds } from "../common/project-ids.util";
 import { DbService } from "../db/db.service";
@@ -218,6 +222,23 @@ export class PendingApprovalTimesheetsService {
     );
     const sentCount = recipients.filter((recipient) => recipient.sent).length;
 
+    // An assignment was reminded about when at least one of its engagement's managers got the email.
+    const remindedUserIds = new Set(
+      recipients
+        .filter((recipient) => recipient.sent)
+        .map((recipient) => recipient.userId),
+    );
+    await this.recordReminders(
+      assignments
+        .filter((assignment) =>
+          (managersByEngagement.get(assignment.engagementId) ?? []).some(
+            (manager) => remindedUserIds.has(manager.userId),
+          ),
+        )
+        .map((assignment) => assignment.id),
+      authUser,
+    );
+
     this.logger.log(
       `Timesheet approval reminders requested by ${authUser?.userId ?? "unknown"}: ` +
         `${sentCount}/${recipients.length} managers reminded across ${engagementTitles.size} engagements.`,
@@ -229,6 +250,58 @@ export class PendingApprovalTimesheetsService {
       engagementsWithoutManagers,
       skippedAssignmentIds,
     };
+  }
+
+  /**
+   * Keeps a record of the reminders that went out, for the list's Reminder Sent column. The emails are
+   * already on their way, so a failed write is logged rather than reported as a failed send.
+   */
+  private async recordReminders(
+    assignmentIds: string[],
+    authUser?: Record<string, any>,
+  ): Promise<void> {
+    if (!assignmentIds.length) {
+      return;
+    }
+
+    try {
+      await this.db.engagementTimesheetReminder.createMany({
+        data: assignmentIds.map((assignmentId) => ({
+          engagementAssignmentId: assignmentId,
+          type: TimesheetReminderType.APPROVAL,
+          sentBy: authUser?.userId ? String(authUser.userId) : null,
+        })),
+      });
+    } catch (error) {
+      this.logger.error(
+        `Failed to record timesheet approval reminders: ${
+          error instanceof Error ? error.message : "unknown error"
+        }`,
+      );
+    }
+  }
+
+  /** When each listed assignment's managers were last reminded. */
+  private async findLastReminders(
+    assignmentIds: string[],
+  ): Promise<Map<string, Date>> {
+    const reminders = await this.db.engagementTimesheetReminder.findMany({
+      where: {
+        engagementAssignmentId: { in: assignmentIds },
+        type: TimesheetReminderType.APPROVAL,
+      },
+      select: { engagementAssignmentId: true, sentAt: true },
+      orderBy: { sentAt: "desc" },
+    });
+    const lastSent = new Map<string, Date>();
+
+    reminders.forEach((reminder) => {
+      if (!lastSent.has(reminder.engagementAssignmentId)) {
+        lastSent.set(reminder.engagementAssignmentId, reminder.sentAt);
+      }
+    });
+
+    return lastSent;
   }
 
   private assertAdministrator(authUser?: Record<string, any>): void {
@@ -286,12 +359,19 @@ export class PendingApprovalTimesheetsService {
       return [];
     }
 
-    const managersByEngagement = await this.access.findActiveManagers(
-      groups.map((group) => group.assignment.engagementId),
-    );
+    const [managersByEngagement, lastReminders] = await Promise.all([
+      this.access.findActiveManagers(
+        groups.map((group) => group.assignment.engagementId),
+      ),
+      this.findLastReminders(
+        Array.from(new Set(groups.map((group) => group.assignment.id))),
+      ),
+    ]);
 
     return groups.map((group) => {
       const { assignment, entries } = group;
+      const submittedAt = entries[0].submittedAt;
+      const lastReminder = lastReminders.get(assignment.id);
       // Summed in hundredths so float drift cannot leak into an hours figure.
       const hundredths = entries.reduce(
         (total, entry) =>
@@ -313,6 +393,12 @@ export class PendingApprovalTimesheetsService {
         hours: hundredths / 100,
         entryIds: entries.map((entry) => entry.id),
         approvers: managersByEngagement.get(assignment.engagementId) ?? [],
+        // A reminder sent before this submission was about an earlier one, so it does not count.
+        reminderSentAt:
+          lastReminder &&
+          (!submittedAt || lastReminder.getTime() >= submittedAt.getTime())
+            ? lastReminder
+            : null,
       };
     });
   }

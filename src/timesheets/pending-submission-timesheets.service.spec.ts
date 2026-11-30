@@ -72,6 +72,10 @@ describe("PendingSubmissionTimesheetsService", () => {
         count: jest.fn().mockResolvedValue(0),
       },
       engagementManager: { findMany: jest.fn() },
+      engagementTimesheetReminder: {
+        findMany: jest.fn().mockResolvedValue([]),
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
     };
     access = new TimesheetAccessService(db);
     jest.spyOn(access, "findActiveManagers").mockResolvedValue(managers);
@@ -124,10 +128,60 @@ describe("PendingSubmissionTimesheetsService", () => {
             workPeriodStart: "2026-11-09",
             workPeriodEnd: "2026-11-13",
             approvers: managers.get("eng1"),
+            reminderSentAt: null,
           },
         ],
         meta: { page: 1, perPage: 20, totalCount: 1, totalPages: 1 },
       });
+    });
+
+    it("shows when the member was last reminded about the period the row shows", async () => {
+      const lastReminder = new Date("2026-11-17T08:00:00.000Z");
+      db.engagementAssignment.findMany.mockResolvedValue([
+        assignment(),
+        assignment({ id: "asg2", memberHandle: "janedoe" }),
+      ]);
+      db.engagementAssignment.count.mockResolvedValue(2);
+      db.engagementTimesheetReminder.findMany.mockResolvedValue([
+        {
+          engagementAssignmentId: "asg1",
+          fromDate: new Date("2026-11-09T00:00:00.000Z"),
+          toDate: new Date("2026-11-13T00:00:00.000Z"),
+          sentAt: lastReminder,
+        },
+        {
+          engagementAssignmentId: "asg1",
+          fromDate: new Date("2026-11-09T00:00:00.000Z"),
+          toDate: new Date("2026-11-13T00:00:00.000Z"),
+          sentAt: new Date("2026-11-16T08:00:00.000Z"),
+        },
+        // About another week, so not about this row.
+        {
+          engagementAssignmentId: "asg2",
+          fromDate: new Date("2026-11-02T00:00:00.000Z"),
+          toDate: new Date("2026-11-06T00:00:00.000Z"),
+          sentAt: lastReminder,
+        },
+      ]);
+
+      const result = await service.findPendingSubmissions(
+        { ...period, page: 1, perPage: 20 },
+        admin,
+      );
+
+      expect(db.engagementTimesheetReminder.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            engagementAssignmentId: { in: ["asg1", "asg2"] },
+            type: "SUBMISSION",
+          },
+          orderBy: { sentAt: "desc" },
+        }),
+      );
+      expect(result.data.map((row) => row.reminderSentAt)).toEqual([
+        lastReminder,
+        null,
+      ]);
     });
 
     it("clips the work period to an assignment that starts or ends inside it", async () => {
@@ -307,6 +361,32 @@ describe("PendingSubmissionTimesheetsService", () => {
         ],
         skippedAssignmentIds: ["stale"],
       });
+      // Only the reminder that went out is recorded, with the period it asked about.
+      expect(db.engagementTimesheetReminder.createMany).toHaveBeenCalledWith({
+        data: [
+          {
+            engagementAssignmentId: "asg1",
+            type: "SUBMISSION",
+            fromDate: new Date("2026-11-09T00:00:00.000Z"),
+            toDate: new Date("2026-11-13T00:00:00.000Z"),
+            sentBy: "3003",
+          },
+        ],
+      });
+    });
+
+    it("still reports the reminders when recording them fails", async () => {
+      db.engagementAssignment.findMany.mockResolvedValue([assignment()]);
+      db.engagementTimesheetReminder.createMany.mockRejectedValue(
+        new Error("database unavailable"),
+      );
+
+      const result = await service.sendReminders(
+        { ...period, assignmentIds: ["asg1"] },
+        admin,
+      );
+
+      expect(result.sentCount).toBe(1);
     });
 
     it("fails clearly when the reminder template is not configured", async () => {

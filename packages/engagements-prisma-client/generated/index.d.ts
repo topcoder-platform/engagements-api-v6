@@ -73,6 +73,12 @@ export type EngagementTimesheetAudit = $Result.DefaultSelection<Prisma.$Engageme
  * 
  */
 export type EngagementManager = $Result.DefaultSelection<Prisma.$EngagementManagerPayload>
+/**
+ * Model EngagementTimesheetReminder
+ * A timesheet reminder email that went out for an assignment, so the pending timesheet lists can show
+ * when one was last sent. Only reminders handed to the email service are recorded.
+ */
+export type EngagementTimesheetReminder = $Result.DefaultSelection<Prisma.$EngagementTimesheetReminderPayload>
 
 /**
  * Enums
@@ -264,6 +270,14 @@ export const LeadCalculationCommercialInput: {
 
 export type LeadCalculationCommercialInput = (typeof LeadCalculationCommercialInput)[keyof typeof LeadCalculationCommercialInput]
 
+
+export const TimesheetReminderType: {
+  SUBMISSION: 'SUBMISSION',
+  APPROVAL: 'APPROVAL'
+};
+
+export type TimesheetReminderType = (typeof TimesheetReminderType)[keyof typeof TimesheetReminderType]
+
 }
 
 export type EngagementStatus = $Enums.EngagementStatus
@@ -337,6 +351,10 @@ export const LeadCalculationMemberInput: typeof $Enums.LeadCalculationMemberInpu
 export type LeadCalculationCommercialInput = $Enums.LeadCalculationCommercialInput
 
 export const LeadCalculationCommercialInput: typeof $Enums.LeadCalculationCommercialInput
+
+export type TimesheetReminderType = $Enums.TimesheetReminderType
+
+export const TimesheetReminderType: typeof $Enums.TimesheetReminderType
 
 /**
  * ##  Prisma Client ʲˢ
@@ -568,6 +586,16 @@ export class PrismaClient<
     * ```
     */
   get engagementManager(): Prisma.EngagementManagerDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.engagementTimesheetReminder`: Exposes CRUD operations for the **EngagementTimesheetReminder** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more EngagementTimesheetReminders
+    * const engagementTimesheetReminders = await prisma.engagementTimesheetReminder.findMany()
+    * ```
+    */
+  get engagementTimesheetReminder(): Prisma.EngagementTimesheetReminderDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -1025,7 +1053,8 @@ export namespace Prisma {
     EngagementLeadCalculation: 'EngagementLeadCalculation',
     EngagementTimesheetEntry: 'EngagementTimesheetEntry',
     EngagementTimesheetAudit: 'EngagementTimesheetAudit',
-    EngagementManager: 'EngagementManager'
+    EngagementManager: 'EngagementManager',
+    EngagementTimesheetReminder: 'EngagementTimesheetReminder'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -1041,7 +1070,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "engagement" | "engagementApplication" | "engagementAssignment" | "engagementFeedback" | "memberExperience" | "engagementLead" | "engagementLeadNote" | "engagementLeadCalculation" | "engagementTimesheetEntry" | "engagementTimesheetAudit" | "engagementManager"
+      modelProps: "engagement" | "engagementApplication" | "engagementAssignment" | "engagementFeedback" | "memberExperience" | "engagementLead" | "engagementLeadNote" | "engagementLeadCalculation" | "engagementTimesheetEntry" | "engagementTimesheetAudit" | "engagementManager" | "engagementTimesheetReminder"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1859,6 +1888,80 @@ export namespace Prisma {
           }
         }
       }
+      EngagementTimesheetReminder: {
+        payload: Prisma.$EngagementTimesheetReminderPayload<ExtArgs>
+        fields: Prisma.EngagementTimesheetReminderFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.EngagementTimesheetReminderFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.EngagementTimesheetReminderFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>
+          }
+          findFirst: {
+            args: Prisma.EngagementTimesheetReminderFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.EngagementTimesheetReminderFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>
+          }
+          findMany: {
+            args: Prisma.EngagementTimesheetReminderFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>[]
+          }
+          create: {
+            args: Prisma.EngagementTimesheetReminderCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>
+          }
+          createMany: {
+            args: Prisma.EngagementTimesheetReminderCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.EngagementTimesheetReminderCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>[]
+          }
+          delete: {
+            args: Prisma.EngagementTimesheetReminderDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>
+          }
+          update: {
+            args: Prisma.EngagementTimesheetReminderUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>
+          }
+          deleteMany: {
+            args: Prisma.EngagementTimesheetReminderDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.EngagementTimesheetReminderUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.EngagementTimesheetReminderUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>[]
+          }
+          upsert: {
+            args: Prisma.EngagementTimesheetReminderUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>
+          }
+          aggregate: {
+            args: Prisma.EngagementTimesheetReminderAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateEngagementTimesheetReminder>
+          }
+          groupBy: {
+            args: Prisma.EngagementTimesheetReminderGroupByArgs<ExtArgs>
+            result: $Utils.Optional<EngagementTimesheetReminderGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.EngagementTimesheetReminderCountArgs<ExtArgs>
+            result: $Utils.Optional<EngagementTimesheetReminderCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -1993,6 +2096,7 @@ export namespace Prisma {
     engagementTimesheetEntry?: EngagementTimesheetEntryOmit
     engagementTimesheetAudit?: EngagementTimesheetAuditOmit
     engagementManager?: EngagementManagerOmit
+    engagementTimesheetReminder?: EngagementTimesheetReminderOmit
   }
 
   /* Types for Logging */
@@ -2134,12 +2238,14 @@ export namespace Prisma {
     feedback: number
     memberExperiences: number
     timesheetEntries: number
+    timesheetReminders: number
   }
 
   export type EngagementAssignmentCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     feedback?: boolean | EngagementAssignmentCountOutputTypeCountFeedbackArgs
     memberExperiences?: boolean | EngagementAssignmentCountOutputTypeCountMemberExperiencesArgs
     timesheetEntries?: boolean | EngagementAssignmentCountOutputTypeCountTimesheetEntriesArgs
+    timesheetReminders?: boolean | EngagementAssignmentCountOutputTypeCountTimesheetRemindersArgs
   }
 
   // Custom InputTypes
@@ -2172,6 +2278,13 @@ export namespace Prisma {
    */
   export type EngagementAssignmentCountOutputTypeCountTimesheetEntriesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: EngagementTimesheetEntryWhereInput
+  }
+
+  /**
+   * EngagementAssignmentCountOutputType without action
+   */
+  export type EngagementAssignmentCountOutputTypeCountTimesheetRemindersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EngagementTimesheetReminderWhereInput
   }
 
 
@@ -5375,6 +5488,7 @@ export namespace Prisma {
     feedback?: boolean | EngagementAssignment$feedbackArgs<ExtArgs>
     memberExperiences?: boolean | EngagementAssignment$memberExperiencesArgs<ExtArgs>
     timesheetEntries?: boolean | EngagementAssignment$timesheetEntriesArgs<ExtArgs>
+    timesheetReminders?: boolean | EngagementAssignment$timesheetRemindersArgs<ExtArgs>
     _count?: boolean | EngagementAssignmentCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["engagementAssignment"]>
 
@@ -5461,6 +5575,7 @@ export namespace Prisma {
     feedback?: boolean | EngagementAssignment$feedbackArgs<ExtArgs>
     memberExperiences?: boolean | EngagementAssignment$memberExperiencesArgs<ExtArgs>
     timesheetEntries?: boolean | EngagementAssignment$timesheetEntriesArgs<ExtArgs>
+    timesheetReminders?: boolean | EngagementAssignment$timesheetRemindersArgs<ExtArgs>
     _count?: boolean | EngagementAssignmentCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type EngagementAssignmentIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5477,6 +5592,7 @@ export namespace Prisma {
       feedback: Prisma.$EngagementFeedbackPayload<ExtArgs>[]
       memberExperiences: Prisma.$MemberExperiencePayload<ExtArgs>[]
       timesheetEntries: Prisma.$EngagementTimesheetEntryPayload<ExtArgs>[]
+      timesheetReminders: Prisma.$EngagementTimesheetReminderPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -5908,6 +6024,7 @@ export namespace Prisma {
     feedback<T extends EngagementAssignment$feedbackArgs<ExtArgs> = {}>(args?: Subset<T, EngagementAssignment$feedbackArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementFeedbackPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     memberExperiences<T extends EngagementAssignment$memberExperiencesArgs<ExtArgs> = {}>(args?: Subset<T, EngagementAssignment$memberExperiencesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MemberExperiencePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     timesheetEntries<T extends EngagementAssignment$timesheetEntriesArgs<ExtArgs> = {}>(args?: Subset<T, EngagementAssignment$timesheetEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementTimesheetEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    timesheetReminders<T extends EngagementAssignment$timesheetRemindersArgs<ExtArgs> = {}>(args?: Subset<T, EngagementAssignment$timesheetRemindersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6429,6 +6546,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: EngagementTimesheetEntryScalarFieldEnum | EngagementTimesheetEntryScalarFieldEnum[]
+  }
+
+  /**
+   * EngagementAssignment.timesheetReminders
+   */
+  export type EngagementAssignment$timesheetRemindersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    where?: EngagementTimesheetReminderWhereInput
+    orderBy?: EngagementTimesheetReminderOrderByWithRelationInput | EngagementTimesheetReminderOrderByWithRelationInput[]
+    cursor?: EngagementTimesheetReminderWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EngagementTimesheetReminderScalarFieldEnum | EngagementTimesheetReminderScalarFieldEnum[]
   }
 
   /**
@@ -16191,6 +16332,1099 @@ export namespace Prisma {
 
 
   /**
+   * Model EngagementTimesheetReminder
+   */
+
+  export type AggregateEngagementTimesheetReminder = {
+    _count: EngagementTimesheetReminderCountAggregateOutputType | null
+    _min: EngagementTimesheetReminderMinAggregateOutputType | null
+    _max: EngagementTimesheetReminderMaxAggregateOutputType | null
+  }
+
+  export type EngagementTimesheetReminderMinAggregateOutputType = {
+    id: string | null
+    engagementAssignmentId: string | null
+    type: $Enums.TimesheetReminderType | null
+    fromDate: Date | null
+    toDate: Date | null
+    sentAt: Date | null
+    sentBy: string | null
+  }
+
+  export type EngagementTimesheetReminderMaxAggregateOutputType = {
+    id: string | null
+    engagementAssignmentId: string | null
+    type: $Enums.TimesheetReminderType | null
+    fromDate: Date | null
+    toDate: Date | null
+    sentAt: Date | null
+    sentBy: string | null
+  }
+
+  export type EngagementTimesheetReminderCountAggregateOutputType = {
+    id: number
+    engagementAssignmentId: number
+    type: number
+    fromDate: number
+    toDate: number
+    sentAt: number
+    sentBy: number
+    _all: number
+  }
+
+
+  export type EngagementTimesheetReminderMinAggregateInputType = {
+    id?: true
+    engagementAssignmentId?: true
+    type?: true
+    fromDate?: true
+    toDate?: true
+    sentAt?: true
+    sentBy?: true
+  }
+
+  export type EngagementTimesheetReminderMaxAggregateInputType = {
+    id?: true
+    engagementAssignmentId?: true
+    type?: true
+    fromDate?: true
+    toDate?: true
+    sentAt?: true
+    sentBy?: true
+  }
+
+  export type EngagementTimesheetReminderCountAggregateInputType = {
+    id?: true
+    engagementAssignmentId?: true
+    type?: true
+    fromDate?: true
+    toDate?: true
+    sentAt?: true
+    sentBy?: true
+    _all?: true
+  }
+
+  export type EngagementTimesheetReminderAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EngagementTimesheetReminder to aggregate.
+     */
+    where?: EngagementTimesheetReminderWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EngagementTimesheetReminders to fetch.
+     */
+    orderBy?: EngagementTimesheetReminderOrderByWithRelationInput | EngagementTimesheetReminderOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: EngagementTimesheetReminderWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EngagementTimesheetReminders from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EngagementTimesheetReminders.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned EngagementTimesheetReminders
+    **/
+    _count?: true | EngagementTimesheetReminderCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: EngagementTimesheetReminderMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: EngagementTimesheetReminderMaxAggregateInputType
+  }
+
+  export type GetEngagementTimesheetReminderAggregateType<T extends EngagementTimesheetReminderAggregateArgs> = {
+        [P in keyof T & keyof AggregateEngagementTimesheetReminder]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateEngagementTimesheetReminder[P]>
+      : GetScalarType<T[P], AggregateEngagementTimesheetReminder[P]>
+  }
+
+
+
+
+  export type EngagementTimesheetReminderGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EngagementTimesheetReminderWhereInput
+    orderBy?: EngagementTimesheetReminderOrderByWithAggregationInput | EngagementTimesheetReminderOrderByWithAggregationInput[]
+    by: EngagementTimesheetReminderScalarFieldEnum[] | EngagementTimesheetReminderScalarFieldEnum
+    having?: EngagementTimesheetReminderScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: EngagementTimesheetReminderCountAggregateInputType | true
+    _min?: EngagementTimesheetReminderMinAggregateInputType
+    _max?: EngagementTimesheetReminderMaxAggregateInputType
+  }
+
+  export type EngagementTimesheetReminderGroupByOutputType = {
+    id: string
+    engagementAssignmentId: string
+    type: $Enums.TimesheetReminderType
+    fromDate: Date | null
+    toDate: Date | null
+    sentAt: Date
+    sentBy: string | null
+    _count: EngagementTimesheetReminderCountAggregateOutputType | null
+    _min: EngagementTimesheetReminderMinAggregateOutputType | null
+    _max: EngagementTimesheetReminderMaxAggregateOutputType | null
+  }
+
+  type GetEngagementTimesheetReminderGroupByPayload<T extends EngagementTimesheetReminderGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<EngagementTimesheetReminderGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof EngagementTimesheetReminderGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], EngagementTimesheetReminderGroupByOutputType[P]>
+            : GetScalarType<T[P], EngagementTimesheetReminderGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type EngagementTimesheetReminderSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    engagementAssignmentId?: boolean
+    type?: boolean
+    fromDate?: boolean
+    toDate?: boolean
+    sentAt?: boolean
+    sentBy?: boolean
+    assignment?: boolean | EngagementAssignmentDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["engagementTimesheetReminder"]>
+
+  export type EngagementTimesheetReminderSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    engagementAssignmentId?: boolean
+    type?: boolean
+    fromDate?: boolean
+    toDate?: boolean
+    sentAt?: boolean
+    sentBy?: boolean
+    assignment?: boolean | EngagementAssignmentDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["engagementTimesheetReminder"]>
+
+  export type EngagementTimesheetReminderSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    engagementAssignmentId?: boolean
+    type?: boolean
+    fromDate?: boolean
+    toDate?: boolean
+    sentAt?: boolean
+    sentBy?: boolean
+    assignment?: boolean | EngagementAssignmentDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["engagementTimesheetReminder"]>
+
+  export type EngagementTimesheetReminderSelectScalar = {
+    id?: boolean
+    engagementAssignmentId?: boolean
+    type?: boolean
+    fromDate?: boolean
+    toDate?: boolean
+    sentAt?: boolean
+    sentBy?: boolean
+  }
+
+  export type EngagementTimesheetReminderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "engagementAssignmentId" | "type" | "fromDate" | "toDate" | "sentAt" | "sentBy", ExtArgs["result"]["engagementTimesheetReminder"]>
+  export type EngagementTimesheetReminderInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    assignment?: boolean | EngagementAssignmentDefaultArgs<ExtArgs>
+  }
+  export type EngagementTimesheetReminderIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    assignment?: boolean | EngagementAssignmentDefaultArgs<ExtArgs>
+  }
+  export type EngagementTimesheetReminderIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    assignment?: boolean | EngagementAssignmentDefaultArgs<ExtArgs>
+  }
+
+  export type $EngagementTimesheetReminderPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "EngagementTimesheetReminder"
+    objects: {
+      assignment: Prisma.$EngagementAssignmentPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      engagementAssignmentId: string
+      type: $Enums.TimesheetReminderType
+      /**
+       * The work period a submission reminder asked about; empty for an approval reminder, which is about
+       * whatever the member has submitted.
+       */
+      fromDate: Date | null
+      toDate: Date | null
+      sentAt: Date
+      sentBy: string | null
+    }, ExtArgs["result"]["engagementTimesheetReminder"]>
+    composites: {}
+  }
+
+  type EngagementTimesheetReminderGetPayload<S extends boolean | null | undefined | EngagementTimesheetReminderDefaultArgs> = $Result.GetResult<Prisma.$EngagementTimesheetReminderPayload, S>
+
+  type EngagementTimesheetReminderCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<EngagementTimesheetReminderFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: EngagementTimesheetReminderCountAggregateInputType | true
+    }
+
+  export interface EngagementTimesheetReminderDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['EngagementTimesheetReminder'], meta: { name: 'EngagementTimesheetReminder' } }
+    /**
+     * Find zero or one EngagementTimesheetReminder that matches the filter.
+     * @param {EngagementTimesheetReminderFindUniqueArgs} args - Arguments to find a EngagementTimesheetReminder
+     * @example
+     * // Get one EngagementTimesheetReminder
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends EngagementTimesheetReminderFindUniqueArgs>(args: SelectSubset<T, EngagementTimesheetReminderFindUniqueArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one EngagementTimesheetReminder that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {EngagementTimesheetReminderFindUniqueOrThrowArgs} args - Arguments to find a EngagementTimesheetReminder
+     * @example
+     * // Get one EngagementTimesheetReminder
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends EngagementTimesheetReminderFindUniqueOrThrowArgs>(args: SelectSubset<T, EngagementTimesheetReminderFindUniqueOrThrowArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EngagementTimesheetReminder that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementTimesheetReminderFindFirstArgs} args - Arguments to find a EngagementTimesheetReminder
+     * @example
+     * // Get one EngagementTimesheetReminder
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends EngagementTimesheetReminderFindFirstArgs>(args?: SelectSubset<T, EngagementTimesheetReminderFindFirstArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EngagementTimesheetReminder that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementTimesheetReminderFindFirstOrThrowArgs} args - Arguments to find a EngagementTimesheetReminder
+     * @example
+     * // Get one EngagementTimesheetReminder
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends EngagementTimesheetReminderFindFirstOrThrowArgs>(args?: SelectSubset<T, EngagementTimesheetReminderFindFirstOrThrowArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more EngagementTimesheetReminders that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementTimesheetReminderFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all EngagementTimesheetReminders
+     * const engagementTimesheetReminders = await prisma.engagementTimesheetReminder.findMany()
+     * 
+     * // Get first 10 EngagementTimesheetReminders
+     * const engagementTimesheetReminders = await prisma.engagementTimesheetReminder.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const engagementTimesheetReminderWithIdOnly = await prisma.engagementTimesheetReminder.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends EngagementTimesheetReminderFindManyArgs>(args?: SelectSubset<T, EngagementTimesheetReminderFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a EngagementTimesheetReminder.
+     * @param {EngagementTimesheetReminderCreateArgs} args - Arguments to create a EngagementTimesheetReminder.
+     * @example
+     * // Create one EngagementTimesheetReminder
+     * const EngagementTimesheetReminder = await prisma.engagementTimesheetReminder.create({
+     *   data: {
+     *     // ... data to create a EngagementTimesheetReminder
+     *   }
+     * })
+     * 
+     */
+    create<T extends EngagementTimesheetReminderCreateArgs>(args: SelectSubset<T, EngagementTimesheetReminderCreateArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many EngagementTimesheetReminders.
+     * @param {EngagementTimesheetReminderCreateManyArgs} args - Arguments to create many EngagementTimesheetReminders.
+     * @example
+     * // Create many EngagementTimesheetReminders
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends EngagementTimesheetReminderCreateManyArgs>(args?: SelectSubset<T, EngagementTimesheetReminderCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many EngagementTimesheetReminders and returns the data saved in the database.
+     * @param {EngagementTimesheetReminderCreateManyAndReturnArgs} args - Arguments to create many EngagementTimesheetReminders.
+     * @example
+     * // Create many EngagementTimesheetReminders
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many EngagementTimesheetReminders and only return the `id`
+     * const engagementTimesheetReminderWithIdOnly = await prisma.engagementTimesheetReminder.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends EngagementTimesheetReminderCreateManyAndReturnArgs>(args?: SelectSubset<T, EngagementTimesheetReminderCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a EngagementTimesheetReminder.
+     * @param {EngagementTimesheetReminderDeleteArgs} args - Arguments to delete one EngagementTimesheetReminder.
+     * @example
+     * // Delete one EngagementTimesheetReminder
+     * const EngagementTimesheetReminder = await prisma.engagementTimesheetReminder.delete({
+     *   where: {
+     *     // ... filter to delete one EngagementTimesheetReminder
+     *   }
+     * })
+     * 
+     */
+    delete<T extends EngagementTimesheetReminderDeleteArgs>(args: SelectSubset<T, EngagementTimesheetReminderDeleteArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one EngagementTimesheetReminder.
+     * @param {EngagementTimesheetReminderUpdateArgs} args - Arguments to update one EngagementTimesheetReminder.
+     * @example
+     * // Update one EngagementTimesheetReminder
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends EngagementTimesheetReminderUpdateArgs>(args: SelectSubset<T, EngagementTimesheetReminderUpdateArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more EngagementTimesheetReminders.
+     * @param {EngagementTimesheetReminderDeleteManyArgs} args - Arguments to filter EngagementTimesheetReminders to delete.
+     * @example
+     * // Delete a few EngagementTimesheetReminders
+     * const { count } = await prisma.engagementTimesheetReminder.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends EngagementTimesheetReminderDeleteManyArgs>(args?: SelectSubset<T, EngagementTimesheetReminderDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EngagementTimesheetReminders.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementTimesheetReminderUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many EngagementTimesheetReminders
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends EngagementTimesheetReminderUpdateManyArgs>(args: SelectSubset<T, EngagementTimesheetReminderUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EngagementTimesheetReminders and returns the data updated in the database.
+     * @param {EngagementTimesheetReminderUpdateManyAndReturnArgs} args - Arguments to update many EngagementTimesheetReminders.
+     * @example
+     * // Update many EngagementTimesheetReminders
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more EngagementTimesheetReminders and only return the `id`
+     * const engagementTimesheetReminderWithIdOnly = await prisma.engagementTimesheetReminder.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends EngagementTimesheetReminderUpdateManyAndReturnArgs>(args: SelectSubset<T, EngagementTimesheetReminderUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one EngagementTimesheetReminder.
+     * @param {EngagementTimesheetReminderUpsertArgs} args - Arguments to update or create a EngagementTimesheetReminder.
+     * @example
+     * // Update or create a EngagementTimesheetReminder
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.upsert({
+     *   create: {
+     *     // ... data to create a EngagementTimesheetReminder
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the EngagementTimesheetReminder we want to update
+     *   }
+     * })
+     */
+    upsert<T extends EngagementTimesheetReminderUpsertArgs>(args: SelectSubset<T, EngagementTimesheetReminderUpsertArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of EngagementTimesheetReminders.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementTimesheetReminderCountArgs} args - Arguments to filter EngagementTimesheetReminders to count.
+     * @example
+     * // Count the number of EngagementTimesheetReminders
+     * const count = await prisma.engagementTimesheetReminder.count({
+     *   where: {
+     *     // ... the filter for the EngagementTimesheetReminders we want to count
+     *   }
+     * })
+    **/
+    count<T extends EngagementTimesheetReminderCountArgs>(
+      args?: Subset<T, EngagementTimesheetReminderCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], EngagementTimesheetReminderCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a EngagementTimesheetReminder.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementTimesheetReminderAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends EngagementTimesheetReminderAggregateArgs>(args: Subset<T, EngagementTimesheetReminderAggregateArgs>): Prisma.PrismaPromise<GetEngagementTimesheetReminderAggregateType<T>>
+
+    /**
+     * Group by EngagementTimesheetReminder.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementTimesheetReminderGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends EngagementTimesheetReminderGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: EngagementTimesheetReminderGroupByArgs['orderBy'] }
+        : { orderBy?: EngagementTimesheetReminderGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, EngagementTimesheetReminderGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetEngagementTimesheetReminderGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the EngagementTimesheetReminder model
+   */
+  readonly fields: EngagementTimesheetReminderFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for EngagementTimesheetReminder.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__EngagementTimesheetReminderClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    assignment<T extends EngagementAssignmentDefaultArgs<ExtArgs> = {}>(args?: Subset<T, EngagementAssignmentDefaultArgs<ExtArgs>>): Prisma__EngagementAssignmentClient<$Result.GetResult<Prisma.$EngagementAssignmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the EngagementTimesheetReminder model
+   */
+  interface EngagementTimesheetReminderFieldRefs {
+    readonly id: FieldRef<"EngagementTimesheetReminder", 'String'>
+    readonly engagementAssignmentId: FieldRef<"EngagementTimesheetReminder", 'String'>
+    readonly type: FieldRef<"EngagementTimesheetReminder", 'TimesheetReminderType'>
+    readonly fromDate: FieldRef<"EngagementTimesheetReminder", 'DateTime'>
+    readonly toDate: FieldRef<"EngagementTimesheetReminder", 'DateTime'>
+    readonly sentAt: FieldRef<"EngagementTimesheetReminder", 'DateTime'>
+    readonly sentBy: FieldRef<"EngagementTimesheetReminder", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * EngagementTimesheetReminder findUnique
+   */
+  export type EngagementTimesheetReminderFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementTimesheetReminder to fetch.
+     */
+    where: EngagementTimesheetReminderWhereUniqueInput
+  }
+
+  /**
+   * EngagementTimesheetReminder findUniqueOrThrow
+   */
+  export type EngagementTimesheetReminderFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementTimesheetReminder to fetch.
+     */
+    where: EngagementTimesheetReminderWhereUniqueInput
+  }
+
+  /**
+   * EngagementTimesheetReminder findFirst
+   */
+  export type EngagementTimesheetReminderFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementTimesheetReminder to fetch.
+     */
+    where?: EngagementTimesheetReminderWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EngagementTimesheetReminders to fetch.
+     */
+    orderBy?: EngagementTimesheetReminderOrderByWithRelationInput | EngagementTimesheetReminderOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EngagementTimesheetReminders.
+     */
+    cursor?: EngagementTimesheetReminderWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EngagementTimesheetReminders from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EngagementTimesheetReminders.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EngagementTimesheetReminders.
+     */
+    distinct?: EngagementTimesheetReminderScalarFieldEnum | EngagementTimesheetReminderScalarFieldEnum[]
+  }
+
+  /**
+   * EngagementTimesheetReminder findFirstOrThrow
+   */
+  export type EngagementTimesheetReminderFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementTimesheetReminder to fetch.
+     */
+    where?: EngagementTimesheetReminderWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EngagementTimesheetReminders to fetch.
+     */
+    orderBy?: EngagementTimesheetReminderOrderByWithRelationInput | EngagementTimesheetReminderOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EngagementTimesheetReminders.
+     */
+    cursor?: EngagementTimesheetReminderWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EngagementTimesheetReminders from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EngagementTimesheetReminders.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EngagementTimesheetReminders.
+     */
+    distinct?: EngagementTimesheetReminderScalarFieldEnum | EngagementTimesheetReminderScalarFieldEnum[]
+  }
+
+  /**
+   * EngagementTimesheetReminder findMany
+   */
+  export type EngagementTimesheetReminderFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementTimesheetReminders to fetch.
+     */
+    where?: EngagementTimesheetReminderWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EngagementTimesheetReminders to fetch.
+     */
+    orderBy?: EngagementTimesheetReminderOrderByWithRelationInput | EngagementTimesheetReminderOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing EngagementTimesheetReminders.
+     */
+    cursor?: EngagementTimesheetReminderWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EngagementTimesheetReminders from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EngagementTimesheetReminders.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EngagementTimesheetReminders.
+     */
+    distinct?: EngagementTimesheetReminderScalarFieldEnum | EngagementTimesheetReminderScalarFieldEnum[]
+  }
+
+  /**
+   * EngagementTimesheetReminder create
+   */
+  export type EngagementTimesheetReminderCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * The data needed to create a EngagementTimesheetReminder.
+     */
+    data: XOR<EngagementTimesheetReminderCreateInput, EngagementTimesheetReminderUncheckedCreateInput>
+  }
+
+  /**
+   * EngagementTimesheetReminder createMany
+   */
+  export type EngagementTimesheetReminderCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many EngagementTimesheetReminders.
+     */
+    data: EngagementTimesheetReminderCreateManyInput | EngagementTimesheetReminderCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EngagementTimesheetReminder createManyAndReturn
+   */
+  export type EngagementTimesheetReminderCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * The data used to create many EngagementTimesheetReminders.
+     */
+    data: EngagementTimesheetReminderCreateManyInput | EngagementTimesheetReminderCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EngagementTimesheetReminder update
+   */
+  export type EngagementTimesheetReminderUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * The data needed to update a EngagementTimesheetReminder.
+     */
+    data: XOR<EngagementTimesheetReminderUpdateInput, EngagementTimesheetReminderUncheckedUpdateInput>
+    /**
+     * Choose, which EngagementTimesheetReminder to update.
+     */
+    where: EngagementTimesheetReminderWhereUniqueInput
+  }
+
+  /**
+   * EngagementTimesheetReminder updateMany
+   */
+  export type EngagementTimesheetReminderUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update EngagementTimesheetReminders.
+     */
+    data: XOR<EngagementTimesheetReminderUpdateManyMutationInput, EngagementTimesheetReminderUncheckedUpdateManyInput>
+    /**
+     * Filter which EngagementTimesheetReminders to update
+     */
+    where?: EngagementTimesheetReminderWhereInput
+    /**
+     * Limit how many EngagementTimesheetReminders to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * EngagementTimesheetReminder updateManyAndReturn
+   */
+  export type EngagementTimesheetReminderUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * The data used to update EngagementTimesheetReminders.
+     */
+    data: XOR<EngagementTimesheetReminderUpdateManyMutationInput, EngagementTimesheetReminderUncheckedUpdateManyInput>
+    /**
+     * Filter which EngagementTimesheetReminders to update
+     */
+    where?: EngagementTimesheetReminderWhereInput
+    /**
+     * Limit how many EngagementTimesheetReminders to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EngagementTimesheetReminder upsert
+   */
+  export type EngagementTimesheetReminderUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * The filter to search for the EngagementTimesheetReminder to update in case it exists.
+     */
+    where: EngagementTimesheetReminderWhereUniqueInput
+    /**
+     * In case the EngagementTimesheetReminder found by the `where` argument doesn't exist, create a new EngagementTimesheetReminder with this data.
+     */
+    create: XOR<EngagementTimesheetReminderCreateInput, EngagementTimesheetReminderUncheckedCreateInput>
+    /**
+     * In case the EngagementTimesheetReminder was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<EngagementTimesheetReminderUpdateInput, EngagementTimesheetReminderUncheckedUpdateInput>
+  }
+
+  /**
+   * EngagementTimesheetReminder delete
+   */
+  export type EngagementTimesheetReminderDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * Filter which EngagementTimesheetReminder to delete.
+     */
+    where: EngagementTimesheetReminderWhereUniqueInput
+  }
+
+  /**
+   * EngagementTimesheetReminder deleteMany
+   */
+  export type EngagementTimesheetReminderDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EngagementTimesheetReminders to delete
+     */
+    where?: EngagementTimesheetReminderWhereInput
+    /**
+     * Limit how many EngagementTimesheetReminders to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * EngagementTimesheetReminder without action
+   */
+  export type EngagementTimesheetReminderDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -16448,6 +17682,19 @@ export namespace Prisma {
   };
 
   export type EngagementManagerScalarFieldEnum = (typeof EngagementManagerScalarFieldEnum)[keyof typeof EngagementManagerScalarFieldEnum]
+
+
+  export const EngagementTimesheetReminderScalarFieldEnum: {
+    id: 'id',
+    engagementAssignmentId: 'engagementAssignmentId',
+    type: 'type',
+    fromDate: 'fromDate',
+    toDate: 'toDate',
+    sentAt: 'sentAt',
+    sentBy: 'sentBy'
+  };
+
+  export type EngagementTimesheetReminderScalarFieldEnum = (typeof EngagementTimesheetReminderScalarFieldEnum)[keyof typeof EngagementTimesheetReminderScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -16837,6 +18084,20 @@ export namespace Prisma {
    */
   export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
     
+
+
+  /**
+   * Reference to a field of type 'TimesheetReminderType'
+   */
+  export type EnumTimesheetReminderTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TimesheetReminderType'>
+    
+
+
+  /**
+   * Reference to a field of type 'TimesheetReminderType[]'
+   */
+  export type ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TimesheetReminderType[]'>
+    
   /**
    * Deep Input Types
    */
@@ -17181,6 +18442,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackListRelationFilter
     memberExperiences?: MemberExperienceListRelationFilter
     timesheetEntries?: EngagementTimesheetEntryListRelationFilter
+    timesheetReminders?: EngagementTimesheetReminderListRelationFilter
   }
 
   export type EngagementAssignmentOrderByWithRelationInput = {
@@ -17210,6 +18472,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackOrderByRelationAggregateInput
     memberExperiences?: MemberExperienceOrderByRelationAggregateInput
     timesheetEntries?: EngagementTimesheetEntryOrderByRelationAggregateInput
+    timesheetReminders?: EngagementTimesheetReminderOrderByRelationAggregateInput
   }
 
   export type EngagementAssignmentWhereUniqueInput = Prisma.AtLeast<{
@@ -17242,6 +18505,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackListRelationFilter
     memberExperiences?: MemberExperienceListRelationFilter
     timesheetEntries?: EngagementTimesheetEntryListRelationFilter
+    timesheetReminders?: EngagementTimesheetReminderListRelationFilter
   }, "id">
 
   export type EngagementAssignmentOrderByWithAggregationInput = {
@@ -18116,6 +19380,71 @@ export namespace Prisma {
     removedBy?: StringNullableWithAggregatesFilter<"EngagementManager"> | string | null
   }
 
+  export type EngagementTimesheetReminderWhereInput = {
+    AND?: EngagementTimesheetReminderWhereInput | EngagementTimesheetReminderWhereInput[]
+    OR?: EngagementTimesheetReminderWhereInput[]
+    NOT?: EngagementTimesheetReminderWhereInput | EngagementTimesheetReminderWhereInput[]
+    id?: StringFilter<"EngagementTimesheetReminder"> | string
+    engagementAssignmentId?: StringFilter<"EngagementTimesheetReminder"> | string
+    type?: EnumTimesheetReminderTypeFilter<"EngagementTimesheetReminder"> | $Enums.TimesheetReminderType
+    fromDate?: DateTimeNullableFilter<"EngagementTimesheetReminder"> | Date | string | null
+    toDate?: DateTimeNullableFilter<"EngagementTimesheetReminder"> | Date | string | null
+    sentAt?: DateTimeFilter<"EngagementTimesheetReminder"> | Date | string
+    sentBy?: StringNullableFilter<"EngagementTimesheetReminder"> | string | null
+    assignment?: XOR<EngagementAssignmentScalarRelationFilter, EngagementAssignmentWhereInput>
+  }
+
+  export type EngagementTimesheetReminderOrderByWithRelationInput = {
+    id?: SortOrder
+    engagementAssignmentId?: SortOrder
+    type?: SortOrder
+    fromDate?: SortOrderInput | SortOrder
+    toDate?: SortOrderInput | SortOrder
+    sentAt?: SortOrder
+    sentBy?: SortOrderInput | SortOrder
+    assignment?: EngagementAssignmentOrderByWithRelationInput
+  }
+
+  export type EngagementTimesheetReminderWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: EngagementTimesheetReminderWhereInput | EngagementTimesheetReminderWhereInput[]
+    OR?: EngagementTimesheetReminderWhereInput[]
+    NOT?: EngagementTimesheetReminderWhereInput | EngagementTimesheetReminderWhereInput[]
+    engagementAssignmentId?: StringFilter<"EngagementTimesheetReminder"> | string
+    type?: EnumTimesheetReminderTypeFilter<"EngagementTimesheetReminder"> | $Enums.TimesheetReminderType
+    fromDate?: DateTimeNullableFilter<"EngagementTimesheetReminder"> | Date | string | null
+    toDate?: DateTimeNullableFilter<"EngagementTimesheetReminder"> | Date | string | null
+    sentAt?: DateTimeFilter<"EngagementTimesheetReminder"> | Date | string
+    sentBy?: StringNullableFilter<"EngagementTimesheetReminder"> | string | null
+    assignment?: XOR<EngagementAssignmentScalarRelationFilter, EngagementAssignmentWhereInput>
+  }, "id">
+
+  export type EngagementTimesheetReminderOrderByWithAggregationInput = {
+    id?: SortOrder
+    engagementAssignmentId?: SortOrder
+    type?: SortOrder
+    fromDate?: SortOrderInput | SortOrder
+    toDate?: SortOrderInput | SortOrder
+    sentAt?: SortOrder
+    sentBy?: SortOrderInput | SortOrder
+    _count?: EngagementTimesheetReminderCountOrderByAggregateInput
+    _max?: EngagementTimesheetReminderMaxOrderByAggregateInput
+    _min?: EngagementTimesheetReminderMinOrderByAggregateInput
+  }
+
+  export type EngagementTimesheetReminderScalarWhereWithAggregatesInput = {
+    AND?: EngagementTimesheetReminderScalarWhereWithAggregatesInput | EngagementTimesheetReminderScalarWhereWithAggregatesInput[]
+    OR?: EngagementTimesheetReminderScalarWhereWithAggregatesInput[]
+    NOT?: EngagementTimesheetReminderScalarWhereWithAggregatesInput | EngagementTimesheetReminderScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"EngagementTimesheetReminder"> | string
+    engagementAssignmentId?: StringWithAggregatesFilter<"EngagementTimesheetReminder"> | string
+    type?: EnumTimesheetReminderTypeWithAggregatesFilter<"EngagementTimesheetReminder"> | $Enums.TimesheetReminderType
+    fromDate?: DateTimeNullableWithAggregatesFilter<"EngagementTimesheetReminder"> | Date | string | null
+    toDate?: DateTimeNullableWithAggregatesFilter<"EngagementTimesheetReminder"> | Date | string | null
+    sentAt?: DateTimeWithAggregatesFilter<"EngagementTimesheetReminder"> | Date | string
+    sentBy?: StringNullableWithAggregatesFilter<"EngagementTimesheetReminder"> | string | null
+  }
+
   export type EngagementCreateInput = {
     id?: string
     projectId: string
@@ -18528,6 +19857,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackCreateNestedManyWithoutAssignmentInput
     memberExperiences?: MemberExperienceCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentUncheckedCreateInput = {
@@ -18556,6 +19886,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackUncheckedCreateNestedManyWithoutAssignmentInput
     memberExperiences?: MemberExperienceUncheckedCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentUpdateInput = {
@@ -18584,6 +19915,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackUpdateManyWithoutAssignmentNestedInput
     memberExperiences?: MemberExperienceUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentUncheckedUpdateInput = {
@@ -18612,6 +19944,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackUncheckedUpdateManyWithoutAssignmentNestedInput
     memberExperiences?: MemberExperienceUncheckedUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentCreateManyInput = {
@@ -19637,6 +20970,75 @@ export namespace Prisma {
     removedBy?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
+  export type EngagementTimesheetReminderCreateInput = {
+    id?: string
+    type: $Enums.TimesheetReminderType
+    fromDate?: Date | string | null
+    toDate?: Date | string | null
+    sentAt?: Date | string
+    sentBy?: string | null
+    assignment: EngagementAssignmentCreateNestedOneWithoutTimesheetRemindersInput
+  }
+
+  export type EngagementTimesheetReminderUncheckedCreateInput = {
+    id?: string
+    engagementAssignmentId: string
+    type: $Enums.TimesheetReminderType
+    fromDate?: Date | string | null
+    toDate?: Date | string | null
+    sentAt?: Date | string
+    sentBy?: string | null
+  }
+
+  export type EngagementTimesheetReminderUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumTimesheetReminderTypeFieldUpdateOperationsInput | $Enums.TimesheetReminderType
+    fromDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    toDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sentBy?: NullableStringFieldUpdateOperationsInput | string | null
+    assignment?: EngagementAssignmentUpdateOneRequiredWithoutTimesheetRemindersNestedInput
+  }
+
+  export type EngagementTimesheetReminderUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    engagementAssignmentId?: StringFieldUpdateOperationsInput | string
+    type?: EnumTimesheetReminderTypeFieldUpdateOperationsInput | $Enums.TimesheetReminderType
+    fromDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    toDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sentBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementTimesheetReminderCreateManyInput = {
+    id?: string
+    engagementAssignmentId: string
+    type: $Enums.TimesheetReminderType
+    fromDate?: Date | string | null
+    toDate?: Date | string | null
+    sentAt?: Date | string
+    sentBy?: string | null
+  }
+
+  export type EngagementTimesheetReminderUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumTimesheetReminderTypeFieldUpdateOperationsInput | $Enums.TimesheetReminderType
+    fromDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    toDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sentBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementTimesheetReminderUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    engagementAssignmentId?: StringFieldUpdateOperationsInput | string
+    type?: EnumTimesheetReminderTypeFieldUpdateOperationsInput | $Enums.TimesheetReminderType
+    fromDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    toDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sentBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
   export type StringFilter<$PrismaModel = never> = {
     equals?: string | StringFieldRefInput<$PrismaModel>
     in?: string[] | ListStringFieldRefInput<$PrismaModel>
@@ -20179,6 +21581,12 @@ export namespace Prisma {
     none?: EngagementTimesheetEntryWhereInput
   }
 
+  export type EngagementTimesheetReminderListRelationFilter = {
+    every?: EngagementTimesheetReminderWhereInput
+    some?: EngagementTimesheetReminderWhereInput
+    none?: EngagementTimesheetReminderWhereInput
+  }
+
   export type EngagementFeedbackOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
@@ -20188,6 +21596,10 @@ export namespace Prisma {
   }
 
   export type EngagementTimesheetEntryOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type EngagementTimesheetReminderOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -21134,6 +22546,53 @@ export namespace Prisma {
     removedBy?: SortOrder
   }
 
+  export type EnumTimesheetReminderTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.TimesheetReminderType | EnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumTimesheetReminderTypeFilter<$PrismaModel> | $Enums.TimesheetReminderType
+  }
+
+  export type EngagementTimesheetReminderCountOrderByAggregateInput = {
+    id?: SortOrder
+    engagementAssignmentId?: SortOrder
+    type?: SortOrder
+    fromDate?: SortOrder
+    toDate?: SortOrder
+    sentAt?: SortOrder
+    sentBy?: SortOrder
+  }
+
+  export type EngagementTimesheetReminderMaxOrderByAggregateInput = {
+    id?: SortOrder
+    engagementAssignmentId?: SortOrder
+    type?: SortOrder
+    fromDate?: SortOrder
+    toDate?: SortOrder
+    sentAt?: SortOrder
+    sentBy?: SortOrder
+  }
+
+  export type EngagementTimesheetReminderMinOrderByAggregateInput = {
+    id?: SortOrder
+    engagementAssignmentId?: SortOrder
+    type?: SortOrder
+    fromDate?: SortOrder
+    toDate?: SortOrder
+    sentAt?: SortOrder
+    sentBy?: SortOrder
+  }
+
+  export type EnumTimesheetReminderTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.TimesheetReminderType | EnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumTimesheetReminderTypeWithAggregatesFilter<$PrismaModel> | $Enums.TimesheetReminderType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumTimesheetReminderTypeFilter<$PrismaModel>
+    _max?: NestedEnumTimesheetReminderTypeFilter<$PrismaModel>
+  }
+
   export type EngagementCreatetimeZonesInput = {
     set: string[]
   }
@@ -21431,6 +22890,13 @@ export namespace Prisma {
     connect?: EngagementTimesheetEntryWhereUniqueInput | EngagementTimesheetEntryWhereUniqueInput[]
   }
 
+  export type EngagementTimesheetReminderCreateNestedManyWithoutAssignmentInput = {
+    create?: XOR<EngagementTimesheetReminderCreateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput> | EngagementTimesheetReminderCreateWithoutAssignmentInput[] | EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput[]
+    connectOrCreate?: EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput | EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput[]
+    createMany?: EngagementTimesheetReminderCreateManyAssignmentInputEnvelope
+    connect?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+  }
+
   export type EngagementFeedbackUncheckedCreateNestedManyWithoutAssignmentInput = {
     create?: XOR<EngagementFeedbackCreateWithoutAssignmentInput, EngagementFeedbackUncheckedCreateWithoutAssignmentInput> | EngagementFeedbackCreateWithoutAssignmentInput[] | EngagementFeedbackUncheckedCreateWithoutAssignmentInput[]
     connectOrCreate?: EngagementFeedbackCreateOrConnectWithoutAssignmentInput | EngagementFeedbackCreateOrConnectWithoutAssignmentInput[]
@@ -21450,6 +22916,13 @@ export namespace Prisma {
     connectOrCreate?: EngagementTimesheetEntryCreateOrConnectWithoutAssignmentInput | EngagementTimesheetEntryCreateOrConnectWithoutAssignmentInput[]
     createMany?: EngagementTimesheetEntryCreateManyAssignmentInputEnvelope
     connect?: EngagementTimesheetEntryWhereUniqueInput | EngagementTimesheetEntryWhereUniqueInput[]
+  }
+
+  export type EngagementTimesheetReminderUncheckedCreateNestedManyWithoutAssignmentInput = {
+    create?: XOR<EngagementTimesheetReminderCreateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput> | EngagementTimesheetReminderCreateWithoutAssignmentInput[] | EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput[]
+    connectOrCreate?: EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput | EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput[]
+    createMany?: EngagementTimesheetReminderCreateManyAssignmentInputEnvelope
+    connect?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
   }
 
   export type EnumAssignmentStatusFieldUpdateOperationsInput = {
@@ -21522,6 +22995,20 @@ export namespace Prisma {
     deleteMany?: EngagementTimesheetEntryScalarWhereInput | EngagementTimesheetEntryScalarWhereInput[]
   }
 
+  export type EngagementTimesheetReminderUpdateManyWithoutAssignmentNestedInput = {
+    create?: XOR<EngagementTimesheetReminderCreateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput> | EngagementTimesheetReminderCreateWithoutAssignmentInput[] | EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput[]
+    connectOrCreate?: EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput | EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput[]
+    upsert?: EngagementTimesheetReminderUpsertWithWhereUniqueWithoutAssignmentInput | EngagementTimesheetReminderUpsertWithWhereUniqueWithoutAssignmentInput[]
+    createMany?: EngagementTimesheetReminderCreateManyAssignmentInputEnvelope
+    set?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    disconnect?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    delete?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    connect?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    update?: EngagementTimesheetReminderUpdateWithWhereUniqueWithoutAssignmentInput | EngagementTimesheetReminderUpdateWithWhereUniqueWithoutAssignmentInput[]
+    updateMany?: EngagementTimesheetReminderUpdateManyWithWhereWithoutAssignmentInput | EngagementTimesheetReminderUpdateManyWithWhereWithoutAssignmentInput[]
+    deleteMany?: EngagementTimesheetReminderScalarWhereInput | EngagementTimesheetReminderScalarWhereInput[]
+  }
+
   export type EngagementFeedbackUncheckedUpdateManyWithoutAssignmentNestedInput = {
     create?: XOR<EngagementFeedbackCreateWithoutAssignmentInput, EngagementFeedbackUncheckedCreateWithoutAssignmentInput> | EngagementFeedbackCreateWithoutAssignmentInput[] | EngagementFeedbackUncheckedCreateWithoutAssignmentInput[]
     connectOrCreate?: EngagementFeedbackCreateOrConnectWithoutAssignmentInput | EngagementFeedbackCreateOrConnectWithoutAssignmentInput[]
@@ -21562,6 +23049,20 @@ export namespace Prisma {
     update?: EngagementTimesheetEntryUpdateWithWhereUniqueWithoutAssignmentInput | EngagementTimesheetEntryUpdateWithWhereUniqueWithoutAssignmentInput[]
     updateMany?: EngagementTimesheetEntryUpdateManyWithWhereWithoutAssignmentInput | EngagementTimesheetEntryUpdateManyWithWhereWithoutAssignmentInput[]
     deleteMany?: EngagementTimesheetEntryScalarWhereInput | EngagementTimesheetEntryScalarWhereInput[]
+  }
+
+  export type EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentNestedInput = {
+    create?: XOR<EngagementTimesheetReminderCreateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput> | EngagementTimesheetReminderCreateWithoutAssignmentInput[] | EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput[]
+    connectOrCreate?: EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput | EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput[]
+    upsert?: EngagementTimesheetReminderUpsertWithWhereUniqueWithoutAssignmentInput | EngagementTimesheetReminderUpsertWithWhereUniqueWithoutAssignmentInput[]
+    createMany?: EngagementTimesheetReminderCreateManyAssignmentInputEnvelope
+    set?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    disconnect?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    delete?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    connect?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    update?: EngagementTimesheetReminderUpdateWithWhereUniqueWithoutAssignmentInput | EngagementTimesheetReminderUpdateWithWhereUniqueWithoutAssignmentInput[]
+    updateMany?: EngagementTimesheetReminderUpdateManyWithWhereWithoutAssignmentInput | EngagementTimesheetReminderUpdateManyWithWhereWithoutAssignmentInput[]
+    deleteMany?: EngagementTimesheetReminderScalarWhereInput | EngagementTimesheetReminderScalarWhereInput[]
   }
 
   export type EngagementAssignmentCreateNestedOneWithoutFeedbackInput = {
@@ -21883,6 +23384,24 @@ export namespace Prisma {
     upsert?: EngagementUpsertWithoutManagersInput
     connect?: EngagementWhereUniqueInput
     update?: XOR<XOR<EngagementUpdateToOneWithWhereWithoutManagersInput, EngagementUpdateWithoutManagersInput>, EngagementUncheckedUpdateWithoutManagersInput>
+  }
+
+  export type EngagementAssignmentCreateNestedOneWithoutTimesheetRemindersInput = {
+    create?: XOR<EngagementAssignmentCreateWithoutTimesheetRemindersInput, EngagementAssignmentUncheckedCreateWithoutTimesheetRemindersInput>
+    connectOrCreate?: EngagementAssignmentCreateOrConnectWithoutTimesheetRemindersInput
+    connect?: EngagementAssignmentWhereUniqueInput
+  }
+
+  export type EnumTimesheetReminderTypeFieldUpdateOperationsInput = {
+    set?: $Enums.TimesheetReminderType
+  }
+
+  export type EngagementAssignmentUpdateOneRequiredWithoutTimesheetRemindersNestedInput = {
+    create?: XOR<EngagementAssignmentCreateWithoutTimesheetRemindersInput, EngagementAssignmentUncheckedCreateWithoutTimesheetRemindersInput>
+    connectOrCreate?: EngagementAssignmentCreateOrConnectWithoutTimesheetRemindersInput
+    upsert?: EngagementAssignmentUpsertWithoutTimesheetRemindersInput
+    connect?: EngagementAssignmentWhereUniqueInput
+    update?: XOR<XOR<EngagementAssignmentUpdateToOneWithWhereWithoutTimesheetRemindersInput, EngagementAssignmentUpdateWithoutTimesheetRemindersInput>, EngagementAssignmentUncheckedUpdateWithoutTimesheetRemindersInput>
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {
@@ -22501,6 +24020,23 @@ export namespace Prisma {
     not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
   }
 
+  export type NestedEnumTimesheetReminderTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.TimesheetReminderType | EnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumTimesheetReminderTypeFilter<$PrismaModel> | $Enums.TimesheetReminderType
+  }
+
+  export type NestedEnumTimesheetReminderTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.TimesheetReminderType | EnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumTimesheetReminderTypeWithAggregatesFilter<$PrismaModel> | $Enums.TimesheetReminderType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumTimesheetReminderTypeFilter<$PrismaModel>
+    _max?: NestedEnumTimesheetReminderTypeFilter<$PrismaModel>
+  }
+
   export type EngagementApplicationCreateWithoutEngagementInput = {
     id?: string
     userId: string
@@ -22580,6 +24116,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackCreateNestedManyWithoutAssignmentInput
     memberExperiences?: MemberExperienceCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentUncheckedCreateWithoutEngagementInput = {
@@ -22607,6 +24144,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackUncheckedCreateNestedManyWithoutAssignmentInput
     memberExperiences?: MemberExperienceUncheckedCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentCreateOrConnectWithoutEngagementInput = {
@@ -23178,6 +24716,34 @@ export namespace Prisma {
     skipDuplicates?: boolean
   }
 
+  export type EngagementTimesheetReminderCreateWithoutAssignmentInput = {
+    id?: string
+    type: $Enums.TimesheetReminderType
+    fromDate?: Date | string | null
+    toDate?: Date | string | null
+    sentAt?: Date | string
+    sentBy?: string | null
+  }
+
+  export type EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput = {
+    id?: string
+    type: $Enums.TimesheetReminderType
+    fromDate?: Date | string | null
+    toDate?: Date | string | null
+    sentAt?: Date | string
+    sentBy?: string | null
+  }
+
+  export type EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput = {
+    where: EngagementTimesheetReminderWhereUniqueInput
+    create: XOR<EngagementTimesheetReminderCreateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput>
+  }
+
+  export type EngagementTimesheetReminderCreateManyAssignmentInputEnvelope = {
+    data: EngagementTimesheetReminderCreateManyAssignmentInput | EngagementTimesheetReminderCreateManyAssignmentInput[]
+    skipDuplicates?: boolean
+  }
+
   export type EngagementUpsertWithoutAssignmentsInput = {
     update: XOR<EngagementUpdateWithoutAssignmentsInput, EngagementUncheckedUpdateWithoutAssignmentsInput>
     create: XOR<EngagementCreateWithoutAssignmentsInput, EngagementUncheckedCreateWithoutAssignmentsInput>
@@ -23360,6 +24926,35 @@ export namespace Prisma {
     updatedBy?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
   }
 
+  export type EngagementTimesheetReminderUpsertWithWhereUniqueWithoutAssignmentInput = {
+    where: EngagementTimesheetReminderWhereUniqueInput
+    update: XOR<EngagementTimesheetReminderUpdateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedUpdateWithoutAssignmentInput>
+    create: XOR<EngagementTimesheetReminderCreateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput>
+  }
+
+  export type EngagementTimesheetReminderUpdateWithWhereUniqueWithoutAssignmentInput = {
+    where: EngagementTimesheetReminderWhereUniqueInput
+    data: XOR<EngagementTimesheetReminderUpdateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedUpdateWithoutAssignmentInput>
+  }
+
+  export type EngagementTimesheetReminderUpdateManyWithWhereWithoutAssignmentInput = {
+    where: EngagementTimesheetReminderScalarWhereInput
+    data: XOR<EngagementTimesheetReminderUpdateManyMutationInput, EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentInput>
+  }
+
+  export type EngagementTimesheetReminderScalarWhereInput = {
+    AND?: EngagementTimesheetReminderScalarWhereInput | EngagementTimesheetReminderScalarWhereInput[]
+    OR?: EngagementTimesheetReminderScalarWhereInput[]
+    NOT?: EngagementTimesheetReminderScalarWhereInput | EngagementTimesheetReminderScalarWhereInput[]
+    id?: StringFilter<"EngagementTimesheetReminder"> | string
+    engagementAssignmentId?: StringFilter<"EngagementTimesheetReminder"> | string
+    type?: EnumTimesheetReminderTypeFilter<"EngagementTimesheetReminder"> | $Enums.TimesheetReminderType
+    fromDate?: DateTimeNullableFilter<"EngagementTimesheetReminder"> | Date | string | null
+    toDate?: DateTimeNullableFilter<"EngagementTimesheetReminder"> | Date | string | null
+    sentAt?: DateTimeFilter<"EngagementTimesheetReminder"> | Date | string
+    sentBy?: StringNullableFilter<"EngagementTimesheetReminder"> | string | null
+  }
+
   export type EngagementAssignmentCreateWithoutFeedbackInput = {
     id?: string
     memberId: string
@@ -23385,6 +24980,7 @@ export namespace Prisma {
     engagement: EngagementCreateNestedOneWithoutAssignmentsInput
     memberExperiences?: MemberExperienceCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentUncheckedCreateWithoutFeedbackInput = {
@@ -23412,6 +25008,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     memberExperiences?: MemberExperienceUncheckedCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentCreateOrConnectWithoutFeedbackInput = {
@@ -23455,6 +25052,7 @@ export namespace Prisma {
     engagement?: EngagementUpdateOneRequiredWithoutAssignmentsNestedInput
     memberExperiences?: MemberExperienceUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentUncheckedUpdateWithoutFeedbackInput = {
@@ -23482,6 +25080,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberExperiences?: MemberExperienceUncheckedUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentCreateWithoutMemberExperiencesInput = {
@@ -23509,6 +25108,7 @@ export namespace Prisma {
     engagement: EngagementCreateNestedOneWithoutAssignmentsInput
     feedback?: EngagementFeedbackCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentUncheckedCreateWithoutMemberExperiencesInput = {
@@ -23536,6 +25136,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     feedback?: EngagementFeedbackUncheckedCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentCreateOrConnectWithoutMemberExperiencesInput = {
@@ -23579,6 +25180,7 @@ export namespace Prisma {
     engagement?: EngagementUpdateOneRequiredWithoutAssignmentsNestedInput
     feedback?: EngagementFeedbackUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentUncheckedUpdateWithoutMemberExperiencesInput = {
@@ -23606,6 +25208,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     feedback?: EngagementFeedbackUncheckedUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementLeadNoteCreateWithoutLeadInput = {
@@ -24075,6 +25678,7 @@ export namespace Prisma {
     engagement: EngagementCreateNestedOneWithoutAssignmentsInput
     feedback?: EngagementFeedbackCreateNestedManyWithoutAssignmentInput
     memberExperiences?: MemberExperienceCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentUncheckedCreateWithoutTimesheetEntriesInput = {
@@ -24102,6 +25706,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     feedback?: EngagementFeedbackUncheckedCreateNestedManyWithoutAssignmentInput
     memberExperiences?: MemberExperienceUncheckedCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentCreateOrConnectWithoutTimesheetEntriesInput = {
@@ -24181,6 +25786,7 @@ export namespace Prisma {
     engagement?: EngagementUpdateOneRequiredWithoutAssignmentsNestedInput
     feedback?: EngagementFeedbackUpdateManyWithoutAssignmentNestedInput
     memberExperiences?: MemberExperienceUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentUncheckedUpdateWithoutTimesheetEntriesInput = {
@@ -24208,6 +25814,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     feedback?: EngagementFeedbackUncheckedUpdateManyWithoutAssignmentNestedInput
     memberExperiences?: MemberExperienceUncheckedUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementTimesheetAuditUpsertWithWhereUniqueWithoutEntryInput = {
@@ -24642,6 +26249,134 @@ export namespace Prisma {
     timesheetAudit?: EngagementTimesheetAuditUncheckedUpdateManyWithoutEngagementNestedInput
   }
 
+  export type EngagementAssignmentCreateWithoutTimesheetRemindersInput = {
+    id?: string
+    memberId: string
+    memberHandle: string
+    status?: $Enums.AssignmentStatus
+    acceptedAt?: Date | string | null
+    agreementRate?: string | null
+    ratePerHour?: string | null
+    paymentCycle?: $Enums.PaymentCycle
+    standardHoursPerDay?: number | null
+    totalHours?: number | null
+    standardHoursPerWeek?: number | null
+    durationMonths?: number | null
+    otherRemarks?: string | null
+    terminationReason?: string | null
+    startDate?: Date | string | null
+    endDate?: Date | string | null
+    wiproIdEndDate?: Date | string | null
+    candidateWiproId?: string | null
+    source?: $Enums.AssignmentSource | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    engagement: EngagementCreateNestedOneWithoutAssignmentsInput
+    feedback?: EngagementFeedbackCreateNestedManyWithoutAssignmentInput
+    memberExperiences?: MemberExperienceCreateNestedManyWithoutAssignmentInput
+    timesheetEntries?: EngagementTimesheetEntryCreateNestedManyWithoutAssignmentInput
+  }
+
+  export type EngagementAssignmentUncheckedCreateWithoutTimesheetRemindersInput = {
+    id?: string
+    engagementId: string
+    memberId: string
+    memberHandle: string
+    status?: $Enums.AssignmentStatus
+    acceptedAt?: Date | string | null
+    agreementRate?: string | null
+    ratePerHour?: string | null
+    paymentCycle?: $Enums.PaymentCycle
+    standardHoursPerDay?: number | null
+    totalHours?: number | null
+    standardHoursPerWeek?: number | null
+    durationMonths?: number | null
+    otherRemarks?: string | null
+    terminationReason?: string | null
+    startDate?: Date | string | null
+    endDate?: Date | string | null
+    wiproIdEndDate?: Date | string | null
+    candidateWiproId?: string | null
+    source?: $Enums.AssignmentSource | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    feedback?: EngagementFeedbackUncheckedCreateNestedManyWithoutAssignmentInput
+    memberExperiences?: MemberExperienceUncheckedCreateNestedManyWithoutAssignmentInput
+    timesheetEntries?: EngagementTimesheetEntryUncheckedCreateNestedManyWithoutAssignmentInput
+  }
+
+  export type EngagementAssignmentCreateOrConnectWithoutTimesheetRemindersInput = {
+    where: EngagementAssignmentWhereUniqueInput
+    create: XOR<EngagementAssignmentCreateWithoutTimesheetRemindersInput, EngagementAssignmentUncheckedCreateWithoutTimesheetRemindersInput>
+  }
+
+  export type EngagementAssignmentUpsertWithoutTimesheetRemindersInput = {
+    update: XOR<EngagementAssignmentUpdateWithoutTimesheetRemindersInput, EngagementAssignmentUncheckedUpdateWithoutTimesheetRemindersInput>
+    create: XOR<EngagementAssignmentCreateWithoutTimesheetRemindersInput, EngagementAssignmentUncheckedCreateWithoutTimesheetRemindersInput>
+    where?: EngagementAssignmentWhereInput
+  }
+
+  export type EngagementAssignmentUpdateToOneWithWhereWithoutTimesheetRemindersInput = {
+    where?: EngagementAssignmentWhereInput
+    data: XOR<EngagementAssignmentUpdateWithoutTimesheetRemindersInput, EngagementAssignmentUncheckedUpdateWithoutTimesheetRemindersInput>
+  }
+
+  export type EngagementAssignmentUpdateWithoutTimesheetRemindersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    memberId?: StringFieldUpdateOperationsInput | string
+    memberHandle?: StringFieldUpdateOperationsInput | string
+    status?: EnumAssignmentStatusFieldUpdateOperationsInput | $Enums.AssignmentStatus
+    acceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    agreementRate?: NullableStringFieldUpdateOperationsInput | string | null
+    ratePerHour?: NullableStringFieldUpdateOperationsInput | string | null
+    paymentCycle?: EnumPaymentCycleFieldUpdateOperationsInput | $Enums.PaymentCycle
+    standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
+    totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
+    standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
+    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    wiproIdEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    candidateWiproId?: NullableStringFieldUpdateOperationsInput | string | null
+    source?: NullableEnumAssignmentSourceFieldUpdateOperationsInput | $Enums.AssignmentSource | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    engagement?: EngagementUpdateOneRequiredWithoutAssignmentsNestedInput
+    feedback?: EngagementFeedbackUpdateManyWithoutAssignmentNestedInput
+    memberExperiences?: MemberExperienceUpdateManyWithoutAssignmentNestedInput
+    timesheetEntries?: EngagementTimesheetEntryUpdateManyWithoutAssignmentNestedInput
+  }
+
+  export type EngagementAssignmentUncheckedUpdateWithoutTimesheetRemindersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    engagementId?: StringFieldUpdateOperationsInput | string
+    memberId?: StringFieldUpdateOperationsInput | string
+    memberHandle?: StringFieldUpdateOperationsInput | string
+    status?: EnumAssignmentStatusFieldUpdateOperationsInput | $Enums.AssignmentStatus
+    acceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    agreementRate?: NullableStringFieldUpdateOperationsInput | string | null
+    ratePerHour?: NullableStringFieldUpdateOperationsInput | string | null
+    paymentCycle?: EnumPaymentCycleFieldUpdateOperationsInput | $Enums.PaymentCycle
+    standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
+    totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
+    standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
+    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    wiproIdEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    candidateWiproId?: NullableStringFieldUpdateOperationsInput | string | null
+    source?: NullableEnumAssignmentSourceFieldUpdateOperationsInput | $Enums.AssignmentSource | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    feedback?: EngagementFeedbackUncheckedUpdateManyWithoutAssignmentNestedInput
+    memberExperiences?: MemberExperienceUncheckedUpdateManyWithoutAssignmentNestedInput
+    timesheetEntries?: EngagementTimesheetEntryUncheckedUpdateManyWithoutAssignmentNestedInput
+  }
+
   export type EngagementApplicationCreateManyEngagementInput = {
     id?: string
     userId: string
@@ -24803,6 +26538,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackUpdateManyWithoutAssignmentNestedInput
     memberExperiences?: MemberExperienceUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentUncheckedUpdateWithoutEngagementInput = {
@@ -24830,6 +26566,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackUncheckedUpdateManyWithoutAssignmentNestedInput
     memberExperiences?: MemberExperienceUncheckedUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentUncheckedUpdateManyWithoutEngagementInput = {
@@ -24973,6 +26710,15 @@ export namespace Prisma {
     updatedBy?: string | null
   }
 
+  export type EngagementTimesheetReminderCreateManyAssignmentInput = {
+    id?: string
+    type: $Enums.TimesheetReminderType
+    fromDate?: Date | string | null
+    toDate?: Date | string | null
+    sentAt?: Date | string
+    sentBy?: string | null
+  }
+
   export type EngagementFeedbackUpdateWithoutAssignmentInput = {
     id?: StringFieldUpdateOperationsInput | string
     feedbackText?: StringFieldUpdateOperationsInput | string
@@ -25108,6 +26854,33 @@ export namespace Prisma {
     createdBy?: StringFieldUpdateOperationsInput | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementTimesheetReminderUpdateWithoutAssignmentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumTimesheetReminderTypeFieldUpdateOperationsInput | $Enums.TimesheetReminderType
+    fromDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    toDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sentBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementTimesheetReminderUncheckedUpdateWithoutAssignmentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumTimesheetReminderTypeFieldUpdateOperationsInput | $Enums.TimesheetReminderType
+    fromDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    toDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sentBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumTimesheetReminderTypeFieldUpdateOperationsInput | $Enums.TimesheetReminderType
+    fromDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    toDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sentBy?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type EngagementLeadNoteCreateManyLeadInput = {
