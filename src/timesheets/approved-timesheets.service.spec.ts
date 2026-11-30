@@ -269,6 +269,31 @@ describe("ApprovedTimesheetsService", () => {
     expect(result.data.map((row) => row.engagementTitle)).toEqual(["Zeta"]);
   });
 
+  it("leaves out an approval whose hours add up to zero, from the rows and the count", async () => {
+    db.engagementTimesheetEntry.findMany.mockResolvedValue([
+      entry({ id: "worked" }),
+      entry({
+        id: "day-off-1",
+        hoursWorked: decimal("0.00"),
+        approvedAt: secondApproval,
+      }),
+      entry({
+        id: "day-off-2",
+        workDate: utcDate("2026-10-06"),
+        hoursWorked: decimal("0.00"),
+        approvedAt: secondApproval,
+      }),
+    ]);
+
+    const result = await service.findApprovedTimesheets(
+      { page: 1, perPage: 20 },
+      admin,
+    );
+
+    expect(result.data.map((row) => row.entryIds)).toEqual([["worked"]]);
+    expect(result.meta.totalCount).toBe(1);
+  });
+
   it("leaves hours left empty without a total or when finance is unavailable", async () => {
     financeService.getProcessedPaymentHours.mockResolvedValue(null);
     db.engagementTimesheetEntry.findMany.mockResolvedValue([
