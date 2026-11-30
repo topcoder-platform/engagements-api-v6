@@ -150,10 +150,10 @@ export class EngagementLeadsController {
   @ScopesDecorator(AppScopes.ReadEngagements)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: "List your general cost calculations",
+    summary: "List the general cost calculations",
     description:
-      "Returns the Flexi Talent cost calculations you saved from the Leads page for no particular " +
-      "lead, oldest first. Each user sees only their own.",
+      "Returns the Flexi Talent cost calculations saved from the Leads page for no particular " +
+      "lead, oldest first. They are shared: everyone sees all of them.",
   })
   @ApiResponse({
     status: 200,
@@ -164,9 +164,7 @@ export class EngagementLeadsController {
     @Req() req: Request & { authUser?: Record<string, any> },
   ): Promise<EngagementLeadCalculationResponseDto[]> {
     this.assertLeadManager(req.authUser);
-    return this.calculationsService.findAllGeneral(
-      getUserIdentifier(req.authUser),
-    );
+    return this.calculationsService.findAllGeneral();
   }
 
   @Post("calculations")
@@ -176,7 +174,7 @@ export class EngagementLeadsController {
   @ApiOperation({
     summary: "Save a new general cost calculation",
     description:
-      "Saves a Flexi Talent cost calculation that is not for any lead. Only you can see it.",
+      "Saves a Flexi Talent cost calculation that is not for any lead. Every talent manager can see it.",
   })
   @ApiResponse({
     status: 201,
@@ -199,7 +197,7 @@ export class EngagementLeadsController {
   @ScopesDecorator(AppScopes.WriteEngagements)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: "Overwrite one of your general cost calculations",
+    summary: "Overwrite a general cost calculation",
     description:
       "Replaces the calculation's values with the ones sent. Previous values are not kept.",
   })
@@ -209,7 +207,7 @@ export class EngagementLeadsController {
     type: EngagementLeadCalculationResponseDto,
   })
   @ApiNotFoundResponse({
-    description: "No general cost calculation of yours with this id.",
+    description: "No general cost calculation with this id.",
   })
   async updateGeneralCalculation(
     @Param("calculationId") calculationId: string,
@@ -230,23 +228,20 @@ export class EngagementLeadsController {
   @ScopesDecorator(AppScopes.WriteEngagements)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: "Delete one of your general cost calculations",
+    summary: "Delete a general cost calculation",
   })
   @ApiNoContentResponse({
     description: "Cost calculation deleted.",
   })
   @ApiNotFoundResponse({
-    description: "No general cost calculation of yours with this id.",
+    description: "No general cost calculation with this id.",
   })
   async deleteGeneralCalculation(
     @Param("calculationId") calculationId: string,
     @Req() req: Request & { authUser?: Record<string, any> },
   ): Promise<void> {
     this.assertLeadManager(req.authUser);
-    await this.calculationsService.removeGeneral(
-      calculationId,
-      getUserIdentifier(req.authUser),
-    );
+    await this.calculationsService.removeGeneral(calculationId);
   }
 
   @Get(":id")
