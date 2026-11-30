@@ -12,6 +12,7 @@ describe("TimesheetEmailService", () => {
   let eventBusService: { postEvent: jest.Mock };
   let configService: { get: jest.Mock };
   let config: Record<string, string | undefined>;
+  let identityService: { getRoleMembers: jest.Mock };
 
   const members: Record<
     string,
@@ -20,6 +21,7 @@ describe("TimesheetEmailService", () => {
     "1001": { email: "john@example.com", firstName: "John", lastName: "Smith" },
     "2002": { email: "mary@example.com", firstName: "Mary", lastName: "Jones" },
     "2003": { email: "pete@example.com", firstName: null, lastName: null },
+    "5005": { email: "ftm@example.com", firstName: "Fiona", lastName: null },
   };
 
   const payload: TimesheetEventPayload = {
@@ -82,12 +84,14 @@ describe("TimesheetEmailService", () => {
     };
     eventBusService = { postEvent: jest.fn().mockResolvedValue(undefined) };
     configService = { get: jest.fn((key: string) => config[key]) };
+    identityService = { getRoleMembers: jest.fn().mockResolvedValue([]) };
 
     service = new TimesheetEmailService(
       access as any,
       memberService as any,
       eventBusService as any,
       configService as any,
+      identityService as any,
     );
   });
 
@@ -234,6 +238,71 @@ describe("TimesheetEmailService", () => {
     expect(memberService.getMemberNamesByUserIds).not.toHaveBeenCalledWith(
       expect.arrayContaining(["system"]),
     );
+  });
+
+  it("also sends the auto-approved managers' email to the Flexi Talent Managers, once each", async () => {
+    identityService.getRoleMembers.mockResolvedValue([
+      { userId: "5005", handle: "fionaftm", email: "ftm@example.com" },
+      // Manages the engagement too, so already emailed as a manager.
+      { userId: "2002", handle: "maryj", email: "mary@example.com" },
+    ]);
+
+    await service.sendForEvent(TimesheetEventTopics.AutoApproved, {
+      ...payload,
+      actorUserId: "system",
+      actorHandle: "System",
+      actorRole: "SYSTEM",
+      comment: "Auto Approved by the system",
+    });
+
+    expect(identityService.getRoleMembers).toHaveBeenCalledWith(
+      "Flexi Talent Manager",
+    );
+    const managerEmails = eventBusService.postEvent.mock.calls
+      .map(([, message]: [string, any]) => message)
+      .filter(
+        (message: any) =>
+          message.sendgrid_template_id === "auto-approved-manager-template",
+      );
+    expect(managerEmails.map((message: any) => message.recipients)).toEqual([
+      ["mary@example.com"],
+      ["pete@example.com"],
+      ["ftm@example.com"],
+    ]);
+    expect(managerEmails[2].data).toEqual(
+      expect.objectContaining({
+        recipientHandle: "fionaftm",
+        recipientFirstName: "Fiona",
+        managerDisplayNames: "Mary Jones (maryj), petek",
+      }),
+    );
+  });
+
+  it("reads the Flexi Talent Manager role name from the configuration", async () => {
+    config.FLEXI_TALENT_MANAGER_ROLE_NAME = "Talent Ops";
+
+    await service.sendForEvent(TimesheetEventTopics.AutoApproved, {
+      ...payload,
+      actorUserId: "system",
+      actorHandle: "System",
+    });
+
+    expect(identityService.getRoleMembers).toHaveBeenCalledWith("Talent Ops");
+  });
+
+  it("does not send the other managers' emails to the Flexi Talent Managers", async () => {
+    identityService.getRoleMembers.mockResolvedValue([
+      { userId: "5005", handle: "fionaftm", email: "ftm@example.com" },
+    ]);
+
+    await service.sendForEvent(TimesheetEventTopics.Submitted, payload);
+
+    expect(identityService.getRoleMembers).not.toHaveBeenCalled();
+    expect(
+      eventBusService.postEvent.mock.calls.map(
+        ([, message]: [string, any]) => message.recipients,
+      ),
+    ).toEqual([["mary@example.com"], ["pete@example.com"]]);
   });
 
   it("still emails the member when the manager template for auto-approval is not configured", async () => {

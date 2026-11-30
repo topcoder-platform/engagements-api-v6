@@ -1,6 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { EventBusService } from "../integrations/event-bus.service";
+import { IdentityService } from "../integrations/identity.service";
 import { MemberService } from "../integrations/member.service";
 import {
   EngagementManagerSummary,
@@ -19,7 +20,14 @@ interface TimesheetEmailRoute {
   templateKey: string;
   audience: TimesheetEmailAudience;
   logLabel: string;
+  /**
+   * Also sends the managers' email to the Flexi Talent Managers (the Identity role named by
+   * `FLEXI_TALENT_MANAGER_ROLE_NAME`), who oversee every engagement's timesheets.
+   */
+  includeFlexiTalentManagers?: boolean;
 }
+
+const DEFAULT_FLEXI_TALENT_MANAGER_ROLE = "Flexi Talent Manager";
 
 /**
  * The emails each lifecycle topic sends (requirements §10), usually one. Reopened and overridden share a
@@ -51,6 +59,7 @@ const TIMESHEET_EMAIL_ROUTES: Record<
       templateKey: "SENDGRID_TIMESHEET_AUTO_APPROVED_MANAGER_TEMPLATE_ID",
       audience: "managers",
       logLabel: "timesheet auto-approved (managers)",
+      includeFlexiTalentManagers: true,
     },
     {
       templateKey: "SENDGRID_TIMESHEET_AUTO_APPROVED_MEMBER_TEMPLATE_ID",
@@ -138,6 +147,26 @@ export interface ManagerAssignedEmailParams {
 }
 
 /**
+ * One email per person: a Flexi Talent Manager who also manages the engagement is emailed once.
+ * Addresses are compared case-insensitively.
+ */
+function withoutDuplicates(recipients: EmailRecipient[]): EmailRecipient[] {
+  const seenUserIds = new Set<string>();
+  const seenEmails = new Set<string>();
+
+  return recipients.filter((recipient) => {
+    const email = recipient.email.toLowerCase();
+    if (seenUserIds.has(recipient.userId) || seenEmails.has(email)) {
+      return false;
+    }
+
+    seenUserIds.add(recipient.userId);
+    seenEmails.add(email);
+    return true;
+  });
+}
+
+/**
  * Timesheet workflow emails, published as `external.action.email` events the same way the assignment
  * offer emails are.
  *
@@ -153,6 +182,7 @@ export class TimesheetEmailService {
     private readonly memberService: MemberService,
     private readonly eventBusService: EventBusService,
     private readonly configService: ConfigService,
+    private readonly identityService: IdentityService,
   ) {}
 
   /**
@@ -192,13 +222,19 @@ export class TimesheetEmailService {
         route.audience === "managers"
           ? await this.findManagers(payload.engagementId)
           : await this.findManagersForDisplay(payload);
-      const recipients =
+      const audienceRecipients =
         route.audience === "managers"
           ? await this.resolveManagerRecipients(managers)
           : await this.resolveMemberRecipients(
               payload.memberId,
               payload.memberHandle,
             );
+      const recipients = route.includeFlexiTalentManagers
+        ? withoutDuplicates([
+            ...audienceRecipients,
+            ...(await this.resolveFlexiTalentManagerRecipients()),
+          ])
+        : audienceRecipients;
 
       if (!recipients.length) {
         this.logger.warn(
@@ -491,6 +527,35 @@ export class TimesheetEmailService {
       managers.map((manager) =>
         this.resolveMemberRecipients(manager.userId, manager.handle),
       ),
+    );
+
+    return resolved.flat();
+  }
+
+  /**
+   * The Flexi Talent Managers, each with their own email. A failed role lookup leaves them out rather
+   * than stopping the email to the engagement's managers.
+   */
+  private async resolveFlexiTalentManagerRecipients(): Promise<
+    EmailRecipient[]
+  > {
+    const roleName =
+      this.configService
+        .get<string>("FLEXI_TALENT_MANAGER_ROLE_NAME")
+        ?.trim() || DEFAULT_FLEXI_TALENT_MANAGER_ROLE;
+    const roleMembers = await this.identityService.getRoleMembers(roleName);
+
+    const resolved = await Promise.all(
+      roleMembers.map(async (roleMember) => {
+        const handle =
+          roleMember.handle ??
+          (await this.memberService
+            .getMemberHandleByUserId(roleMember.userId)
+            .catch(() => null)) ??
+          "";
+
+        return this.resolveMemberRecipients(roleMember.userId, handle);
+      }),
     );
 
     return resolved.flat();
