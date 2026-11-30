@@ -420,9 +420,13 @@ export class EngagementLeadsService {
       throw new BadRequestException("Note content cannot be empty.");
     }
 
+    // A note counts as an update to the lead (the leads list shows it as Last Updated on). Only the
+    // notes are written here, so the lead's own timestamp is set explicitly.
     const updated = await this.db.engagementLead.update({
       where: { id },
       data: {
+        updatedAt: new Date(),
+        updatedBy: createdBy ?? null,
         notes: {
           create: {
             content: trimmed,
