@@ -312,6 +312,29 @@ describe("PendingApprovalTimesheetsService", () => {
       ]);
     });
 
+    it("lists the newest submission first when asked, still with entries without a submission time last", async () => {
+      db.engagementTimesheetEntry.findMany.mockResolvedValue([
+        entry({ id: "unsubmitted", submittedAt: null, submittedBy: null }),
+        entry({ id: "oldest" }),
+        entry({
+          id: "newest",
+          workDate: utcDate("2026-10-12"),
+          submittedAt: secondSubmission,
+        }),
+      ]);
+
+      const result = await service.findPendingApprovals(
+        { page: 1, perPage: 20, sortOrder: "desc" },
+        admin,
+      );
+
+      expect(result.data.map((row) => row.entryIds)).toEqual([
+        ["newest"],
+        ["oldest"],
+        ["unsubmitted"],
+      ]);
+    });
+
     it("paginates the grouped rows", async () => {
       db.engagementTimesheetEntry.findMany.mockResolvedValue([
         entry({ id: "e1" }),

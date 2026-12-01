@@ -5,6 +5,7 @@ import {
   ArrayMinSize,
   IsArray,
   IsBoolean,
+  IsIn,
   IsISO8601,
   IsOptional,
   IsString,
@@ -16,6 +17,11 @@ import { PaginationDto } from "../../engagements/dto";
 
 const trimOrUndefined = ({ value }: { value: unknown }) =>
   typeof value === "string" ? value.trim() || undefined : value;
+
+/** The order rows come back in by submitted date: oldest first (`asc`) or newest first (`desc`). */
+export const PENDING_APPROVAL_SORT_ORDERS = ["asc", "desc"] as const;
+export type PendingApprovalSortOrder =
+  (typeof PENDING_APPROVAL_SORT_ORDERS)[number];
 
 /** How many assignments one reminder request may name; a page of the list at most. */
 export const PENDING_APPROVAL_REMINDER_MAX_ASSIGNMENTS = 200;
@@ -66,6 +72,20 @@ export class PendingApprovalTimesheetQueryDto extends PaginationDto {
   @IsBoolean()
   @Transform(transformBoolean)
   excludeTestProjects?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "Order by submitted date: `asc` lists the oldest submission first, `desc` the newest. Rows " +
+      "without a submission time come last either way.",
+    enum: PENDING_APPROVAL_SORT_ORDERS,
+    default: "asc",
+  })
+  @IsOptional()
+  @Transform(({ value }: { value: unknown }) =>
+    typeof value === "string" ? value.trim().toLowerCase() || undefined : value,
+  )
+  @IsIn(PENDING_APPROVAL_SORT_ORDERS)
+  sortOrder?: PendingApprovalSortOrder;
 }
 
 export class PendingApprovalTimesheetApproverDto {
