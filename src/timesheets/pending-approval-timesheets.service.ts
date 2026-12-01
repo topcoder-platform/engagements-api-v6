@@ -15,6 +15,7 @@ import { getTestProjectIds } from "../common/project-ids.util";
 import { DbService } from "../db/db.service";
 import {
   PendingApprovalReminderRecipientDto,
+  PendingApprovalSortOrder,
   PendingApprovalTimesheetListResponseDto,
   PendingApprovalTimesheetQueryDto,
   PendingApprovalTimesheetRowDto,
@@ -55,8 +56,23 @@ interface SubmissionGroup {
   entries: SubmittedEntry[];
 }
 
-function submittedTime(group: SubmissionGroup): number {
-  return group.entries[0].submittedAt?.getTime() ?? Number.POSITIVE_INFINITY;
+/**
+ * Compares two submissions by submitted date in the requested direction. A row without a submission
+ * time sorts last in both directions.
+ */
+function compareSubmitted(
+  left: SubmissionGroup,
+  right: SubmissionGroup,
+  sortOrder: PendingApprovalSortOrder,
+): number {
+  const leftTime = left.entries[0].submittedAt?.getTime();
+  const rightTime = right.entries[0].submittedAt?.getTime();
+
+  if (leftTime === undefined || rightTime === undefined) {
+    return (leftTime === undefined ? 1 : 0) - (rightTime === undefined ? 1 : 0);
+  }
+
+  return sortOrder === "desc" ? rightTime - leftTime : leftTime - rightTime;
 }
 
 /**
@@ -130,7 +146,7 @@ export class PendingApprovalTimesheetsService {
       orderBy: { workDate: "asc" },
     });
 
-    const groups = this.groupBySubmission(entries);
+    const groups = this.groupBySubmission(entries, query.sortOrder ?? "asc");
     const pageGroups = groups.slice((page - 1) * perPage, page * perPage);
     const data = await this.toRows(pageGroups);
 
@@ -312,7 +328,10 @@ export class PendingApprovalTimesheetsService {
     }
   }
 
-  private groupBySubmission(entries: SubmittedEntry[]): SubmissionGroup[] {
+  private groupBySubmission(
+    entries: SubmittedEntry[],
+    sortOrder: PendingApprovalSortOrder = "asc",
+  ): SubmissionGroup[] {
     const groupsById = new Map<string, SubmissionGroup>();
 
     entries.forEach((entry) => {
@@ -336,11 +355,11 @@ export class PendingApprovalTimesheetsService {
       }
     });
 
-    // Oldest submission first, so whatever has waited longest for a manager is at the top. Entries
-    // without a submission time go last; the engagement and member settle ties.
+    // Oldest submission first by default, so whatever has waited longest for a manager is at the top.
+    // Entries without a submission time go last; the engagement and member settle ties.
     return Array.from(groupsById.values()).sort(
       (left, right) =>
-        submittedTime(left) - submittedTime(right) ||
+        compareSubmitted(left, right, sortOrder) ||
         left.assignment.engagement.title.localeCompare(
           right.assignment.engagement.title,
         ) ||

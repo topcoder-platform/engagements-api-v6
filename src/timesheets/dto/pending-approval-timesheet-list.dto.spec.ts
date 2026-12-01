@@ -3,6 +3,7 @@ import { validate } from "class-validator";
 
 import {
   PENDING_APPROVAL_REMINDER_MAX_ASSIGNMENTS,
+  PendingApprovalTimesheetQueryDto,
   SendPendingApprovalRemindersDto,
 } from "./pending-approval-timesheet-list.dto";
 
@@ -48,5 +49,28 @@ describe("SendPendingApprovalRemindersDto validation", () => {
     const { errors } = await validateBody(body);
 
     expect(errors).toHaveLength(1);
+  });
+});
+
+describe("PendingApprovalTimesheetQueryDto sortOrder", () => {
+  it.each([
+    [" DESC ", "desc"],
+    ["asc", "asc"],
+  ])("accepts %p as %p", async (sortOrder, expected) => {
+    const dto = plainToInstance(PendingApprovalTimesheetQueryDto, {
+      sortOrder,
+    });
+
+    expect(await validate(dto)).toHaveLength(0);
+    expect(dto.sortOrder).toBe(expected);
+  });
+
+  it("rejects an unknown order", async () => {
+    const dto = plainToInstance(PendingApprovalTimesheetQueryDto, {
+      sortOrder: "sideways",
+    });
+    const errors = await validate(dto);
+
+    expect(errors.map((error) => error.property)).toEqual(["sortOrder"]);
   });
 });
