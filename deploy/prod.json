@@ -6,7 +6,7 @@
   "deployRoleArn": "arn:aws:iam::409275337247:role/engagements-api-v6-prod-deploy",
   "taskRoleArn": null,
   "executionRoleArn": "arn:aws:iam::409275337247:role/ecsTaskExecutionRole",
-  "cluster": "engagements-api-serverless",
+  "cluster": "Project",
   "service": "engagements-api-v6",
   "taskFamily": "engagements-api-v6",
   "circleciOrgId": "947bef5e-1669-415d-b83c-4fc85155b7df",
