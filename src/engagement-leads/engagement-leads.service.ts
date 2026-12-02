@@ -226,13 +226,22 @@ export class EngagementLeadsService {
     return this.transformToResponseDto(lead);
   }
 
-  /** Emails go out in the background so the intake response does not wait on them. */
+  /**
+   * Emails go out in the background so the intake response does not wait on them: the Flexi Talent
+   * Managers hear about the new lead, and the submitter gets a confirmation.
+   */
   private notifyLeadSubmitted(lead: EngagementLead): void {
-    void this.leadEmailService.sendLeadSubmittedEmails({
+    const submittedLead = {
       id: lead.id,
       leadType: lead.leadType,
       accountName: lead.accountName,
       roleTitle: lead.roleTitle,
+    };
+
+    void this.leadEmailService.sendLeadSubmittedEmails(submittedLead);
+    void this.leadEmailService.sendLeadSubmissionConfirmationEmail({
+      ...submittedLead,
+      workEmail: lead.workEmail,
     });
   }
 
