@@ -15,6 +15,8 @@ import { TimesheetEventsService } from "./timesheet-events.service";
 import { TimesheetEngagementsController } from "./timesheet-engagements.controller";
 import { TimesheetsController } from "./timesheets.controller";
 import { TimesheetsService } from "./timesheets.service";
+import { WorkPeriodsController } from "./work-periods.controller";
+import { WorkPeriodsService } from "./work-periods.service";
 
 /**
  * Timesheet domain: entry workflow, approval, administrator overrides, and the authorization core the
@@ -28,6 +30,7 @@ import { TimesheetsService } from "./timesheets.service";
     ApprovedTimesheetsController,
     PendingApprovalTimesheetsController,
     PendingSubmissionTimesheetsController,
+    WorkPeriodsController,
   ],
   providers: [
     ApprovedTimesheetsService,
@@ -39,6 +42,7 @@ import { TimesheetsService } from "./timesheets.service";
     TimesheetEmailService,
     TimesheetEventsService,
     TimesheetsService,
+    WorkPeriodsService,
   ],
   exports: [
     TimesheetAccessService,

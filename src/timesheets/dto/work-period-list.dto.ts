@@ -1,0 +1,189 @@
+import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { Transform } from "class-transformer";
+import {
+  IsBoolean,
+  IsISO8601,
+  IsOptional,
+  IsString,
+  MaxLength,
+} from "class-validator";
+import { transformBoolean } from "../../common/validation.util";
+import { PaginationDto } from "../../engagements/dto";
+
+const trimOrUndefined = ({ value }: { value: unknown }) =>
+  typeof value === "string" ? value.trim() || undefined : value;
+
+/** Filters shared by the Work Periods lists in the Work App. */
+export class WorkPeriodQueryDto extends PaginationDto {
+  @ApiPropertyOptional({
+    description: "Filter by engagement title, case-insensitive substring match",
+    example: "Frontend",
+  })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsString()
+  @MaxLength(200)
+  engagement?: string;
+
+  @ApiPropertyOptional({
+    description: "Filter by assignee handle, case-insensitive substring match",
+    example: "johnsmith",
+  })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsString()
+  @MaxLength(100)
+  assignee?: string;
+
+  @ApiPropertyOptional({
+    description: "First day of the work period, as YYYY-MM-DD",
+    example: "2026-11-01",
+  })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsISO8601(
+    { strict: false },
+    { message: "fromDate must be a YYYY-MM-DD date." },
+  )
+  fromDate?: string;
+
+  @ApiPropertyOptional({
+    description: "Last day of the work period, as YYYY-MM-DD",
+    example: "2026-11-15",
+  })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsISO8601(
+    { strict: false },
+    { message: "toDate must be a YYYY-MM-DD date." },
+  )
+  toDate?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "When true, leave out assignments on the test projects configured in TEST_PROJECT_IDS.",
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  @Transform(transformBoolean)
+  excludeTestProjects?: boolean;
+}
+
+export class WorkPeriodListMetaDto {
+  @ApiProperty({ description: "Current page", example: 1 })
+  page: number;
+
+  @ApiProperty({ description: "Items per page", example: 20 })
+  perPage: number;
+
+  @ApiProperty({ description: "Total matching rows", example: 42 })
+  totalCount: number;
+
+  @ApiProperty({ description: "Total pages", example: 3 })
+  totalPages: number;
+}
+
+/** Where a paid work period came from. */
+export enum PaidWorkPeriodSource {
+  /** Paid from approved timesheets: the work period is the dates of the entries it paid. */
+  TIMESHEET = "TIMESHEET",
+  /** Paid from the assignment directly, without timesheets: it has no work period of its own. */
+  ASSIGNMENT = "ASSIGNMENT",
+}
+
+export class PaidWorkPeriodRowDto {
+  @ApiProperty({ description: "Stable row id" })
+  id: string;
+
+  @ApiProperty({ enum: PaidWorkPeriodSource })
+  source: PaidWorkPeriodSource;
+
+  @ApiPropertyOptional({
+    description:
+      "Finance payment (winning) id. Null for a timesheet payment finance has no record of.",
+    nullable: true,
+    type: String,
+  })
+  paymentId: string | null;
+
+  @ApiProperty({ description: "Engagement id" })
+  engagementId: string;
+
+  @ApiProperty({ description: "Engagement title" })
+  engagementTitle: string;
+
+  @ApiProperty({ description: "Project id the engagement belongs to" })
+  projectId: string;
+
+  @ApiProperty({ description: "Assignment id" })
+  assignmentId: string;
+
+  @ApiProperty({ description: "Assignee's user id" })
+  assigneeId: string;
+
+  @ApiProperty({ description: "Assignee's handle" })
+  assigneeHandle: string;
+
+  @ApiProperty({
+    description:
+      "First day of the work period, as YYYY-MM-DD. For a payment made without timesheets, the paid date.",
+  })
+  workPeriodStart: string;
+
+  @ApiProperty({
+    description:
+      "Last day of the work period, as YYYY-MM-DD. For a payment made without timesheets, the paid date.",
+  })
+  workPeriodEnd: string;
+
+  @ApiProperty({ description: "When the payment was made" })
+  paidAt: Date;
+
+  @ApiPropertyOptional({ nullable: true, type: String })
+  paidBy: string | null;
+
+  @ApiPropertyOptional({
+    description: "Handle of whoever made the payment",
+    nullable: true,
+    type: String,
+  })
+  paidByHandle: string | null;
+
+  @ApiPropertyOptional({
+    description: "Paid hours",
+    nullable: true,
+    type: Number,
+  })
+  hours: number | null;
+
+  @ApiPropertyOptional({
+    description:
+      "What the member is paid, without the billing-account markup. Null when finance could not be read.",
+    nullable: true,
+    type: Number,
+  })
+  memberPaymentAmount: number | null;
+
+  @ApiPropertyOptional({
+    description:
+      "Billing-account challenge fee on the payment. Null when finance could not be read or recorded none.",
+    nullable: true,
+    type: Number,
+  })
+  challengeFee: number | null;
+}
+
+export class PaidWorkPeriodListResponseDto {
+  @ApiProperty({ type: PaidWorkPeriodRowDto, isArray: true })
+  data: PaidWorkPeriodRowDto[];
+
+  @ApiProperty({ type: WorkPeriodListMetaDto })
+  meta: WorkPeriodListMetaDto;
+
+  @ApiProperty({
+    description:
+      "False when finance could not be read: payments made without timesheets are missing and amounts are blank.",
+  })
+  financeAvailable: boolean;
+}
