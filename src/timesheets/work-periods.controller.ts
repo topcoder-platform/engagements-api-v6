@@ -10,7 +10,11 @@ import {
 } from "@nestjs/swagger";
 import { Request } from "express";
 import { PermissionsGuard } from "../auth/guards/permissions.guard";
-import { PaidWorkPeriodListResponseDto, WorkPeriodQueryDto } from "./dto";
+import {
+  PaidWorkPeriodListResponseDto,
+  WorkPeriodQueryDto,
+  WorkPeriodSummaryResponseDto,
+} from "./dto";
 import { WorkPeriodsService } from "./work-periods.service";
 
 /**
@@ -23,6 +27,34 @@ import { WorkPeriodsService } from "./work-periods.service";
 @ApiBearerAuth()
 export class WorkPeriodsController {
   constructor(private readonly workPeriodsService: WorkPeriodsService) {}
+
+  @Get("summary")
+  @ApiOperation({
+    summary: "Summarise work periods by state",
+    description:
+      "For each assignment covering the work period (fromDate and toDate required, at most 93 days), \
+      the period split into consecutive runs of days that are Paid, Approved, Pending Approval or Not \
+      Submitted. Rows are ordered by engagement, then assignee. Weekends count only when work was \
+      submitted for them.",
+  })
+  @ApiResponse({ status: 200, type: WorkPeriodSummaryResponseDto })
+  @ApiBadRequestResponse({
+    description: "Missing, invalid, inverted or too long work period.",
+  })
+  @ApiUnauthorizedResponse({ description: "Caller is not authenticated." })
+  @ApiForbiddenResponse({
+    description: "Caller is neither an administrator nor a talent manager.",
+  })
+  async findWorkPeriodSummary(
+    @Query() query: WorkPeriodQueryDto,
+    @Req() req: Request & { authUser?: Record<string, any> },
+  ): Promise<WorkPeriodSummaryResponseDto> {
+    return this.workPeriodsService.findWorkPeriodSummary(
+      query,
+      req.authUser,
+      req.headers?.authorization,
+    );
+  }
 
   @Get("paid")
   @ApiOperation({

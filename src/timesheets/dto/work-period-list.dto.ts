@@ -187,3 +187,68 @@ export class PaidWorkPeriodListResponseDto {
   })
   financeAvailable: boolean;
 }
+
+/** A work period's state on the Summary view. */
+export enum WorkPeriodStatus {
+  NOT_SUBMITTED = "NOT_SUBMITTED",
+  PENDING_APPROVAL = "PENDING_APPROVAL",
+  APPROVED = "APPROVED",
+  PAID = "PAID",
+}
+
+export class WorkPeriodSummaryPeriodDto {
+  @ApiProperty({
+    description: "First day, as YYYY-MM-DD",
+    example: "2026-11-01",
+  })
+  start: string;
+
+  @ApiProperty({
+    description: "Last day, as YYYY-MM-DD",
+    example: "2026-11-07",
+  })
+  end: string;
+
+  @ApiProperty({ enum: WorkPeriodStatus })
+  status: WorkPeriodStatus;
+}
+
+export class WorkPeriodSummaryRowDto {
+  @ApiProperty({ description: "Stable row id; the assignment id" })
+  id: string;
+
+  @ApiProperty({ description: "Engagement id" })
+  engagementId: string;
+
+  @ApiProperty({ description: "Engagement title" })
+  engagementTitle: string;
+
+  @ApiProperty({ description: "Project id the engagement belongs to" })
+  projectId: string;
+
+  @ApiProperty({ description: "Assignment id" })
+  assignmentId: string;
+
+  @ApiProperty({ description: "Assignee's user id" })
+  assigneeId: string;
+
+  @ApiProperty({ description: "Assignee's handle" })
+  assigneeHandle: string;
+
+  @ApiProperty({
+    description:
+      "The requested period split into consecutive runs of days in the same state, in date order. " +
+      "Only the days the assignment covers are included.",
+    type: WorkPeriodSummaryPeriodDto,
+    isArray: true,
+  })
+  periods: WorkPeriodSummaryPeriodDto[];
+}
+
+export class WorkPeriodSummaryResponseDto {
+  @ApiProperty({ type: WorkPeriodSummaryRowDto, isArray: true })
+  data: WorkPeriodSummaryRowDto[];
+
+  @ApiProperty({ type: WorkPeriodListMetaDto })
+  meta: WorkPeriodListMetaDto;
+}

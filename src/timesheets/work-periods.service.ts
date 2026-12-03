@@ -4,7 +4,7 @@ import {
   Injectable,
   Logger,
 } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { AssignmentStatus, Prisma, TimesheetEntryStatus } from "@prisma/client";
 import { ERROR_MESSAGES } from "../common/constants";
 import { getTestProjectIds } from "../common/project-ids.util";
 import { DbService } from "../db/db.service";
@@ -19,19 +19,42 @@ import {
   PaidWorkPeriodRowDto,
   PaidWorkPeriodSource,
   WorkPeriodQueryDto,
+  WorkPeriodStatus,
+  WorkPeriodSummaryPeriodDto,
+  WorkPeriodSummaryResponseDto,
+  WorkPeriodSummaryRowDto,
 } from "./dto";
 import { TimesheetAccessService } from "./timesheet-access.service";
 import {
   addWorkDays,
+  countWorkDays,
   parseWorkDateFilter,
   toWorkDateString,
+  toWorkDay,
 } from "./timesheet-dates.util";
+
+/** Longest period the Summary view covers; it is worked out day by day for every assignment. */
+const WORK_PERIOD_SUMMARY_MAX_DAYS = 93;
+
+/** Assignments that had a timesheet: the member is working now, or did work that may need paying. */
+const SUMMARY_ASSIGNMENT_STATUSES: AssignmentStatus[] = [
+  AssignmentStatus.ASSIGNED,
+  AssignmentStatus.COMPLETED,
+  AssignmentStatus.TERMINATED,
+];
+
+function isWeekend(day: Date): boolean {
+  const weekday = day.getUTCDay();
+  return weekday === 0 || weekday === 6;
+}
 
 const workPeriodAssignmentSelect = {
   id: true,
   engagementId: true,
   memberId: true,
   memberHandle: true,
+  startDate: true,
+  endDate: true,
   engagement: { select: { title: true, projectId: true } },
 } satisfies Prisma.EngagementAssignmentSelect;
 
@@ -178,6 +201,161 @@ export class WorkPeriodsService {
   }
 
   /**
+   * Each assignment's state over the work period, as consecutive runs of days: Paid (approved and
+   * consumed by a payment), Approved, Pending Approval (submitted), or Not Submitted (draft or
+   * nothing logged). Rows are ordered by engagement, then assignee, so the Work App can group them
+   * by engagement.
+   *
+   * Only days the assignment covers count. Weekends count only when they have submitted work, and
+   * otherwise do not split a run. Payments made without timesheets cannot be tied to days, so a day
+   * is Paid only through its timesheet entry.
+   */
+  async findWorkPeriodSummary(
+    query: WorkPeriodQueryDto,
+    authUser?: Record<string, any>,
+    authorizationHeader?: string | string[],
+  ): Promise<WorkPeriodSummaryResponseDto> {
+    const { fromDate, toDate } = this.parseRange(query);
+
+    if (!fromDate || !toDate) {
+      throw new BadRequestException(
+        ERROR_MESSAGES.WorkPeriodSummaryRangeRequired,
+      );
+    }
+    if (countWorkDays(fromDate, toDate) > WORK_PERIOD_SUMMARY_MAX_DAYS) {
+      throw new BadRequestException(
+        ERROR_MESSAGES.WorkPeriodSummaryRangeTooLong,
+      );
+    }
+
+    const assignments = await this.findScopedAssignments(
+      query,
+      authUser,
+      authorizationHeader,
+      {
+        status: { in: SUMMARY_ASSIGNMENT_STATUSES },
+        AND: [
+          {
+            OR: [
+              { startDate: null },
+              { startDate: { lt: addWorkDays(toDate, 1) } },
+            ],
+          },
+          { OR: [{ endDate: null }, { endDate: { gte: fromDate } }] },
+        ],
+      },
+    );
+
+    const entries = assignments.length
+      ? await this.db.engagementTimesheetEntry.findMany({
+          where: {
+            engagementAssignmentId: {
+              in: assignments.map((assignment) => assignment.id),
+            },
+            workDate: { gte: fromDate, lte: toDate },
+          },
+          select: {
+            engagementAssignmentId: true,
+            workDate: true,
+            status: true,
+            paidPaymentReference: true,
+          },
+        })
+      : [];
+
+    const statusByAssignmentDay = new Map<string, WorkPeriodStatus>();
+    entries.forEach((entry) => {
+      statusByAssignmentDay.set(
+        `${entry.engagementAssignmentId}:${toWorkDateString(entry.workDate)}`,
+        entry.status === TimesheetEntryStatus.APPROVED
+          ? entry.paidPaymentReference
+            ? WorkPeriodStatus.PAID
+            : WorkPeriodStatus.APPROVED
+          : entry.status === TimesheetEntryStatus.SUBMITTED
+            ? WorkPeriodStatus.PENDING_APPROVAL
+            : WorkPeriodStatus.NOT_SUBMITTED,
+      );
+    });
+
+    const rows: WorkPeriodSummaryRowDto[] = assignments
+      .map((assignment) => ({
+        id: assignment.id,
+        engagementId: assignment.engagementId,
+        engagementTitle: assignment.engagement.title,
+        projectId: assignment.engagement.projectId,
+        assignmentId: assignment.id,
+        assigneeId: assignment.memberId,
+        assigneeHandle: assignment.memberHandle,
+        periods: this.toSummaryPeriods(
+          assignment,
+          fromDate,
+          toDate,
+          statusByAssignmentDay,
+        ),
+      }))
+      .filter((row) => row.periods.length > 0)
+      .sort(
+        (left, right) =>
+          left.engagementTitle.localeCompare(right.engagementTitle) ||
+          left.engagementId.localeCompare(right.engagementId) ||
+          left.assigneeHandle.localeCompare(right.assigneeHandle),
+      );
+
+    const { page, perPage } = query;
+
+    return {
+      data: rows.slice((page - 1) * perPage, page * perPage),
+      meta: {
+        page,
+        perPage,
+        totalCount: rows.length,
+        totalPages: Math.ceil(rows.length / perPage) || 0,
+      },
+    };
+  }
+
+  private toSummaryPeriods(
+    assignment: WorkPeriodAssignment,
+    fromDate: Date,
+    toDate: Date,
+    statusByAssignmentDay: Map<string, WorkPeriodStatus>,
+  ): WorkPeriodSummaryPeriodDto[] {
+    const start =
+      assignment.startDate && toWorkDay(assignment.startDate) > fromDate
+        ? toWorkDay(assignment.startDate)
+        : fromDate;
+    const end =
+      assignment.endDate && toWorkDay(assignment.endDate) < toDate
+        ? toWorkDay(assignment.endDate)
+        : toDate;
+    const periods: WorkPeriodSummaryPeriodDto[] = [];
+
+    for (let day = start; day <= end; day = addWorkDays(day, 1)) {
+      const date = toWorkDateString(day);
+      const logged = statusByAssignmentDay.get(`${assignment.id}:${date}`);
+
+      // Nobody is expected to work weekends: they show only when work was submitted for them.
+      if (
+        isWeekend(day) &&
+        (!logged || logged === WorkPeriodStatus.NOT_SUBMITTED)
+      ) {
+        continue;
+      }
+
+      const status = logged ?? WorkPeriodStatus.NOT_SUBMITTED;
+      const current = periods[periods.length - 1];
+
+      if (current && current.status === status) {
+        current.end = date;
+      } else {
+        periods.push({ start: date, end: date, status });
+      }
+    }
+
+    return periods;
+  }
+
+  /**
    * The assignments the caller may see that match the engagement, assignee and test project
    * filters. A TM whose projects cannot be read sees nothing rather than everything.
    */
@@ -185,6 +363,7 @@ export class WorkPeriodsService {
     query: WorkPeriodQueryDto,
     authUser: Record<string, any> | undefined,
     authorizationHeader: string | string[] | undefined,
+    extraWhere: Prisma.EngagementAssignmentWhereInput = {},
   ): Promise<WorkPeriodAssignment[]> {
     const isAdministrator = this.access.isTimesheetAdmin(authUser);
 
@@ -221,6 +400,7 @@ export class WorkPeriodsService {
 
     return this.db.engagementAssignment.findMany({
       where: {
+        ...extraWhere,
         ...(query.assignee
           ? {
               memberHandle: { contains: query.assignee, mode: "insensitive" },
