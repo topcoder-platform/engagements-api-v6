@@ -4,11 +4,11 @@ import { Transform, Type } from "class-transformer";
 import {
   IsEnum,
   IsDateString,
-  IsInt,
   IsNumber,
   IsOptional,
   IsString,
   Matches,
+  Max,
   MaxLength,
   Min,
 } from "class-validator";
@@ -25,14 +25,27 @@ export class ApproveApplicationDto {
   startDate?: string;
 
   @ApiPropertyOptional({
-    description: "Assignment duration in months",
-    example: 3,
+    description:
+      "Assignment duration in weeks. Decimals are allowed (up to 2 decimal places).",
+    example: 12.4,
   })
   @IsOptional()
   @Type(() => Number)
-  @IsInt()
-  @Min(1)
-  durationMonths?: number;
+  @IsNumber(
+    { allowInfinity: false, allowNaN: false, maxDecimalPlaces: 2 },
+    {
+      message:
+        "durationWeeks must be a positive number of weeks with up to 2 decimal places",
+    },
+  )
+  @Min(0.01, {
+    message:
+      "durationWeeks must be a positive number of weeks with up to 2 decimal places",
+  })
+  @Max(520, {
+    message: "durationWeeks must not exceed 520 weeks",
+  })
+  durationWeeks?: number;
 
   @ApiPropertyOptional({
     description: "Assignment rate per hour in USD",

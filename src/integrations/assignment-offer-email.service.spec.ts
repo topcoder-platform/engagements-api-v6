@@ -53,7 +53,7 @@ describe("AssignmentOfferEmailService", () => {
       engagementTitle: "Senior Designer",
       assignmentStartDate: "2026-03-01T00:00:00.000Z",
       assignmentEndDate: "2026-03-31T00:00:00.000Z",
-      durationMonths: 3,
+      durationWeeks: 12.4,
       paymentCycle: PaymentCycle.MONTHLY,
       ratePerHour: "125.5",
       standardHoursPerDay: 7.5,
@@ -68,7 +68,7 @@ describe("AssignmentOfferEmailService", () => {
     expect(offerPayload).toEqual({
       data: {
         engagementTitle: "Senior Designer",
-        contractDuration: 3,
+        contractDuration: 12.4,
         assignmentStartDate: "1 March 2026",
         paymentCycle: PaymentCycle.MONTHLY,
         standardHoursPerDay: 7.5,
@@ -101,7 +101,7 @@ describe("AssignmentOfferEmailService", () => {
         engagementId: "engagement-1",
         assignmentEndDate: "Mar 31 2026",
         billingStartDate: "Mar 01 2026",
-        durationMonths: 3,
+        durationWeeks: 12.4,
         paymentCycle: PaymentCycle.MONTHLY,
         standardHoursPerDay: 7.5,
         agreementRate: "4706.25",
@@ -110,6 +110,7 @@ describe("AssignmentOfferEmailService", () => {
       sendgrid_template_id: "updated-template",
       version: "v3",
     });
+    expect(updatedPayload.data).not.toHaveProperty("durationMonths");
   });
 
   it("CCs the engagement creator on offer emails", async () => {
