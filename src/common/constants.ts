@@ -101,6 +101,10 @@ export const ERROR_MESSAGES = {
     "Timesheet entries saved at once cannot span more than 31 days.",
   UnauthorizedTimesheetList:
     "You do not have permission to list timesheet engagements.",
+  WorkPeriodSummaryRangeRequired:
+    "Select the work period (from and to dates) to see its summary.",
+  WorkPeriodSummaryRangeTooLong:
+    "The work period summary cannot span more than 93 days.",
   UnauthorizedWorkPeriodList:
     "Only administrators and talent managers can view work periods.",
   UnauthorizedApprovedTimesheetList:

@@ -298,4 +298,132 @@ describe("WorkPeriodsService", () => {
       ).rejects.toBeInstanceOf(BadRequestException);
     });
   });
+
+  describe("findWorkPeriodSummary", () => {
+    const entry = (
+      assignmentId: string,
+      day: string,
+      status: string,
+      paidPaymentReference: string | null = null,
+    ) => ({
+      engagementAssignmentId: assignmentId,
+      workDate: utcDate(day),
+      status,
+      paidPaymentReference,
+    });
+
+    it("splits each assignment's period into runs of the same state, grouped by engagement", async () => {
+      db.engagementAssignment.findMany.mockResolvedValue([
+        assignment({
+          id: "asg-b",
+          engagementId: "eng-b",
+          memberHandle: "janedoe",
+          startDate: new Date("2026-11-05T00:00:00.000Z"),
+          endDate: null,
+          engagement: { title: "Beta", projectId: "100" },
+        }),
+        assignment({
+          id: "asg-a",
+          engagementId: "eng-a",
+          startDate: null,
+          endDate: null,
+          engagement: { title: "Alpha", projectId: "100" },
+        }),
+      ]);
+      db.engagementTimesheetEntry.findMany.mockResolvedValue([
+        ...["02", "03", "04", "05", "06"].map((day) =>
+          entry("asg-a", `2026-11-${day}`, "APPROVED", "win-1"),
+        ),
+        ...["09", "10", "11"].map((day) =>
+          entry("asg-a", `2026-11-${day}`, "SUBMITTED"),
+        ),
+        entry("asg-b", "2026-11-05", "APPROVED"),
+        entry("asg-b", "2026-11-06", "APPROVED"),
+        // Saturday with submitted work shows; weekends without work do not split a run.
+        entry("asg-b", "2026-11-07", "SUBMITTED"),
+        entry("asg-b", "2026-11-09", "DRAFT"),
+      ]);
+
+      const result = await service.findWorkPeriodSummary(
+        { page: 1, perPage: 20, fromDate: "2026-11-02", toDate: "2026-11-13" },
+        admin,
+      );
+
+      expect(
+        result.data.map((row) => [row.engagementTitle, row.periods]),
+      ).toEqual([
+        [
+          "Alpha",
+          [
+            { start: "2026-11-02", end: "2026-11-06", status: "PAID" },
+            {
+              start: "2026-11-09",
+              end: "2026-11-11",
+              status: "PENDING_APPROVAL",
+            },
+            { start: "2026-11-12", end: "2026-11-13", status: "NOT_SUBMITTED" },
+          ],
+        ],
+        [
+          "Beta",
+          [
+            { start: "2026-11-05", end: "2026-11-06", status: "APPROVED" },
+            {
+              start: "2026-11-07",
+              end: "2026-11-07",
+              status: "PENDING_APPROVAL",
+            },
+            { start: "2026-11-09", end: "2026-11-13", status: "NOT_SUBMITTED" },
+          ],
+        ],
+      ]);
+      expect(result.meta.totalCount).toBe(2);
+      expect(db.engagementAssignment.findMany.mock.calls[0][0].where).toEqual({
+        status: { in: ["ASSIGNED", "COMPLETED", "TERMINATED"] },
+        AND: [
+          {
+            OR: [
+              { startDate: null },
+              { startDate: { lt: utcDate("2026-11-14") } },
+            ],
+          },
+          {
+            OR: [
+              { endDate: null },
+              { endDate: { gte: utcDate("2026-11-02") } },
+            ],
+          },
+        ],
+      });
+    });
+
+    it("leaves out an assignment that covers only a weekend of the period", async () => {
+      db.engagementAssignment.findMany.mockResolvedValue([
+        assignment({
+          startDate: new Date("2026-11-07T00:00:00.000Z"),
+          endDate: new Date("2026-11-08T00:00:00.000Z"),
+        }),
+      ]);
+
+      const result = await service.findWorkPeriodSummary(
+        { page: 1, perPage: 20, fromDate: "2026-11-02", toDate: "2026-11-13" },
+        admin,
+      );
+
+      expect(result.data).toEqual([]);
+    });
+
+    it.each([
+      [{}],
+      [{ fromDate: "2026-11-02" }],
+      [{ fromDate: "2026-11-01", toDate: "2027-02-05" }],
+    ])("rejects the work period %p", async (range) => {
+      await expect(
+        service.findWorkPeriodSummary(
+          { page: 1, perPage: 20, ...range },
+          admin,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+  });
 });
