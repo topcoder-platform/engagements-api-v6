@@ -186,7 +186,7 @@ exports.Prisma.EngagementAssignmentScalarFieldEnum = {
   standardHoursPerDay: 'standardHoursPerDay',
   totalHours: 'totalHours',
   standardHoursPerWeek: 'standardHoursPerWeek',
-  durationMonths: 'durationMonths',
+  durationWeeks: 'durationWeeks',
   otherRemarks: 'otherRemarks',
   terminationReason: 'terminationReason',
   startDate: 'startDate',

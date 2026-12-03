@@ -332,7 +332,7 @@ export class FlexiMemberDetailDto {
 
   @ApiPropertyOptional({
     description:
-      "Resolved end date from explicit endDate or startDate plus durationMonths.",
+      "Resolved end date from explicit endDate or startDate plus the assignment durationWeeks (weeks x 7 days).",
     example: "2026-03-31T00:00:00.000Z",
   })
   resolvedEndDate?: Date | null;
@@ -352,14 +352,15 @@ export class FlexiMemberDetailDto {
 
   @ApiPropertyOptional({
     description:
-      "Duration in months, preferring assignment duration before engagement fallback.",
+      "Engagement fallback duration in months. Null when the assignment has its own durationWeeks.",
     example: 3,
   })
   durationMonths?: number | null;
 
   @ApiPropertyOptional({
-    description: "Engagement fallback duration in weeks.",
-    example: 8,
+    description:
+      "Duration in weeks (decimals allowed), preferring the assignment durationWeeks before the engagement fallback duration in weeks.",
+    example: 12.4,
   })
   durationWeeks?: number | null;
 
@@ -471,7 +472,7 @@ export class FlexiMemberHistoryItemDto {
 
   @ApiPropertyOptional({
     description:
-      "Resolved end date from explicit endDate or startDate plus durationMonths.",
+      "Resolved end date from explicit endDate or startDate plus the assignment durationWeeks (weeks x 7 days).",
     example: "2026-03-31T00:00:00.000Z",
   })
   resolvedEndDate?: Date | null;
@@ -497,14 +498,15 @@ export class FlexiMemberHistoryItemDto {
 
   @ApiPropertyOptional({
     description:
-      "Duration in months, preferring assignment duration before engagement fallback.",
+      "Engagement fallback duration in months. Null when the assignment has its own durationWeeks.",
     example: 3,
   })
   durationMonths?: number | null;
 
   @ApiPropertyOptional({
-    description: "Engagement fallback duration in weeks.",
-    example: 8,
+    description:
+      "Duration in weeks (decimals allowed), preferring the assignment durationWeeks before the engagement fallback duration in weeks.",
+    example: 12.4,
   })
   durationWeeks?: number | null;
 
