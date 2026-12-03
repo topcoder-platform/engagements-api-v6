@@ -130,4 +130,67 @@ describe("EngagementLeadEmailService", () => {
       service.sendLeadSubmittedEmails(lead),
     ).resolves.toBeUndefined();
   });
+
+  describe("sendLeadSubmissionConfirmationEmail", () => {
+    beforeEach(() => {
+      config.SENDGRID_ENGAGEMENT_LEAD_SUBMISSION_CONFIRMATION_TEMPLATE_ID =
+        "confirmation-template";
+    });
+
+    it("emails the submitter the lead name and account", async () => {
+      await service.sendLeadSubmissionConfirmationEmail({
+        ...lead,
+        workEmail: "jane.doe@customer.com",
+      });
+
+      expect(eventBusService.postEvent).toHaveBeenCalledWith(
+        "external.action.email",
+        {
+          data: {
+            leadId: "lead-1",
+            leadName: "QA Engineer",
+            accountName: "ABC Bank",
+          },
+          recipients: ["jane.doe@customer.com"],
+          sendgrid_template_id: "confirmation-template",
+          version: "v3",
+        },
+      );
+    });
+
+    it("names a lead without a role title by its id", async () => {
+      await service.sendLeadSubmissionConfirmationEmail({
+        ...lead,
+        leadType: "WIPRO_DIRECT",
+        roleTitle: null,
+        workEmail: "jane.doe@customer.com",
+      });
+
+      expect(eventBusService.postEvent.mock.calls[0][1].data.leadName).toBe(
+        "Lead lead-1",
+      );
+    });
+
+    it("does nothing while the template is not configured", async () => {
+      delete config.SENDGRID_ENGAGEMENT_LEAD_SUBMISSION_CONFIRMATION_TEMPLATE_ID;
+
+      await service.sendLeadSubmissionConfirmationEmail({
+        ...lead,
+        workEmail: "jane.doe@customer.com",
+      });
+
+      expect(eventBusService.postEvent).not.toHaveBeenCalled();
+    });
+
+    it("does not throw when publishing fails", async () => {
+      eventBusService.postEvent.mockRejectedValue(new Error("bus down"));
+
+      await expect(
+        service.sendLeadSubmissionConfirmationEmail({
+          ...lead,
+          workEmail: "jane.doe@customer.com",
+        }),
+      ).resolves.toBeUndefined();
+    });
+  });
 });

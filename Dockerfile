@@ -1,3 +1,4 @@
+# syntax=docker/dockerfile:1.7
 # Keep build tooling aligned with the version used by local development.
 ARG NODE_VERSION=26.13.1
 
@@ -48,11 +49,9 @@ RUN pnpm install --prod --frozen-lockfile --ignore-scripts \
 # distribution-patched OpenSSL libraries instead of Node's bundled copy.
 FROM alpine:3.24 AS production
 ARG NODE_VERSION
-# Alpine replaces old APK patch versions. Keep the configured Node major while
-# accepting maintained patch releases and verify the selected runtime below.
 RUN apk upgrade --no-cache \
-  && apk add --no-cache 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1' 'zlib>=1.4-r0' "nodejs-current~${NODE_VERSION%%.*}" "nodejs-current>=${NODE_VERSION}-r0" openssl \
-  && test "$(node -p 'process.versions.node.split(".")[0]')" = "${NODE_VERSION%%.*}" \
+  && apk add --no-cache 'libcrypto3>=3.5.9-r1' 'libssl3>=3.5.9-r1' 'zlib>=1.4-r0' 'nodejs-current~26.13.1' openssl \
+  && test "$(node -p 'process.versions.node')" = "${NODE_VERSION}" \
   && addgroup -S app \
   && adduser -S -D -H -u 10001 -G app app
 WORKDIR /usr/src/app
@@ -65,6 +64,10 @@ COPY --chown=app:app --from=build /usr/src/app/package.json ./package.json
 COPY --chown=app:app --from=build /usr/src/app/prisma ./prisma
 COPY --chown=app:app --from=build /usr/src/app/prisma.config.ts ./prisma.config.ts
 COPY --chown=app:app --chmod=755 appStartUp.sh ./appStartUp.sh
+
+# Public RDS roots for verified PostgreSQL connections.
+ADD --checksum=sha256:b1711d12bae51838581281e23b6cb97b1074016873b4dafc80ed14002462dd77 --chmod=0444 \
+    https://truststore.pki.rds.amazonaws.com/us-east-1/us-east-1-bundle.pem /etc/ssl/certs/rds-us-east-1.pem
 
 USER app
 

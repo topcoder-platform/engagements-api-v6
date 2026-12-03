@@ -239,6 +239,7 @@ model EngagementAssignment {
   feedback       EngagementFeedback[]
   memberExperiences  MemberExperience[]
   timesheetEntries   EngagementTimesheetEntry[]
+  timesheetReminders EngagementTimesheetReminder[]
 
   @@index([engagementId])
   @@index([engagementId, memberId])
@@ -347,7 +348,7 @@ enum LeadCalculationCommercialInput {
 }
 
 /// A saved Flexi Talent cost calculation for a lead. A lead can have several, e.g. one per resource.
-/// Without a lead it is a general calculation from the Leads page, private to the user who created it.
+/// Without a lead it is a general calculation from the Leads page, shared like a lead's calculations.
 /// Saving overwrites it, so only the latest values are kept. Only what the user entered is stored:
 /// every other value (booking cost, margin, cost transfer...) is recalculated from it.
 model EngagementLeadCalculation {
@@ -465,4 +466,29 @@ model EngagementManager {
 
   @@unique([engagementId, managerUserId])
   @@index([managerUserId, removedAt])
+}
+
+/// Which reminder an administrator sent from the Work App's timesheet tabs.
+enum TimesheetReminderType {
+  /// To the member, to submit their timesheet for a work period.
+  SUBMISSION
+  /// To the engagement's managers, to approve what the member submitted.
+  APPROVAL
+}
+
+/// A timesheet reminder email that went out for an assignment, so the pending timesheet lists can show
+/// when one was last sent. Only reminders handed to the email service are recorded.
+model EngagementTimesheetReminder {
+  id                     String                @id @default(uuid())
+  engagementAssignmentId String
+  type                   TimesheetReminderType
+  /// The work period a submission reminder asked about; empty for an approval reminder, which is about
+  /// whatever the member has submitted.
+  fromDate               DateTime?             @db.Date
+  toDate                 DateTime?             @db.Date
+  sentAt                 DateTime              @default(now())
+  sentBy                 String?
+  assignment             EngagementAssignment  @relation(fields: [engagementAssignmentId], references: [id], onDelete: Cascade)
+
+  @@index([engagementAssignmentId, type, sentAt])
 }

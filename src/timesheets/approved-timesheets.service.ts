@@ -59,6 +59,15 @@ function toDateString(value: Date): string {
  * The approved-but-unpaid timesheet list behind the Work App's Approved Timesheets tab, which is
  * where Admins and TMs pick timesheets to pay across engagements.
  */
+/** Summed in hundredths so float drift cannot leak into an hours figure. */
+function totalHundredths(entries: ApprovedEntry[]): number {
+  return entries.reduce(
+    (total, entry) =>
+      total + Math.round(Number(entry.hoursWorked.toString()) * 100),
+    0,
+  );
+}
+
 @Injectable()
 export class ApprovedTimesheetsService {
   private readonly logger = new Logger(ApprovedTimesheetsService.name);
@@ -146,7 +155,10 @@ export class ApprovedTimesheetsService {
       orderBy: { workDate: "asc" },
     });
 
-    const groups = this.groupByApproval(entries);
+    // An approval that adds up to no hours has nothing to pay, so it is left off the list.
+    const groups = this.groupByApproval(entries).filter(
+      (group) => totalHundredths(group.entries) > 0,
+    );
     const pageGroups = groups.slice((page - 1) * perPage, page * perPage);
     const data = await this.toRows(pageGroups);
 
@@ -212,12 +224,7 @@ export class ApprovedTimesheetsService {
     return groups.map((group) => {
       const { assignment, entries } = group;
       const approval = entries[0];
-      // Summed in hundredths so float drift cannot leak into an hours figure.
-      const hundredths = entries.reduce(
-        (total, entry) =>
-          total + Math.round(Number(entry.hoursWorked.toString()) * 100),
-        0,
-      );
+      const hundredths = totalHundredths(entries);
 
       return {
         id: group.id,

@@ -18,7 +18,7 @@ import {
   LeadPriority,
 } from "@prisma/client";
 import { PaginationDto } from "../../engagements/dto";
-import { IsNotWhitespace, transformArray } from "src/common/validation.util";
+import { IsNotWhitespace, transformArray } from "../../common/validation.util";
 
 export enum EngagementLeadStatusGroup {
   NEW = "NEW",
@@ -302,7 +302,10 @@ export class EngagementLeadResponseDto {
   @ApiProperty()
   createdAt: Date;
 
-  @ApiProperty()
+  @ApiProperty({
+    description:
+      "When the lead last changed: a status change or a note. Cost calculations do not count.",
+  })
   updatedAt: Date;
 }
 

@@ -226,13 +226,22 @@ export class EngagementLeadsService {
     return this.transformToResponseDto(lead);
   }
 
-  /** Emails go out in the background so the intake response does not wait on them. */
+  /**
+   * Emails go out in the background so the intake response does not wait on them: the Flexi Talent
+   * Managers hear about the new lead, and the submitter gets a confirmation.
+   */
   private notifyLeadSubmitted(lead: EngagementLead): void {
-    void this.leadEmailService.sendLeadSubmittedEmails({
+    const submittedLead = {
       id: lead.id,
       leadType: lead.leadType,
       accountName: lead.accountName,
       roleTitle: lead.roleTitle,
+    };
+
+    void this.leadEmailService.sendLeadSubmittedEmails(submittedLead);
+    void this.leadEmailService.sendLeadSubmissionConfirmationEmail({
+      ...submittedLead,
+      workEmail: lead.workEmail,
     });
   }
 
@@ -420,9 +429,13 @@ export class EngagementLeadsService {
       throw new BadRequestException("Note content cannot be empty.");
     }
 
+    // A note counts as an update to the lead (the leads list shows it as Last Updated on). Only the
+    // notes are written here, so the lead's own timestamp is set explicitly.
     const updated = await this.db.engagementLead.update({
       where: { id },
       data: {
+        updatedAt: new Date(),
+        updatedBy: createdBy ?? null,
         notes: {
           create: {
             content: trimmed,

@@ -8,6 +8,7 @@ blockExoticSubdeps: false
 autoInstallPeers: false
 
 overrides:
+  cross-spawn@^7: 7.1.0
   '@humanfs/node': 0.16.8
   'baseline-browser-mapping': 2.11.0
   'browserslist': 4.28.8
@@ -51,7 +52,14 @@ overrides:
 
 allowBuilds:
   '@nestjs/core@11.1.28': false
-  '@prisma/engines@7.8.0': true
+  '@parcel/watcher': false
+  '@prisma/engines@7.10.1': true
   '@scarf/scarf@1.4.0': false
   'dtrace-provider@0.8.8': false
-  'prisma@7.8.0': true
+  'prisma@7.10.1': true
+
+minimumReleaseAgeExclude:
+  - '@nestjs/common@12.6.3'
+  - '@nestjs/core@12.6.3'
+  - '@nestjs/platform-express@12.6.3'
+  - '@nestjs/testing@12.6.3'

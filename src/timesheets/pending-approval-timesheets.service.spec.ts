@@ -69,6 +69,10 @@ describe("PendingApprovalTimesheetsService", () => {
       engagementTimesheetEntry: { findMany: jest.fn().mockResolvedValue([]) },
       engagementAssignment: { findMany: jest.fn().mockResolvedValue([]) },
       engagementManager: { findMany: jest.fn() },
+      engagementTimesheetReminder: {
+        findMany: jest.fn().mockResolvedValue([]),
+        createMany: jest.fn().mockResolvedValue({ count: 0 }),
+      },
     };
     access = new TimesheetAccessService(db);
     jest.spyOn(access, "findActiveManagers").mockResolvedValue(managers);
@@ -129,6 +133,7 @@ describe("PendingApprovalTimesheetsService", () => {
         hours: 15.25,
         entryIds: ["e1", "e2"],
         approvers: managers.get("eng1"),
+        reminderSentAt: null,
       });
       expect(result.data[1]).toMatchObject({
         workPeriodStart: "2026-10-12",
@@ -161,11 +166,11 @@ describe("PendingApprovalTimesheetsService", () => {
       );
 
       expect(result.data.map((row) => [row.id, row.entryIds])).toEqual([
+        [`asg1:${firstSubmission.toISOString()}:1001`, ["e3"]],
         ["asg1:entry:e1", ["e1"]],
         ["asg1:entry:e2", ["e2"]],
-        [`asg1:${firstSubmission.toISOString()}:1001`, ["e3"]],
       ]);
-      expect(result.data[0].submittedAt).toBeNull();
+      expect(result.data[1].submittedAt).toBeNull();
     });
 
     it("returns no approvers for an engagement without managers", async () => {
@@ -241,6 +246,93 @@ describe("PendingApprovalTimesheetsService", () => {
           admin,
         ),
       ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it("shows the last reminder sent since the submission", async () => {
+      const reminder = new Date("2026-10-15T08:00:00.000Z");
+      db.engagementTimesheetEntry.findMany.mockResolvedValue([
+        entry({ id: "e1" }),
+        entry({
+          id: "e2",
+          workDate: utcDate("2026-10-12"),
+          submittedAt: secondSubmission,
+        }),
+      ]);
+      db.engagementTimesheetReminder.findMany.mockResolvedValue([
+        { engagementAssignmentId: "asg1", sentAt: reminder },
+      ]);
+
+      const result = await service.findPendingApprovals(
+        { page: 1, perPage: 20 },
+        admin,
+      );
+
+      expect(db.engagementTimesheetReminder.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { engagementAssignmentId: { in: ["asg1"] }, type: "APPROVAL" },
+        }),
+      );
+      // Sent after the first submission; the second was submitted after it.
+      expect(
+        result.data.map((row) => [row.entryIds, row.reminderSentAt]),
+      ).toEqual([
+        [["e1"], reminder],
+        [["e2"], null],
+      ]);
+    });
+
+    it("lists the oldest submission first, then entries without a submission time", async () => {
+      db.engagementTimesheetEntry.findMany.mockResolvedValue([
+        entry({
+          id: "newest",
+          submittedAt: secondSubmission,
+          assignment: assignment({
+            engagement: { title: "A Engagement", projectId: "100" },
+          }),
+        }),
+        entry({ id: "unsubmitted", submittedAt: null, submittedBy: null }),
+        entry({
+          id: "oldest",
+          assignment: assignment({
+            id: "asg2",
+            engagement: { title: "Z Engagement", projectId: "100" },
+          }),
+        }),
+      ]);
+
+      const result = await service.findPendingApprovals(
+        { page: 1, perPage: 20 },
+        admin,
+      );
+
+      expect(result.data.map((row) => row.entryIds)).toEqual([
+        ["oldest"],
+        ["newest"],
+        ["unsubmitted"],
+      ]);
+    });
+
+    it("lists the newest submission first when asked, still with entries without a submission time last", async () => {
+      db.engagementTimesheetEntry.findMany.mockResolvedValue([
+        entry({ id: "unsubmitted", submittedAt: null, submittedBy: null }),
+        entry({ id: "oldest" }),
+        entry({
+          id: "newest",
+          workDate: utcDate("2026-10-12"),
+          submittedAt: secondSubmission,
+        }),
+      ]);
+
+      const result = await service.findPendingApprovals(
+        { page: 1, perPage: 20, sortOrder: "desc" },
+        admin,
+      );
+
+      expect(result.data.map((row) => row.entryIds)).toEqual([
+        ["newest"],
+        ["oldest"],
+        ["unsubmitted"],
+      ]);
     });
 
     it("paginates the grouped rows", async () => {
@@ -345,6 +437,21 @@ describe("PendingApprovalTimesheetsService", () => {
           { engagementId: "eng3", engagementTitle: "Designer" },
         ],
         skippedAssignmentIds: ["stale"],
+      });
+      // eng3 has no manager, so its assignment was not reminded about.
+      expect(db.engagementTimesheetReminder.createMany).toHaveBeenCalledWith({
+        data: [
+          {
+            engagementAssignmentId: "asg1",
+            type: "APPROVAL",
+            sentBy: "3003",
+          },
+          {
+            engagementAssignmentId: "asg2",
+            type: "APPROVAL",
+            sentBy: "3003",
+          },
+        ],
       });
     });
 

@@ -36,7 +36,10 @@ describe("EngagementLeadsService", () => {
     };
   };
   let skillsService: { resolveSkillFilterValues: jest.Mock };
-  let leadEmailService: { sendLeadSubmittedEmails: jest.Mock };
+  let leadEmailService: {
+    sendLeadSubmittedEmails: jest.Mock;
+    sendLeadSubmissionConfirmationEmail: jest.Mock;
+  };
 
   beforeEach(() => {
     db = {
@@ -66,6 +69,9 @@ describe("EngagementLeadsService", () => {
     };
     leadEmailService = {
       sendLeadSubmittedEmails: jest.fn().mockResolvedValue(undefined),
+      sendLeadSubmissionConfirmationEmail: jest
+        .fn()
+        .mockResolvedValue(undefined),
     };
     service = new EngagementLeadsService(
       db as any,
@@ -321,6 +327,15 @@ describe("EngagementLeadsService", () => {
         leadType: EngagementLeadType.WIPRO_CONSUMPTION,
         accountName: "ABC Bank",
         roleTitle: "QA Engineer",
+      });
+      expect(
+        leadEmailService.sendLeadSubmissionConfirmationEmail,
+      ).toHaveBeenCalledWith({
+        id: "test-id",
+        leadType: EngagementLeadType.WIPRO_CONSUMPTION,
+        accountName: "ABC Bank",
+        roleTitle: "QA Engineer",
+        workEmail: "john.doe@wipro.com",
       });
     });
 
@@ -585,6 +600,8 @@ describe("EngagementLeadsService", () => {
       expect(db.engagementLead.update).toHaveBeenCalledWith({
         where: { id: "lead-1" },
         data: {
+          updatedAt: expect.any(Date),
+          updatedBy: "tm-handle",
           notes: {
             create: {
               content: "Call back next week.",
@@ -622,6 +639,8 @@ describe("EngagementLeadsService", () => {
         expect(db.engagementLead.update).toHaveBeenCalledWith(
           expect.objectContaining({
             data: {
+              updatedAt: expect.any(Date),
+              updatedBy: "tm",
               notes: {
                 create: {
                   content: "Follow up with the account.",
@@ -678,10 +697,22 @@ describe("EngagementLeadsService", () => {
           leadType: EngagementLeadType.WIPRO_DIRECT,
         }),
       );
+      // Sent to the submitter at the work email they entered, as stored.
+      expect(
+        leadEmailService.sendLeadSubmissionConfirmationEmail,
+      ).toHaveBeenCalledWith(
+        expect.objectContaining({
+          id: "test-id",
+          workEmail: "jane.doe@customer.com",
+        }),
+      );
     });
 
     it("does not wait on the lead submitted emails", async () => {
       leadEmailService.sendLeadSubmittedEmails.mockReturnValue(
+        new Promise(() => undefined),
+      );
+      leadEmailService.sendLeadSubmissionConfirmationEmail.mockReturnValue(
         new Promise(() => undefined),
       );
 

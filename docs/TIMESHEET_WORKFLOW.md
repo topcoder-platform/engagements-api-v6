@@ -126,7 +126,9 @@ managers. A submission is approved as a whole only when all of these hold:
 2. the engagement has at least one current manager;
 3. it has been pending approval for at least 7 days since it was submitted (`TIMESHEET_AUTO_APPROVAL_PENDING_DAYS`).
    Working days are not stored per assignment, so these are calendar days;
-4. none of its work dates is in the future (a period ending today counts as past).
+4. none of its work dates is in the future (a period ending today counts as past);
+5. it was submitted on or after the start date, `TIMESHEET_AUTO_APPROVAL_START_DATE` (`YYYY-MM-DD`, UTC, default
+   `2026-11-24`, the day auto-approval went live). Timesheets submitted earlier stay with the managers.
 
 Anything else waits for a manager as before. Entries a manager already approved or returned, or that the member edited
 back to draft, are no longer part of the submission. Approved entries carry `approvedByHandle: "System"`,
@@ -194,7 +196,7 @@ email failure is logged and never fails the mutation; an email whose template ID
 | `engagement.timesheet.unsubmitted` | a submitted entry was edited and reset to draft | the member | `SENDGRID_TIMESHEET_RESUBMISSION_REQUIRED_TEMPLATE_ID` |
 | `engagement.timesheet.approved` | entries approved | the member | `SENDGRID_TIMESHEET_APPROVED_TEMPLATE_ID` |
 | `engagement.timesheet.reopened` | an administrator reopened approved entries | the member | `SENDGRID_TIMESHEET_ADMIN_CHANGED_TEMPLATE_ID` (`changeType: "reopened"`) |
-| `engagement.timesheet.auto-approved` | the system auto-approved a submission | every current manager, separately, and the member | `SENDGRID_TIMESHEET_AUTO_APPROVED_MANAGER_TEMPLATE_ID` and `SENDGRID_TIMESHEET_AUTO_APPROVED_MEMBER_TEMPLATE_ID` (templates in [`emails/timesheet-auto-approved-manager.html`](./emails/timesheet-auto-approved-manager.html) and [`emails/timesheet-auto-approved-member.html`](./emails/timesheet-auto-approved-member.html)) |
+| `engagement.timesheet.auto-approved` | the system auto-approved a submission | every current manager and every Flexi Talent Manager (the Identity role named by `FLEXI_TALENT_MANAGER_ROLE_NAME`), separately and once each, and the member | `SENDGRID_TIMESHEET_AUTO_APPROVED_MANAGER_TEMPLATE_ID` and `SENDGRID_TIMESHEET_AUTO_APPROVED_MEMBER_TEMPLATE_ID` (templates in [`emails/timesheet-auto-approved-manager.html`](./emails/timesheet-auto-approved-manager.html) and [`emails/timesheet-auto-approved-member.html`](./emails/timesheet-auto-approved-member.html)) |
 | `engagement.timesheet.returned-for-corrections` | a manager returned submitted entries for corrections | the member | `SENDGRID_TIMESHEET_RETURNED_FOR_CORRECTIONS_TEMPLATE_ID` (template in [`emails/timesheet-returned-for-corrections.html`](./emails/timesheet-returned-for-corrections.html)) |
 | `engagement.timesheet.reverted-to-draft` | an administrator moved submitted entries back to draft | the member | `SENDGRID_TIMESHEET_REVERTED_TO_DRAFT_TEMPLATE_ID` (template in [`emails/timesheet-reverted-to-draft.html`](./emails/timesheet-reverted-to-draft.html)) |
 | `engagement.timesheet.overridden` | an administrator changed an approved entry | the member | `SENDGRID_TIMESHEET_ADMIN_CHANGED_TEMPLATE_ID` (`changeType: "modified"`) |

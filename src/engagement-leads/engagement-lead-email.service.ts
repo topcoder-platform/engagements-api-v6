@@ -7,6 +7,8 @@ import { MemberService } from "../integrations/member.service";
 const LEAD_SUBMITTED_TEMPLATE_KEY =
   "SENDGRID_ENGAGEMENT_LEAD_SUBMITTED_TEMPLATE_ID";
 const DEFAULT_FLEXI_TALENT_MANAGER_ROLE = "Flexi Talent Manager";
+const LEAD_SUBMISSION_CONFIRMATION_TEMPLATE_KEY =
+  "SENDGRID_ENGAGEMENT_LEAD_SUBMISSION_CONFIRMATION_TEMPLATE_ID";
 
 type SubmittedLead = {
   id: string;
@@ -74,6 +76,55 @@ export class EngagementLeadEmailService {
     } catch (error) {
       this.logger.error(
         `Failed to send lead submitted emails for lead ${lead.id}: ${
+          error instanceof Error ? error.message : "unknown error"
+        }`,
+      );
+    }
+  }
+
+  /**
+   * Tells the person who submitted the intake form that their lead was received, at the work email
+   * they entered. Never throws: a failed notification must not fail the lead submission.
+   */
+  async sendLeadSubmissionConfirmationEmail(
+    lead: SubmittedLead & { workEmail: string },
+  ): Promise<void> {
+    try {
+      const templateId = this.configService
+        .get<string>(LEAD_SUBMISSION_CONFIRMATION_TEMPLATE_KEY)
+        ?.trim();
+      if (!templateId) {
+        this.logger.warn(
+          `SendGrid template ID not configured (${LEAD_SUBMISSION_CONFIRMATION_TEMPLATE_KEY}). Lead submission confirmation emails are disabled.`,
+        );
+        return;
+      }
+
+      const email = lead.workEmail?.trim();
+      if (!email) {
+        this.logger.warn(
+          `Lead submission confirmation for lead ${lead.id} skipped: no work email.`,
+        );
+        return;
+      }
+
+      await this.eventBusService.postEvent("external.action.email", {
+        data: {
+          leadId: lead.id,
+          // The intake form has no lead name; a Wipro Direct lead has no role title either.
+          leadName: lead.roleTitle?.trim() || `Lead ${lead.id}`,
+          accountName: lead.accountName,
+        },
+        recipients: [email],
+        sendgrid_template_id: templateId,
+        version: "v3",
+      });
+      this.logger.log(
+        `Published 'external.action.email' (lead submission confirmation) for lead ${lead.id}.`,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send the lead submission confirmation for lead ${lead.id}: ${
           error instanceof Error ? error.message : "unknown error"
         }`,
       );
