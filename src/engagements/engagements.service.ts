@@ -73,6 +73,7 @@ const USER_ID_PATTERN = /^\d+$/;
 const ANY_LOCATION = "Any";
 const MAX_STANDARD_HOURS_DECIMAL_PLACES = 2;
 const DEFAULT_PAYMENT_CYCLE = PaymentCycle.WEEKLY;
+const MILLISECONDS_PER_WEEK = 7 * 24 * 60 * 60 * 1000;
 const FLEXI_TALENT_IGNORED_PROJECT_IDS_ENV = "FLEXI_TALENT_IGNORED_PROJECT_IDS";
 const FLEXI_ACTIVE_ENGAGEMENT_STATUSES: EngagementStatus[] = [
   EngagementStatus.ACTIVE,
@@ -112,7 +113,7 @@ type ResolvedAssignmentDetails = {
   memberId: string;
   memberHandle: string;
   startDate?: Date;
-  durationMonths?: number;
+  durationWeeks?: number;
   paymentCycle?: PaymentCycle;
   ratePerHour?: string;
   standardHoursPerDay?: number;
@@ -161,7 +162,7 @@ type AssignmentContextDetail = {
   ratePerHour?: string | null;
   standardHoursPerDay?: number | null;
   totalHours?: number | null;
-  durationMonths?: number | null;
+  durationWeeks?: number | null;
   otherRemarks?: string | null;
   startDate?: Date | null;
   endDate?: Date | null;
@@ -438,8 +439,8 @@ export class EngagementsService {
             if (details.startDate !== undefined) {
               assignmentData.startDate = details.startDate;
             }
-            if (details.durationMonths !== undefined) {
-              assignmentData.durationMonths = details.durationMonths;
+            if (details.durationWeeks !== undefined) {
+              assignmentData.durationWeeks = details.durationWeeks;
             }
             if (details.ratePerHour !== undefined) {
               assignmentData.ratePerHour = details.ratePerHour;
@@ -594,7 +595,7 @@ export class EngagementsService {
         engagementTitle: engagement.title,
         createdBy: engagement.createdBy,
         assignmentStartDate: assignment.startDate ?? null,
-        durationMonths: assignment.durationMonths ?? null,
+        durationWeeks: assignment.durationWeeks ?? null,
         paymentCycle: assignment.paymentCycle ?? DEFAULT_PAYMENT_CYCLE,
         ratePerHour: assignment.ratePerHour ?? null,
         standardHoursPerDay: assignment.standardHoursPerDay ?? null,
@@ -629,7 +630,7 @@ export class EngagementsService {
         engagementId: assignment.engagementId,
         engagementTitle: engagement.title,
         assignmentStartDate: assignment.startDate ?? null,
-        durationMonths: assignment.durationMonths ?? null,
+        durationWeeks: assignment.durationWeeks ?? null,
         paymentCycle: assignment.paymentCycle ?? DEFAULT_PAYMENT_CYCLE,
         ratePerHour: assignment.ratePerHour ?? null,
         standardHoursPerDay: assignment.standardHoursPerDay ?? null,
@@ -650,7 +651,7 @@ export class EngagementsService {
   private didAssignmentOfferDetailsChange(
     previousAssignment: {
       startDate: Date | null;
-      durationMonths: number | null;
+      durationWeeks: number | null;
       paymentCycle: PaymentCycle | null;
       ratePerHour: string | null;
       standardHoursPerDay: number | null;
@@ -659,7 +660,7 @@ export class EngagementsService {
     },
     nextAssignment: {
       startDate: Date | null;
-      durationMonths: number | null;
+      durationWeeks: number | null;
       paymentCycle: PaymentCycle | null;
       ratePerHour: string | null;
       standardHoursPerDay: number | null;
@@ -670,7 +671,7 @@ export class EngagementsService {
     return (
       previousAssignment.startDate?.getTime() !==
         nextAssignment.startDate?.getTime() ||
-      previousAssignment.durationMonths !== nextAssignment.durationMonths ||
+      previousAssignment.durationWeeks !== nextAssignment.durationWeeks ||
       previousAssignment.paymentCycle !== nextAssignment.paymentCycle ||
       previousAssignment.ratePerHour !== nextAssignment.ratePerHour ||
       previousAssignment.standardHoursPerDay !==
@@ -1273,7 +1274,7 @@ export class EngagementsService {
       ratePerHour: assignment.ratePerHour,
       standardHoursPerDay: assignment.standardHoursPerDay,
       totalHours: assignment.totalHours,
-      durationMonths: assignment.durationMonths,
+      durationWeeks: assignment.durationWeeks,
       otherRemarks: assignment.otherRemarks,
       startDate: assignment.startDate,
       endDate: assignment.endDate,
@@ -1895,8 +1896,8 @@ export class EngagementsService {
               if (details.startDate !== undefined) {
                 assignmentUpdateData.startDate = details.startDate;
               }
-              if (details.durationMonths !== undefined) {
-                assignmentUpdateData.durationMonths = details.durationMonths;
+              if (details.durationWeeks !== undefined) {
+                assignmentUpdateData.durationWeeks = details.durationWeeks;
               }
               if (details.ratePerHour !== undefined) {
                 assignmentUpdateData.ratePerHour = details.ratePerHour;
@@ -1951,8 +1952,8 @@ export class EngagementsService {
             if (details.startDate !== undefined) {
               assignmentCreateData.startDate = details.startDate;
             }
-            if (details.durationMonths !== undefined) {
-              assignmentCreateData.durationMonths = details.durationMonths;
+            if (details.durationWeeks !== undefined) {
+              assignmentCreateData.durationWeeks = details.durationWeeks;
             }
             if (details.ratePerHour !== undefined) {
               assignmentCreateData.ratePerHour = details.ratePerHour;
@@ -2706,7 +2707,7 @@ export class EngagementsService {
 
   private normalizeAssignmentOfferDetails(details?: AssignmentDetailsDto): {
     startDate?: Date;
-    durationMonths?: number;
+    durationWeeks?: number;
     paymentCycle?: PaymentCycle;
     ratePerHour?: string;
     standardHoursPerDay?: number;
@@ -2730,7 +2731,7 @@ export class EngagementsService {
 
     const startDate = parseDate(details?.startDate);
     const wiproIdEndDate = parseDate(details?.wiproIdEndDate);
-    const durationMonths = details?.durationMonths;
+    const durationWeeks = details?.durationWeeks;
     const paymentCycle = details?.paymentCycle ?? DEFAULT_PAYMENT_CYCLE;
     const ratePerHour =
       details?.ratePerHour !== undefined
@@ -2755,7 +2756,7 @@ export class EngagementsService {
 
     return {
       startDate,
-      durationMonths,
+      durationWeeks,
       paymentCycle,
       ratePerHour,
       standardHoursPerDay,
@@ -3861,9 +3862,8 @@ export class EngagementsService {
   /**
    * Builds SQL that mirrors resolveFlexiEndDate for assignment rows.
    *
-   * The month expression intentionally starts from the first day of the month
-   * and adds day/time offsets to reproduce JavaScript setUTCMonth overflow
-   * behavior at month ends.
+   * Assignment duration is stored in (possibly fractional) weeks, so the end
+   * date is startDate plus durationWeeks x 7 days.
    *
    * @returns SQL expression resolving an assignment end timestamp or null.
    */
@@ -3872,11 +3872,8 @@ export class EngagementsService {
       CASE
         WHEN a."endDate" IS NOT NULL THEN a."endDate"
         WHEN a."startDate" IS NOT NULL
-         AND a."durationMonths" IS NOT NULL THEN
-          date_trunc('month', a."startDate")
-          + make_interval(months => a."durationMonths")
-          + ((EXTRACT(DAY FROM a."startDate")::int - 1) * INTERVAL '1 day')
-          + (a."startDate" - date_trunc('day', a."startDate"))
+         AND a."durationWeeks" IS NOT NULL THEN
+          a."startDate" + (a."durationWeeks" * 7) * INTERVAL '1 day'
         ELSE NULL
       END
     `;
@@ -4496,7 +4493,7 @@ export class EngagementsService {
   /**
    * Resolves normalized duration fields for Flexi rows.
    *
-   * Assignment durationMonths takes precedence. When absent, the linked
+   * Assignment durationWeeks takes precedence. When absent, the linked
    * engagement duration fields are used so the UI can render duration text
    * without another lookup.
    *
@@ -4508,12 +4505,29 @@ export class EngagementsService {
     assignment: EngagementAssignment | undefined,
     engagement: Engagement,
   ): FlexiDurationFields {
+    const assignmentDurationWeeks = assignment?.durationWeeks ?? null;
     const durationMonths =
-      assignment?.durationMonths ?? engagement.durationMonths ?? null;
+      assignmentDurationWeeks === null
+        ? (engagement.durationMonths ?? null)
+        : null;
     const durationWeeks =
-      durationMonths === null ? (engagement.durationWeeks ?? null) : null;
+      assignmentDurationWeeks ??
+      (durationMonths === null ? (engagement.durationWeeks ?? null) : null);
     const durationStartDate = engagement.durationStartDate ?? null;
     const durationEndDate = engagement.durationEndDate ?? null;
+
+    if (assignmentDurationWeeks !== null) {
+      return {
+        durationMonths: null,
+        durationWeeks: assignmentDurationWeeks,
+        durationStartDate,
+        durationEndDate,
+        durationLabel: this.formatFlexiDurationLabel(
+          assignmentDurationWeeks,
+          "week",
+        ),
+      };
+    }
 
     if (durationMonths !== null) {
       return {
@@ -4579,7 +4593,7 @@ export class EngagementsService {
    * Resolves assignment end date for Flexi timing.
    *
    * Explicit assignment endDate wins. Otherwise, startDate plus assignment
-   * durationMonths is used.
+   * durationWeeks (weeks x 7 days, decimals allowed) is used.
    *
    * @param assignment Assignment row.
    * @returns Resolved end date or null.
@@ -4589,16 +4603,16 @@ export class EngagementsService {
       return assignment.endDate;
     }
 
-    const durationMonths = assignment.durationMonths ?? null;
+    const durationWeeks = assignment.durationWeeks ?? null;
 
-    if (!assignment.startDate || durationMonths === null) {
+    if (!assignment.startDate || durationWeeks === null) {
       return null;
     }
 
-    const resolvedEndDate = new Date(assignment.startDate.getTime());
-    resolvedEndDate.setUTCMonth(resolvedEndDate.getUTCMonth() + durationMonths);
-
-    return resolvedEndDate;
+    return new Date(
+      assignment.startDate.getTime() +
+        Math.round(durationWeeks * MILLISECONDS_PER_WEEK),
+    );
   }
 
   /**

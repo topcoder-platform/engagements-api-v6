@@ -224,7 +224,7 @@ model EngagementAssignment {
   totalHours           Float?
   /// @deprecated Use standardHoursPerDay instead.
   standardHoursPerWeek Float?
-  durationMonths       Int?
+  durationWeeks        Float?
   otherRemarks         String?
   terminationReason    String?
   startDate            DateTime?

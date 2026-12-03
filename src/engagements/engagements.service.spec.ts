@@ -175,7 +175,7 @@ describe("EngagementsService", () => {
       paymentCycle: "WEEKLY",
       standardHoursPerDay: null,
       standardHoursPerWeek: null,
-      durationMonths: null,
+      durationWeeks: null,
       otherRemarks: null,
       terminationReason: null,
       startDate: null,
@@ -288,15 +288,13 @@ describe("EngagementsService", () => {
           findUnique: jest.fn().mockResolvedValue({ id: "eng-1" }),
         },
         engagementAssignment: {
-          findUnique: jest
-            .fn()
-            .mockResolvedValue({
-              id: "assignment-1",
-              engagementId: "eng-1",
-              memberId: "123",
-              status: AssignmentStatus.SELECTED,
-              acceptedAt: null,
-            }),
+          findUnique: jest.fn().mockResolvedValue({
+            id: "assignment-1",
+            engagementId: "eng-1",
+            memberId: "123",
+            status: AssignmentStatus.SELECTED,
+            acceptedAt: null,
+          }),
           update: jest.fn().mockResolvedValue({ id: "assignment-1" }),
         },
       };
@@ -346,14 +344,12 @@ describe("EngagementsService", () => {
           findUnique: jest.fn().mockResolvedValue({ id: "eng-1" }),
         },
         engagementAssignment: {
-          findUnique: jest
-            .fn()
-            .mockResolvedValue({
-              id: "assignment-1",
-              engagementId: "eng-1",
-              status: previous,
-              acceptedAt,
-            }),
+          findUnique: jest.fn().mockResolvedValue({
+            id: "assignment-1",
+            engagementId: "eng-1",
+            status: previous,
+            acceptedAt,
+          }),
           update: jest.fn().mockResolvedValue({ id: "assignment-1" }),
         },
       };
@@ -930,7 +926,7 @@ describe("EngagementsService", () => {
         {
           assignmentDetails: [
             {
-              durationMonths: 3,
+              durationWeeks: 13,
               memberHandle: "testaws1",
               ratePerHour: "40",
               standardHoursPerDay: 8,
@@ -948,7 +944,7 @@ describe("EngagementsService", () => {
       expect(tx.engagementAssignment.create).toHaveBeenCalledWith({
         data: expect.objectContaining({
           agreementRate: "1600.00",
-          durationMonths: 3,
+          durationWeeks: 13,
           engagementId: "eng-1",
           memberHandle: "testaws1",
           memberId: "123456",
@@ -1438,7 +1434,7 @@ describe("EngagementsService", () => {
       agreementRate: "3020",
       ratePerHour: "75.50",
       standardHoursPerDay: 8,
-      durationMonths: 3,
+      durationWeeks: 13,
       otherRemarks: "Complete onboarding within the first week.",
       startDate: new Date("2026-02-12T00:00:00.000Z"),
       endDate: new Date("2026-05-12T00:00:00.000Z"),
@@ -1474,7 +1470,7 @@ describe("EngagementsService", () => {
       agreementRate: "3020",
       ratePerHour: "75.50",
       standardHoursPerDay: 8,
-      durationMonths: 3,
+      durationWeeks: 13,
       otherRemarks: "Complete onboarding within the first week.",
       startDate: new Date("2026-02-12T00:00:00.000Z"),
       endDate: new Date("2026-05-12T00:00:00.000Z"),
@@ -1492,7 +1488,7 @@ describe("EngagementsService", () => {
       agreementRate: "3020",
       ratePerHour: "75.50",
       standardHoursPerDay: 8,
-      durationMonths: 3,
+      durationWeeks: 13,
       otherRemarks: "Complete onboarding within the first week.",
       startDate: new Date("2026-02-12T00:00:00.000Z"),
       endDate: new Date("2026-05-12T00:00:00.000Z"),
@@ -3302,7 +3298,7 @@ describe("EngagementsService", () => {
       status: AssignmentStatus.COMPLETED,
       startDate: new Date("2026-01-01T00:00:00.000Z"),
       endDate: new Date("2026-04-01T00:00:00.000Z"),
-      durationMonths: 3,
+      durationWeeks: 13,
       engagement: buildFlexiEngagement({
         id: "eng-completed",
         projectId: "project-completed",
@@ -3315,7 +3311,7 @@ describe("EngagementsService", () => {
       memberHandle: "priorityMember",
       status: AssignmentStatus.ASSIGNED,
       startDate: new Date("2026-06-07T00:00:00.000Z"),
-      durationMonths: 12,
+      durationWeeks: 52,
       engagement: buildFlexiEngagement({
         id: "eng-assigned",
         projectId: "project-assigned",
@@ -3405,7 +3401,7 @@ describe("EngagementsService", () => {
       memberId: "member-missing-duration",
       memberHandle: "missingDuration",
       startDate: new Date("2026-01-01T00:00:00.000Z"),
-      durationMonths: null,
+      durationWeeks: null,
       engagement: buildFlexiEngagement({
         id: "eng-missing-duration",
         projectId: "project-missing-duration",
@@ -3443,6 +3439,61 @@ describe("EngagementsService", () => {
     });
   });
 
+  it("derives Flexi end date and label from fractional assignment durationWeeks", async () => {
+    jest.useFakeTimers().setSystemTime(new Date("2026-07-08T00:00:00.000Z"));
+
+    const assignment = buildFlexiAssignment({
+      id: "assignment-weeks",
+      memberId: "member-weeks",
+      memberHandle: "weeksMember",
+      startDate: new Date("2026-07-01T00:00:00.000Z"),
+      durationWeeks: 12.4,
+      engagement: buildFlexiEngagement({
+        id: "eng-weeks",
+        projectId: "project-weeks",
+        title: "Weeks Engagement",
+        durationMonths: 1,
+      }),
+    });
+    db.engagementAssignment.findMany.mockResolvedValue([assignment]);
+
+    const detail = await service.getFlexiMemberDetail("member-weeks");
+
+    // 12.4 weeks = 86.8 days after the start date.
+    expect(detail?.resolvedEndDate?.toISOString()).toBe(
+      "2026-09-25T19:12:00.000Z",
+    );
+    expect(detail).toMatchObject({
+      timeLeftDays: 79,
+      isOverdue: false,
+      durationWeeks: 12.4,
+      durationMonths: null,
+      durationLabel: "12.4 weeks",
+    });
+  });
+
+  it("resolves Flexi member list end dates in SQL from assignment durationWeeks", async () => {
+    jest.useFakeTimers().setSystemTime(new Date("2026-07-08T00:00:00.000Z"));
+    db.$queryRaw
+      .mockResolvedValueOnce([{ total: 0n }])
+      .mockResolvedValueOnce([]);
+
+    await service.getFlexiMemberList({
+      bucket: FlexiMemberBucket.Total,
+      sortBy: FlexiMemberSortBy.Time,
+      sortOrder: "asc",
+      page: 1,
+      perPage: 20,
+    });
+
+    const pageSql = normalizeSql(db.$queryRaw.mock.calls[1][0]);
+
+    expect(pageSql).toContain(
+      `a."startDate" + (a."durationWeeks" * 7) * INTERVAL '1 day'`,
+    );
+    expect(pageSql).not.toContain("durationMonths");
+  });
+
   it("selects the latest completed Flexi assignment", async () => {
     jest.useFakeTimers().setSystemTime(new Date("2026-07-08T00:00:00.000Z"));
 
@@ -3455,7 +3506,7 @@ describe("EngagementsService", () => {
       status: AssignmentStatus.COMPLETED,
       startDate: new Date("2026-04-21T00:00:00.000Z"),
       endDate: olderCompletedAt,
-      durationMonths: 12,
+      durationWeeks: 52,
       updatedAt: olderCompletedAt,
       engagement: buildFlexiEngagement({
         id: "eng-completed-older",

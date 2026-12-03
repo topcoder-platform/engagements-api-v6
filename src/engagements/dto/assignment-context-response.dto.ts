@@ -97,10 +97,12 @@ export class AssignmentContextResponseDto {
   totalHours?: number | null;
 
   @ApiPropertyOptional({
-    description: "Assignment duration in months",
-    example: 3,
+    description: "Assignment duration in weeks (decimals allowed)",
+    example: 12.4,
+    type: Number,
+    nullable: true,
   })
-  durationMonths?: number | null;
+  durationWeeks?: number | null;
 
   @ApiPropertyOptional({
     description:

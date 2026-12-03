@@ -372,7 +372,7 @@ export class ApplicationsService {
 
   private normalizeAssignmentDetails(details?: ApproveApplicationDto): {
     startDate?: Date;
-    durationMonths?: number;
+    durationWeeks?: number;
     paymentCycle?: PaymentCycle;
     ratePerHour?: string;
     standardHoursPerDay?: number;
@@ -397,7 +397,7 @@ export class ApplicationsService {
 
     const startDate = parseDate(details?.startDate);
     const wiproIdEndDate = parseDate(details?.wiproIdEndDate);
-    const durationMonths = details?.durationMonths;
+    const durationWeeks = details?.durationWeeks;
     const paymentCycle = details?.paymentCycle;
     const ratePerHour = details?.ratePerHour;
     const standardHoursPerDay = details?.standardHoursPerDay;
@@ -417,7 +417,7 @@ export class ApplicationsService {
 
     return {
       startDate,
-      durationMonths,
+      durationWeeks,
       paymentCycle,
       ratePerHour,
       standardHoursPerDay,
@@ -429,7 +429,7 @@ export class ApplicationsService {
       source,
       hasAny:
         startDate !== undefined ||
-        durationMonths !== undefined ||
+        durationWeeks !== undefined ||
         paymentCycle !== undefined ||
         ratePerHour !== undefined ||
         standardHoursPerDay !== undefined ||
@@ -491,8 +491,8 @@ export class ApplicationsService {
           if (normalizedAssignment.startDate !== undefined) {
             updateData.startDate = normalizedAssignment.startDate;
           }
-          if (normalizedAssignment.durationMonths !== undefined) {
-            updateData.durationMonths = normalizedAssignment.durationMonths;
+          if (normalizedAssignment.durationWeeks !== undefined) {
+            updateData.durationWeeks = normalizedAssignment.durationWeeks;
           }
           if (normalizedAssignment.paymentCycle !== undefined) {
             updateData.paymentCycle = normalizedAssignment.paymentCycle;
@@ -517,8 +517,7 @@ export class ApplicationsService {
             updateData.wiproIdEndDate = normalizedAssignment.wiproIdEndDate;
           }
           if (normalizedAssignment.candidateWiproId !== undefined) {
-            updateData.candidateWiproId =
-              normalizedAssignment.candidateWiproId;
+            updateData.candidateWiproId = normalizedAssignment.candidateWiproId;
           }
           if (normalizedAssignment.source !== undefined) {
             updateData.source = normalizedAssignment.source;
@@ -540,7 +539,7 @@ export class ApplicationsService {
             id: updatedAssignment.id,
             engagementId: updatedAssignment.engagementId,
             startDate: updatedAssignment.startDate,
-            durationMonths: updatedAssignment.durationMonths,
+            durationWeeks: updatedAssignment.durationWeeks,
             paymentCycle: updatedAssignment.paymentCycle,
             ratePerHour: updatedAssignment.ratePerHour,
             standardHoursPerDay: updatedAssignment.standardHoursPerDay,
@@ -578,8 +577,8 @@ export class ApplicationsService {
           ...(normalizedAssignment.startDate !== undefined && {
             startDate: normalizedAssignment.startDate,
           }),
-          ...(normalizedAssignment.durationMonths !== undefined && {
-            durationMonths: normalizedAssignment.durationMonths,
+          ...(normalizedAssignment.durationWeeks !== undefined && {
+            durationWeeks: normalizedAssignment.durationWeeks,
           }),
           ...(normalizedAssignment.paymentCycle !== undefined && {
             paymentCycle: normalizedAssignment.paymentCycle,
@@ -629,7 +628,7 @@ export class ApplicationsService {
           id: assignment.id,
           engagementId: assignment.engagementId,
           startDate: assignment.startDate,
-          durationMonths: assignment.durationMonths,
+          durationWeeks: assignment.durationWeeks,
           paymentCycle: assignment.paymentCycle,
           ratePerHour: assignment.ratePerHour,
           standardHoursPerDay: assignment.standardHoursPerDay,
@@ -688,7 +687,7 @@ export class ApplicationsService {
         engagementTitle: engagement.title,
         createdBy: engagement.createdBy,
         assignmentStartDate: assignmentResult.assignment?.startDate ?? null,
-        durationMonths: assignmentResult.assignment?.durationMonths ?? null,
+        durationWeeks: assignmentResult.assignment?.durationWeeks ?? null,
         paymentCycle: assignmentResult.assignment?.paymentCycle ?? null,
         ratePerHour: assignmentResult.assignment?.ratePerHour ?? null,
         standardHoursPerDay:
@@ -707,7 +706,7 @@ export class ApplicationsService {
         engagementId: engagement.id,
         engagementTitle: engagement.title,
         assignmentStartDate: assignmentResult.assignment?.startDate ?? null,
-        durationMonths: assignmentResult.assignment?.durationMonths ?? null,
+        durationWeeks: assignmentResult.assignment?.durationWeeks ?? null,
         paymentCycle: assignmentResult.assignment?.paymentCycle ?? null,
         ratePerHour: assignmentResult.assignment?.ratePerHour ?? null,
         standardHoursPerDay:
@@ -805,7 +804,7 @@ export class ApplicationsService {
   private didAssignmentOfferDetailsChange(
     existingAssignment: {
       startDate: Date | null;
-      durationMonths: number | null;
+      durationWeeks: number | null;
       paymentCycle: PaymentCycle | null;
       ratePerHour: string | null;
       standardHoursPerDay: number | null;
@@ -817,7 +816,7 @@ export class ApplicationsService {
     },
     normalizedAssignment: {
       startDate?: Date;
-      durationMonths?: number;
+      durationWeeks?: number;
       paymentCycle?: PaymentCycle;
       ratePerHour?: string;
       standardHoursPerDay?: number;
@@ -837,8 +836,8 @@ export class ApplicationsService {
     }
 
     if (
-      normalizedAssignment.durationMonths !== undefined &&
-      normalizedAssignment.durationMonths !== existingAssignment.durationMonths
+      normalizedAssignment.durationWeeks !== undefined &&
+      normalizedAssignment.durationWeeks !== existingAssignment.durationWeeks
     ) {
       return true;
     }

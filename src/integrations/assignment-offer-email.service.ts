@@ -13,7 +13,8 @@ export type AssignmentOfferRecipient = {
   createdBy?: string | null;
   assignmentStartDate?: Date | string | null;
   assignmentEndDate?: Date | string | null;
-  durationMonths?: number | null;
+  /** Assignment duration in weeks; decimals allowed (e.g. 12.4). */
+  durationWeeks?: number | null;
   paymentCycle?: PaymentCycle | null;
   ratePerHour?: string | number | null;
   standardHoursPerDay?: string | number | null;
@@ -293,7 +294,8 @@ export class AssignmentOfferEmailService {
   private buildSharedAssignmentPayload(
     recipient: AssignmentOfferRecipient,
   ): Record<string, number | string> {
-    const contractDuration = this.toIntegerValue(recipient.durationMonths);
+    // contractDuration holds the assignment duration in weeks (decimals allowed).
+    const contractDuration = this.toDecimalValue(recipient.durationWeeks);
     const hoursPerDay = this.toDecimalValue(recipient.standardHoursPerDay);
     const resolvedHoursPerWeek =
       hoursPerDay !== null ? Number((hoursPerDay * 5).toFixed(2)) : null;
@@ -355,7 +357,7 @@ export class AssignmentOfferEmailService {
       recipient.assignmentStartDate,
     );
     const assignmentEndDate = this.formatShortDate(recipient.assignmentEndDate);
-    const durationMonths = this.toIntegerValue(recipient.durationMonths);
+    const durationWeeks = this.toDecimalValue(recipient.durationWeeks);
     const standardHoursPerDay = this.toDecimalValue(
       recipient.standardHoursPerDay,
     );
@@ -369,7 +371,7 @@ export class AssignmentOfferEmailService {
       engagementId: recipient.engagementId ?? "",
       assignmentEndDate,
       billingStartDate,
-      durationMonths: durationMonths ?? "",
+      durationWeeks: durationWeeks ?? "",
       paymentCycle: recipient.paymentCycle ?? PaymentCycle.WEEKLY,
       standardHoursPerDay: standardHoursPerDay ?? "",
       agreementRate: this.formatRawValue(recipient.agreementRate),
@@ -446,27 +448,6 @@ export class AssignmentOfferEmailService {
     })
       .format(date)
       .replace(/,/g, "");
-  }
-
-  /**
-   * Normalizes numeric inputs that should be delivered as integers.
-   *
-   * @param value - Assignment field value that may be numeric or string-like.
-   * @returns The integer value, or `null` when the input is absent/invalid.
-   */
-  private toIntegerValue(value?: number | string | null): number | null {
-    if (value === undefined || value === null || value === "") {
-      return null;
-    }
-
-    const parsedValue =
-      typeof value === "number" ? value : Number.parseInt(value, 10);
-
-    if (!Number.isFinite(parsedValue)) {
-      return null;
-    }
-
-    return Math.trunc(parsedValue);
   }
 
   /**
