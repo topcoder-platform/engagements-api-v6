@@ -15,5 +15,8 @@
   "branch": "develop",
   "images": {
     "engagements-api-v6": "engagements-api-v6"
+  },
+  "imageUsers": {
+    "engagements-api-v6": "app"
   }
 }
