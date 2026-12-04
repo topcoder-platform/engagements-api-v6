@@ -20,7 +20,8 @@ export interface TimesheetEventPayload {
 
 /**
  * Turns on publishing the `engagement.timesheet.*` lifecycle topics. Off unless set to `true`: nothing
- * consumes them, and a publish the bus rejects can disrupt the email publishes that follow it.
+ * consumes them, and when the bus rejects one of them it can briefly stop accepting any publish,
+ * including the emails of the next timesheet action.
  */
 const LIFECYCLE_EVENTS_ENABLED_KEY = "TIMESHEET_LIFECYCLE_EVENTS_ENABLED";
 
@@ -38,15 +39,23 @@ export class TimesheetEventsService {
    * Sends the email that goes with a timesheet lifecycle event, then emits the event itself when
    * lifecycle events are enabled.
    *
-   * The emails go first because they are what people rely on: a lifecycle publish the bus rejects must
-   * not be able to take the emails down with it.
+   * The emails go first because they are what people rely on: if the bus rejects the lifecycle event,
+   * the emails for the same action have already been published.
    *
    * Never throws: a bus or email failure is logged and swallowed. The workflow mutation has already
    * committed by the time this runs, and losing a notification is not a reason to fail a member's
    * submission or a manager's approval.
    */
   async emit(topic: string, payload: TimesheetEventPayload): Promise<void> {
-    await this.emails.sendForEvent(topic, payload);
+    try {
+      await this.emails.sendForEvent(topic, payload);
+    } catch (error) {
+      this.logger.error(
+        `Failed to send ${topic} emails for assignment ${payload.assignmentId}: ${
+          error instanceof Error ? error.message : "unknown error"
+        }`,
+      );
+    }
 
     if (!this.lifecycleEventsEnabled()) {
       return;

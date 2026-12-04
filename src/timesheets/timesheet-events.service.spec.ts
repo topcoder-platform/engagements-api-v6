@@ -97,4 +97,17 @@ describe("TimesheetEventsService", () => {
     ).resolves.toBeUndefined();
     expect(emails.sendForEvent).toHaveBeenCalledTimes(1);
   });
+
+  it("swallows an email failure and still publishes the lifecycle topic when enabled", async () => {
+    config.TIMESHEET_LIFECYCLE_EVENTS_ENABLED = "true";
+    emails.sendForEvent.mockRejectedValue(new Error("email failed"));
+
+    await expect(
+      service.emit(TimesheetEventTopics.Submitted, payload),
+    ).resolves.toBeUndefined();
+    expect(eventBusService.postEvent).toHaveBeenCalledWith(
+      TimesheetEventTopics.Submitted,
+      payload,
+    );
+  });
 });
