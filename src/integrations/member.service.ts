@@ -154,6 +154,39 @@ export class MemberService {
     return nameByUserId;
   }
 
+  /** Handles keyed by user id, in one batched lookup; members not found are left out. */
+  async getMemberHandlesByUserIds(
+    userIds: string[],
+  ): Promise<Map<string, string>> {
+    const normalizedUserIds = Array.from(
+      new Set(
+        userIds
+          .map((userId) => userId?.trim())
+          .filter((userId): userId is string => Boolean(userId)),
+      ),
+    );
+
+    if (!normalizedUserIds.length) {
+      return new Map();
+    }
+
+    const members = await this.fetchMembersByUserIds(
+      normalizedUserIds,
+      "userId,handle",
+    );
+    const handleByUserId = new Map<string, string>();
+
+    members.forEach((member) => {
+      const userId = String(member.userId ?? "").trim();
+      const handle = String(member.handle ?? "").trim();
+      if (userId && handle) {
+        handleByUserId.set(userId, handle);
+      }
+    });
+
+    return handleByUserId;
+  }
+
   async getMemberHandleByUserId(userId: string): Promise<string | null> {
     const members = await this.fetchMembers(userId, "handle");
     const member = members[0];
