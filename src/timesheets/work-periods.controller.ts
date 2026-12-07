@@ -32,7 +32,7 @@ export class WorkPeriodsController {
   @ApiOperation({
     summary: "Summarise work periods by state",
     description:
-      "For each assignment covering the work period (fromDate and toDate required, at most 93 days), \
+      "For each assignment covering the work period (fromDate and toDate required, at most 45 days), \
       the period split into consecutive runs of days that are Paid, Approved, Pending Approval or Not \
       Submitted. Rows are ordered by engagement, then assignee. Weekends count only when work was \
       submitted for them.",
@@ -67,7 +67,9 @@ export class WorkPeriodsController {
       `financeAvailable` is false and only the timesheet payments are listed, without amounts.",
   })
   @ApiResponse({ status: 200, type: PaidWorkPeriodListResponseDto })
-  @ApiBadRequestResponse({ description: "Invalid or inverted work period." })
+  @ApiBadRequestResponse({
+    description: "Invalid or inverted work period, or one longer than 45 days.",
+  })
   @ApiUnauthorizedResponse({ description: "Caller is not authenticated." })
   @ApiForbiddenResponse({
     description: "Caller is neither an administrator nor a talent manager.",

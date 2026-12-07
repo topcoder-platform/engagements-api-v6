@@ -248,6 +248,31 @@ describe("PendingApprovalTimesheetsService", () => {
       ).rejects.toBeInstanceOf(BadRequestException);
     });
 
+    it("rejects a work period longer than 45 days, and accepts 45", async () => {
+      await expect(
+        service.findPendingApprovals(
+          {
+            fromDate: "2026-10-01",
+            toDate: "2026-11-15",
+            page: 1,
+            perPage: 20,
+          } as any,
+          admin,
+        ),
+      ).rejects.toThrow("The work period cannot span more than 45 days.");
+      await expect(
+        service.findPendingApprovals(
+          {
+            fromDate: "2026-10-01",
+            toDate: "2026-11-14",
+            page: 1,
+            perPage: 20,
+          } as any,
+          admin,
+        ),
+      ).resolves.toBeDefined();
+    });
+
     it("shows the last reminder sent since the submission", async () => {
       const reminder = new Date("2026-10-15T08:00:00.000Z");
       db.engagementTimesheetEntry.findMany.mockResolvedValue([

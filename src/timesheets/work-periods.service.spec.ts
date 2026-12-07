@@ -297,6 +297,20 @@ describe("WorkPeriodsService", () => {
         ),
       ).rejects.toBeInstanceOf(BadRequestException);
     });
+
+    it("rejects a work period longer than 45 days", async () => {
+      await expect(
+        service.findPaidWorkPeriods(
+          {
+            page: 1,
+            perPage: 20,
+            fromDate: "2026-10-01",
+            toDate: "2026-11-15",
+          },
+          admin,
+        ),
+      ).rejects.toThrow("The work period cannot span more than 45 days.");
+    });
   });
 
   describe("findWorkPeriodSummary", () => {
@@ -416,7 +430,7 @@ describe("WorkPeriodsService", () => {
     it.each([
       [{}],
       [{ fromDate: "2026-11-02" }],
-      [{ fromDate: "2026-11-01", toDate: "2027-02-05" }],
+      [{ fromDate: "2026-11-01", toDate: "2026-12-16" }],
     ])("rejects the work period %p", async (range) => {
       await expect(
         service.findWorkPeriodSummary(

@@ -25,6 +25,7 @@ import {
   WorkPeriodSummaryRowDto,
 } from "./dto";
 import { TimesheetAccessService } from "./timesheet-access.service";
+import { WORK_PERIOD_MAX_RANGE_DAYS } from "./timesheet-constants";
 import {
   addWorkDays,
   countWorkDays,
@@ -34,7 +35,6 @@ import {
 } from "./timesheet-dates.util";
 
 /** Longest period the Summary view covers; it is worked out day by day for every assignment. */
-const WORK_PERIOD_SUMMARY_MAX_DAYS = 93;
 
 /** Assignments that had a timesheet: the member is working now, or did work that may need paying. */
 const SUMMARY_ASSIGNMENT_STATUSES: AssignmentStatus[] = [
@@ -220,11 +220,6 @@ export class WorkPeriodsService {
     if (!fromDate || !toDate) {
       throw new BadRequestException(
         ERROR_MESSAGES.WorkPeriodSummaryRangeRequired,
-      );
-    }
-    if (countWorkDays(fromDate, toDate) > WORK_PERIOD_SUMMARY_MAX_DAYS) {
-      throw new BadRequestException(
-        ERROR_MESSAGES.WorkPeriodSummaryRangeTooLong,
       );
     }
 
@@ -618,6 +613,13 @@ export class WorkPeriodsService {
 
     if (fromDate && toDate && toDate.getTime() < fromDate.getTime()) {
       throw new BadRequestException(ERROR_MESSAGES.TimesheetRangeInverted);
+    }
+    if (
+      fromDate &&
+      toDate &&
+      countWorkDays(fromDate, toDate) > WORK_PERIOD_MAX_RANGE_DAYS
+    ) {
+      throw new BadRequestException(ERROR_MESSAGES.WorkPeriodRangeTooLong);
     }
 
     return { fromDate, toDate };

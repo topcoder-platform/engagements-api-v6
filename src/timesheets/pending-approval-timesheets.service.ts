@@ -27,7 +27,12 @@ import {
   TimesheetAccessService,
 } from "./timesheet-access.service";
 import { TimesheetEmailService } from "./timesheet-email.service";
-import { parseWorkDateFilter, toWorkDateString } from "./timesheet-dates.util";
+import { WORK_PERIOD_MAX_RANGE_DAYS } from "./timesheet-constants";
+import {
+  countWorkDays,
+  parseWorkDateFilter,
+  toWorkDateString,
+} from "./timesheet-dates.util";
 
 const submittedEntrySelect = {
   id: true,
@@ -111,6 +116,13 @@ export class PendingApprovalTimesheetsService {
 
     if (fromDate && toDate && toDate.getTime() < fromDate.getTime()) {
       throw new BadRequestException(ERROR_MESSAGES.TimesheetRangeInverted);
+    }
+    if (
+      fromDate &&
+      toDate &&
+      countWorkDays(fromDate, toDate) > WORK_PERIOD_MAX_RANGE_DAYS
+    ) {
+      throw new BadRequestException(ERROR_MESSAGES.WorkPeriodRangeTooLong);
     }
 
     const engagementFilters: Prisma.EngagementWhereInput = {};

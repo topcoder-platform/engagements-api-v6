@@ -10,6 +10,7 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiForbiddenResponse,
   ApiOperation,
@@ -53,6 +54,9 @@ export class PendingApprovalTimesheetsController {
     status: 200,
     description: "Paginated pending approval list retrieved.",
     type: PendingApprovalTimesheetListResponseDto,
+  })
+  @ApiBadRequestResponse({
+    description: "Invalid or inverted work period, or one longer than 45 days.",
   })
   @ApiUnauthorizedResponse({ description: "Caller is not authenticated." })
   @ApiForbiddenResponse({ description: "Caller is not an administrator." })

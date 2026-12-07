@@ -24,7 +24,7 @@ import {
   SendPendingSubmissionRemindersResponseDto,
 } from "./dto";
 import { TimesheetAccessService } from "./timesheet-access.service";
-import { PENDING_SUBMISSION_MAX_RANGE_DAYS } from "./timesheet-constants";
+import { WORK_PERIOD_MAX_RANGE_DAYS } from "./timesheet-constants";
 import {
   addWorkDays,
   countWorkDays,
@@ -304,7 +304,7 @@ export class PendingSubmissionTimesheetsService {
   }
 
   /**
-   * Capped at {@link PENDING_SUBMISSION_MAX_RANGE_DAYS}. The reminder email clips its timesheet link
+   * Capped at {@link WORK_PERIOD_MAX_RANGE_DAYS}. The reminder email clips its timesheet link
    * to a range the member can save, so a period longer than a save is still safe to remind about.
    */
   private parsePeriod(dto: PendingSubmissionWorkPeriodDto): WorkPeriod {
@@ -315,10 +315,8 @@ export class PendingSubmissionTimesheetsService {
       throw new BadRequestException(ERROR_MESSAGES.TimesheetRangeInverted);
     }
 
-    if (countWorkDays(fromDate, toDate) > PENDING_SUBMISSION_MAX_RANGE_DAYS) {
-      throw new BadRequestException(
-        ERROR_MESSAGES.PendingSubmissionRangeTooLong,
-      );
+    if (countWorkDays(fromDate, toDate) > WORK_PERIOD_MAX_RANGE_DAYS) {
+      throw new BadRequestException(ERROR_MESSAGES.WorkPeriodRangeTooLong);
     }
 
     return { fromDate, toDate };
