@@ -24,7 +24,7 @@ import {
   SendPendingSubmissionRemindersResponseDto,
 } from "./dto";
 import { TimesheetAccessService } from "./timesheet-access.service";
-import { TIMESHEET_MAX_RANGE_DAYS } from "./timesheet-constants";
+import { PENDING_SUBMISSION_MAX_RANGE_DAYS } from "./timesheet-constants";
 import {
   addWorkDays,
   countWorkDays,
@@ -48,6 +48,7 @@ const pendingAssignmentSelect = {
   candidateWiproId: true,
   startDate: true,
   endDate: true,
+  paymentCycle: true,
   engagement: { select: { title: true, projectId: true } },
 } satisfies Prisma.EngagementAssignmentSelect;
 
@@ -303,8 +304,8 @@ export class PendingSubmissionTimesheetsService {
   }
 
   /**
-   * Capped like a timesheet save: the reminder links the member to their timesheet on this period,
-   * and the timesheet page cannot open a longer one.
+   * Capped at {@link PENDING_SUBMISSION_MAX_RANGE_DAYS}. The reminder email clips its timesheet link
+   * to a range the member can save, so a period longer than a save is still safe to remind about.
    */
   private parsePeriod(dto: PendingSubmissionWorkPeriodDto): WorkPeriod {
     const fromDate = parseWorkDateFilter(dto.fromDate, "fromDate");
@@ -314,7 +315,7 @@ export class PendingSubmissionTimesheetsService {
       throw new BadRequestException(ERROR_MESSAGES.TimesheetRangeInverted);
     }
 
-    if (countWorkDays(fromDate, toDate) > TIMESHEET_MAX_RANGE_DAYS) {
+    if (countWorkDays(fromDate, toDate) > PENDING_SUBMISSION_MAX_RANGE_DAYS) {
       throw new BadRequestException(
         ERROR_MESSAGES.PendingSubmissionRangeTooLong,
       );
@@ -398,6 +399,7 @@ export class PendingSubmissionTimesheetsService {
         assignmentId: assignment.id,
         assigneeId: assignment.memberId,
         assigneeHandle: assignment.memberHandle,
+        paymentCycle: assignment.paymentCycle,
         workPeriodStart: toWorkDateString(workPeriod.fromDate),
         workPeriodEnd: toWorkDateString(workPeriod.toDate),
         approvers: managersByEngagement.get(assignment.engagementId) ?? [],

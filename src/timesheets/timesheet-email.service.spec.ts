@@ -597,6 +597,20 @@ describe("TimesheetEmailService", () => {
       expect(eventBusService.postEvent).not.toHaveBeenCalled();
     });
 
+    it("opens the link on the first 31 days of a longer work period", async () => {
+      await service.sendSubmissionReminderEmail({
+        ...params,
+        fromDate: "2026-10-01",
+        toDate: "2026-11-14",
+      });
+
+      expect(eventBusService.postEvent.mock.calls[0][1].data).toMatchObject({
+        workPeriod: "01-10-2026 - 14-11-2026",
+        timesheetUrl:
+          "https://engagements.topcoder-dev.com/eng1/timesheets/asg1?fromDate=2026-10-01&toDate=2026-10-31",
+      });
+    });
+
     it("names a one-day period once", async () => {
       await service.sendSubmissionReminderEmail({
         ...params,

@@ -47,7 +47,7 @@ export class PendingSubmissionTimesheetsController {
     description:
       "One row per active assignment that overlaps the work period and has no submitted or \
       approved entry dated inside it, with the engagement's current managers. The period is \
-      required and at most 31 days. Administrators only.",
+      required and at most 45 days. Administrators only.",
   })
   @ApiResponse({
     status: 200,
@@ -56,7 +56,7 @@ export class PendingSubmissionTimesheetsController {
   })
   @ApiBadRequestResponse({
     description:
-      "The work period is missing, inverted, or longer than 31 days.",
+      "The work period is missing, inverted, or longer than 45 days.",
   })
   @ApiUnauthorizedResponse({ description: "Caller is not authenticated." })
   @ApiForbiddenResponse({ description: "Caller is not an administrator." })
@@ -86,7 +86,7 @@ export class PendingSubmissionTimesheetsController {
   })
   @ApiBadRequestResponse({
     description:
-      "The work period is missing, inverted, or longer than 31 days.",
+      "The work period is missing, inverted, or longer than 45 days.",
   })
   @ApiUnauthorizedResponse({ description: "Caller is not authenticated." })
   @ApiForbiddenResponse({ description: "Caller is not an administrator." })

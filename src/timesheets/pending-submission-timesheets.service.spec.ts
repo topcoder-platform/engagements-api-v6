@@ -3,7 +3,11 @@ import {
   ForbiddenException,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { AssignmentStatus, TimesheetEntryStatus } from "@prisma/client";
+import {
+  AssignmentStatus,
+  PaymentCycle,
+  TimesheetEntryStatus,
+} from "@prisma/client";
 import { UserRoles } from "../app-constants";
 import { PendingSubmissionTimesheetsService } from "./pending-submission-timesheets.service";
 import { TimesheetAccessService } from "./timesheet-access.service";
@@ -39,6 +43,7 @@ describe("PendingSubmissionTimesheetsService", () => {
     candidateWiproId: "john.smith@wipro.com",
     startDate: new Date("2026-09-01T10:00:00.000Z"),
     endDate: null,
+    paymentCycle: PaymentCycle.WEEKLY,
     engagement: { title: "Senior Frontend Engineer", projectId: "100" },
     ...overrides,
   });
@@ -125,6 +130,7 @@ describe("PendingSubmissionTimesheetsService", () => {
             assignmentId: "asg1",
             assigneeId: "1001",
             assigneeHandle: "johnsmith",
+            paymentCycle: PaymentCycle.WEEKLY,
             workPeriodStart: "2026-11-09",
             workPeriodEnd: "2026-11-13",
             approvers: managers.get("eng1"),
@@ -259,7 +265,7 @@ describe("PendingSubmissionTimesheetsService", () => {
 
     it.each([
       [{ fromDate: "2026-11-13", toDate: "2026-11-09" }],
-      [{ fromDate: "2026-10-01", toDate: "2026-11-01" }],
+      [{ fromDate: "2026-10-01", toDate: "2026-11-15" }],
       [{ fromDate: "not-a-date", toDate: "2026-11-01" }],
     ])("rejects the work period %p", async (range) => {
       await expect(
@@ -271,12 +277,12 @@ describe("PendingSubmissionTimesheetsService", () => {
       expect(db.engagementAssignment.findMany).not.toHaveBeenCalled();
     });
 
-    it("accepts a 31-day work period", async () => {
+    it("accepts a 45-day work period", async () => {
       await expect(
         service.findPendingSubmissions(
           {
             fromDate: "2026-10-01",
-            toDate: "2026-10-31",
+            toDate: "2026-11-14",
             page: 1,
             perPage: 20,
           },
