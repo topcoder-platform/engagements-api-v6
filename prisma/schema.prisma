@@ -82,6 +82,7 @@ enum TimesheetAuditAction {
   UNSUBMITTED
   APPROVED
   REOPENED
+  RETURNED
   ADMIN_OVERRIDE
   PAYMENT_LINKED
   MANAGER_ASSIGNED
@@ -95,12 +96,18 @@ enum RoleLevel {
   SENIOR
 }
 
+/// SUBMITTED shows as "New" and REJECTED as "Lost". QUALIFIED and CONVERTED are no longer
+/// used: leads in either were moved to UNDER_REVIEW, and leads now stay UNDER_REVIEW when an
+/// engagement is created from them.
 enum EngagementLeadStatus {
   SUBMITTED
   UNDER_REVIEW
   QUALIFIED
   CONVERTED
   REJECTED
+  FULFILLED
+  PARTIALLY_FULFILLED
+  ON_HOLD
 }
 
 enum EngagementModel {
@@ -232,6 +239,7 @@ model EngagementAssignment {
   feedback       EngagementFeedback[]
   memberExperiences  MemberExperience[]
   timesheetEntries   EngagementTimesheetEntry[]
+  timesheetReminders EngagementTimesheetReminder[]
 
   @@index([engagementId])
   @@index([engagementId, memberId])
@@ -295,11 +303,14 @@ model EngagementLead {
   priority                 LeadPriority?
   additionalRequirements   String?
   status                   EngagementLeadStatus @default(SUBMITTED)
+  /// Why the lead was rejected. Required when it is rejected and cleared when it moves to another status.
+  rejectionReason          String?
   convertedEngagementId    String?
   createdAt                DateTime             @default(now())
   updatedAt                DateTime             @updatedAt
   updatedBy                String?
   notes                    EngagementLeadNote[]
+  calculations             EngagementLeadCalculation[]
 
   @@index([status])
   @@index([leadType])
@@ -318,6 +329,52 @@ model EngagementLeadNote {
   lead             EngagementLead @relation(fields: [engagementLeadId], references: [id], onDelete: Cascade)
 
   @@index([engagementLeadId, createdAt])
+}
+
+/// Which member value a cost calculation was worked out from.
+enum LeadCalculationMemberInput {
+  MEMBER_COST
+  MEMBER_RATE
+}
+
+/// Which commercial value a cost calculation was worked out from.
+enum LeadCalculationCommercialInput {
+  TC_MARGIN_PERCENT
+  TC_MARGIN_AMOUNT
+  BOOKING_COST
+  BOOKING_RATE
+  ACTUAL_COST
+  ACTUAL_RATE
+}
+
+/// A saved Flexi Talent cost calculation for a lead. A lead can have several, e.g. one per resource.
+/// Without a lead it is a general calculation from the Leads page, shared like a lead's calculations.
+/// Saving overwrites it, so only the latest values are kept. Only what the user entered is stored:
+/// every other value (booking cost, margin, cost transfer...) is recalculated from it.
+model EngagementLeadCalculation {
+  id                   String                          @id @default(uuid())
+  engagementLeadId     String?
+  memberName           String?
+  accountName          String?
+  smu                  String?
+  /// Cost transfer % entered for the "Others" SMU, e.g. 72.5. The other SMUs have a fixed %, so it is
+  /// only set for "Others".
+  costTransferPercent  Decimal?                        @db.Decimal(5, 2)
+  durationWeeks        Decimal?                        @db.Decimal(8, 2)
+  hoursPerDay          Decimal?                        @db.Decimal(5, 2)
+  referral             Boolean                         @default(false)
+  memberInputField     LeadCalculationMemberInput?
+  memberInputValue     Decimal?                        @db.Decimal(14, 4)
+  commercialInputField LeadCalculationCommercialInput?
+  commercialInputValue Decimal?                        @db.Decimal(14, 4)
+  createdAt            DateTime                        @default(now())
+  createdBy            String?
+  updatedAt            DateTime                        @updatedAt
+  updatedBy            String?
+  lead                 EngagementLead?                 @relation(fields: [engagementLeadId], references: [id], onDelete: Cascade)
+
+  @@index([engagementLeadId, createdAt])
+  @@index([createdBy, createdAt])
 }
 
 model EngagementTimesheetEntry {
@@ -342,6 +399,13 @@ model EngagementTimesheetEntry {
   /// Set when an administrator reopens an approved entry. The entry returns to DRAFT; this field is
   /// what lets the UI badge it "Reopened" without the state machine growing a fourth status.
   reopenedAt             DateTime?
+  /// Set when a manager returns a submitted entry for corrections. The entry goes back to DRAFT, so the
+  /// member can edit and resubmit it as usual; these fields are what lets every view show it as
+  /// "Returned for Corrections" with what to fix. Resubmitting clears them.
+  returnedAt             DateTime?
+  returnedBy             String?
+  returnedByHandle       String?
+  returnComment          String?
 
   paidPaymentReference   String?
   paidAt                 DateTime?
@@ -402,4 +466,29 @@ model EngagementManager {
 
   @@unique([engagementId, managerUserId])
   @@index([managerUserId, removedAt])
+}
+
+/// Which reminder an administrator sent from the Work App's timesheet tabs.
+enum TimesheetReminderType {
+  /// To the member, to submit their timesheet for a work period.
+  SUBMISSION
+  /// To the engagement's managers, to approve what the member submitted.
+  APPROVAL
+}
+
+/// A timesheet reminder email that went out for an assignment, so the pending timesheet lists can show
+/// when one was last sent. Only reminders handed to the email service are recorded.
+model EngagementTimesheetReminder {
+  id                     String                @id @default(uuid())
+  engagementAssignmentId String
+  type                   TimesheetReminderType
+  /// The work period a submission reminder asked about; empty for an approval reminder, which is about
+  /// whatever the member has submitted.
+  fromDate               DateTime?             @db.Date
+  toDate                 DateTime?             @db.Date
+  sentAt                 DateTime              @default(now())
+  sentBy                 String?
+  assignment             EngagementAssignment  @relation(fields: [engagementAssignmentId], references: [id], onDelete: Cascade)
+
+  @@index([engagementAssignmentId, type, sentAt])
 }

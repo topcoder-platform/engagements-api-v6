@@ -6,12 +6,44 @@ import * as core from "tc-core-library-js";
 
 /** The parts of a finance winning this service reads. */
 type FinancePayment = {
+  id?: string | null;
   createdAt?: string | null;
+  createdBy?: string | null;
   externalId?: string | null;
   hoursWorked?: number | string | null;
   status?: string | null;
-  details?: Array<{ status?: string | null }> | null;
+  attributes?: { timesheetEntryIds?: unknown } | null;
+  details?: Array<{
+    status?: string | null;
+    grossAmount?: number | string | null;
+    totalAmount?: number | string | null;
+    challengeFee?: number | string | null;
+  }> | null;
 };
+
+/** A processed engagement payment, as the paid work period list needs it. */
+export interface ProcessedAssignmentPayment {
+  /** Finance winning id; the reference timesheet entries store when a payment consumes them. */
+  id: string;
+  assignmentId: string;
+  createdAt: Date;
+  /** User id of whoever created the payment. */
+  createdBy: string | null;
+  hoursWorked: number | null;
+  /** What the member is paid, without the billing-account markup. */
+  memberAmount: number | null;
+  challengeFee: number | null;
+  /** Timesheet entries the payment consumed, when it was made from approved timesheets. */
+  timesheetEntryIds: string[];
+}
+
+function toAmount(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+  const amount = Number(value);
+  return Number.isFinite(amount) ? Math.round(amount * 100) / 100 : null;
+}
 
 /**
  * Finance statuses whose hours were never paid out, or were taken back. Every other status - paid,
@@ -152,6 +184,90 @@ export class FinanceService {
       }
 
       return lastPaidAt;
+    } catch (error) {
+      this.logger.warn(
+        `Failed to read finance payments for ${uniqueAssignmentIds.length} assignments: ${
+          error instanceof Error ? error.message : "unknown error"
+        }`,
+      );
+      return null;
+    }
+  }
+
+  /**
+   * Every processed payment on the given assignments, under the same status rule as
+   * {@link getProcessedPaymentHours}.
+   *
+   * @returns the payments, or `null` when finance could not be read, so the caller can say the list
+   *   is incomplete instead of silently leaving payments out.
+   */
+  async getProcessedPaymentsByAssignmentIds(
+    assignmentIds: string[],
+  ): Promise<ProcessedAssignmentPayment[] | null> {
+    const uniqueAssignmentIds = Array.from(
+      new Set(assignmentIds.map((id) => id.trim()).filter(Boolean)),
+    );
+
+    if (!uniqueAssignmentIds.length) {
+      return [];
+    }
+
+    try {
+      const token = await this.getM2MToken();
+      const payments: ProcessedAssignmentPayment[] = [];
+
+      for (
+        let batchStart = 0;
+        batchStart < uniqueAssignmentIds.length;
+        batchStart += LAST_PAID_LOOKUP_BATCH_SIZE
+      ) {
+        const batch = await this.searchPaymentsByExternalIds(
+          uniqueAssignmentIds.slice(
+            batchStart,
+            batchStart + LAST_PAID_LOOKUP_BATCH_SIZE,
+          ),
+          token,
+        );
+
+        batch.filter(isProcessedPayment).forEach((payment) => {
+          const id = String(payment.id ?? "").trim();
+          const assignmentId = String(payment.externalId ?? "").trim();
+          const createdAt = new Date(String(payment.createdAt ?? ""));
+          if (!id || !assignmentId || Number.isNaN(createdAt.getTime())) {
+            return;
+          }
+
+          // An engagement payment has exactly one installment.
+          const detail = payment.details?.[0];
+          const grossAmount = toAmount(detail?.grossAmount);
+          const totalAmount = toAmount(detail?.totalAmount);
+          const persistedFee = toAmount(detail?.challengeFee);
+          const challengeFee =
+            persistedFee !== null && persistedFee >= 0
+              ? persistedFee
+              : grossAmount !== null &&
+                  totalAmount !== null &&
+                  totalAmount > grossAmount
+                ? Math.round((totalAmount - grossAmount) * 100) / 100
+                : null;
+          const entryIds = payment.attributes?.timesheetEntryIds;
+
+          payments.push({
+            id,
+            assignmentId,
+            createdAt,
+            createdBy: String(payment.createdBy ?? "").trim() || null,
+            hoursWorked: toAmount(payment.hoursWorked),
+            memberAmount: grossAmount ?? totalAmount,
+            challengeFee,
+            timesheetEntryIds: Array.isArray(entryIds)
+              ? entryIds.map(String).filter(Boolean)
+              : [],
+          });
+        });
+      }
+
+      return payments;
     } catch (error) {
       this.logger.warn(
         `Failed to read finance payments for ${uniqueAssignmentIds.length} assignments: ${

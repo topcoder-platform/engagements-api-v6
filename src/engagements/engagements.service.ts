@@ -30,6 +30,7 @@ import { ProjectService } from "../integrations/project.service";
 import { SkillsService } from "../integrations/skills.service";
 import { AssignmentOfferEmailService } from "../integrations/assignment-offer-email.service";
 import { AssignmentOfferResponseEmailService } from "../integrations/assignment-offer-response-email.service";
+import { ApplicationStatusEmailService } from "../integrations/application-status-email.service";
 import { EngagementMemberAssignedPayload } from "../integrations/types/event-bus.types";
 import {
   CreateEngagementDto,
@@ -321,6 +322,7 @@ export class EngagementsService {
     private readonly assignmentOfferResponseEmailService: AssignmentOfferResponseEmailService,
     private readonly managersService: EngagementManagersService,
     private readonly financeService: FinanceService,
+    private readonly applicationStatusEmailService: ApplicationStatusEmailService,
   ) {}
 
   async create(
@@ -340,13 +342,24 @@ export class EngagementsService {
       this.assertNonEmptyArrayField(createDto.timeZones, "timeZones");
       this.assertNonEmptyArrayField(createDto.countries, "countries");
     }
-    this.assertNonEmptyArrayField(createDto.requiredSkills, "requiredSkills");
+    const providedSkillIds = Array.isArray(createDto.requiredSkills)
+      ? createDto.requiredSkills
+      : [];
+    const newSkillNames = this.normalizeNewSkillNames(createDto.newSkillNames);
+    if (!newSkillNames.length) {
+      this.assertNonEmptyArrayField(createDto.requiredSkills, "requiredSkills");
+    }
 
     await this.assertProjectExists(createDto.projectId);
-    await this.assertSkillsValid(createDto.requiredSkills);
+    await this.assertSkillsValid(providedSkillIds);
+    createDto.requiredSkills = await this.addNewSkillIds(
+      providedSkillIds,
+      newSkillNames,
+    );
 
     const {
       durationValidation,
+      newSkillNames: newSkillNamesPayload,
       assignedMemberId,
       assignedMemberHandle,
       assignedMemberIds,
@@ -355,6 +368,7 @@ export class EngagementsService {
       ...payload
     } = createDto;
     void durationValidation;
+    void newSkillNamesPayload;
 
     const assignmentDetailsPayload =
       Array.isArray(assignmentDetails) && assignmentDetails.length
@@ -1665,7 +1679,8 @@ export class EngagementsService {
     if (updateDto.countries !== undefined && !isPrivateEngagement) {
       this.assertNonEmptyArrayField(updateDto.countries, "countries");
     }
-    if (updateDto.requiredSkills !== undefined) {
+    const newSkillNames = this.normalizeNewSkillNames(updateDto.newSkillNames);
+    if (updateDto.requiredSkills !== undefined && !newSkillNames.length) {
       this.assertNonEmptyArrayField(updateDto.requiredSkills, "requiredSkills");
     }
 
@@ -1689,12 +1704,28 @@ export class EngagementsService {
       await this.assertProjectExists(updateDto.projectId);
     }
 
-    if (updateDto.requiredSkills) {
+    if (Array.isArray(updateDto.requiredSkills)) {
       await this.assertSkillsValid(updateDto.requiredSkills);
     }
+    if (newSkillNames.length) {
+      // New skills are added to the skills sent with the request, or to the
+      // engagement's current skills when the request sends none.
+      updateDto.requiredSkills = await this.addNewSkillIds(
+        Array.isArray(updateDto.requiredSkills)
+          ? updateDto.requiredSkills
+          : existingEngagement.requiredSkills,
+        newSkillNames,
+      );
+    }
 
-    const { durationValidation, assignmentDetails, ...payload } = updateDto;
+    const {
+      durationValidation,
+      assignmentDetails,
+      newSkillNames: newSkillNamesPayload,
+      ...payload
+    } = updateDto;
     void durationValidation;
+    void newSkillNamesPayload;
 
     const assignedMemberId = payload.assignedMemberId?.trim();
     if (payload.assignedMemberId !== undefined && !assignedMemberId) {
@@ -2174,6 +2205,102 @@ export class EngagementsService {
   }
 
   /**
+   * Withdraws an offer the member has not answered yet: removes a SELECTED assignment entirely and
+   * returns the member's application to SUBMITTED, so it is back in the pool to be selected again.
+   *
+   * The assignment is deleted rather than terminated. A terminated assignment is history the member
+   * worked through and still lists under My Assignments; an offer they never accepted is not, and the
+   * engagement has to drop out of their assignments. The member is emailed that their application was
+   * revoked.
+   *
+   * @throws NotFoundException for a missing engagement or assignment, BadRequestException when the
+   * assignment belongs to another engagement, is no longer SELECTED, or already has timesheet entries.
+   */
+  async removeSelectedAssignment(
+    engagementId: string,
+    assignmentId: string,
+    updatedBy?: string,
+  ): Promise<void> {
+    this.logger.debug("Removing selected engagement assignment", {
+      engagementId,
+      assignmentId,
+    });
+
+    const removed = await this.db.$transaction(async (tx) => {
+      const engagement = await tx.engagement.findUnique({
+        where: { id: engagementId },
+        select: { id: true, title: true },
+      });
+
+      if (!engagement) {
+        throw new NotFoundException("Engagement not found.");
+      }
+
+      const assignment = await tx.engagementAssignment.findUnique({
+        where: { id: assignmentId },
+        include: { _count: { select: { timesheetEntries: true } } },
+      });
+
+      if (!assignment) {
+        throw new NotFoundException(ERROR_MESSAGES.AssignmentNotFound);
+      }
+
+      if (assignment.engagementId !== engagementId) {
+        throw new BadRequestException(
+          ERROR_MESSAGES.AssignmentEngagementMismatch,
+        );
+      }
+
+      if (assignment.status !== AssignmentStatus.SELECTED) {
+        throw new BadRequestException(
+          ERROR_MESSAGES.AssignmentRemoveNotSelected,
+        );
+      }
+
+      // Only an accepted assignment can log time, so this should never happen; refusing keeps a
+      // delete from ever taking timesheet history with it.
+      if (assignment._count.timesheetEntries > 0) {
+        throw new BadRequestException(
+          ERROR_MESSAGES.AssignmentRemoveHasTimesheets,
+        );
+      }
+
+      await tx.engagementAssignment.delete({ where: { id: assignmentId } });
+
+      const { count: applicationsReset } =
+        await tx.engagementApplication.updateMany({
+          where: {
+            engagementId,
+            userId: assignment.memberId,
+            status: ApplicationStatus.SELECTED,
+          },
+          data: {
+            status: ApplicationStatus.SUBMITTED,
+            ...(updatedBy ? { updatedBy } : {}),
+          },
+        });
+
+      return {
+        memberId: assignment.memberId,
+        engagementTitle: engagement.title,
+        applicationsReset,
+      };
+    });
+
+    this.logger.log(
+      `Removed selected assignment ${assignmentId} from engagement ${engagementId}; ${removed.applicationsReset} application(s) returned to SUBMITTED.`,
+    );
+
+    // The removal has committed; a failed email is logged by the email service and not worth failing
+    // the request over.
+    await this.applicationStatusEmailService.sendApplicationStatusEmail({
+      memberId: removed.memberId,
+      status: "REVOKED",
+      engagementTitle: removed.engagementTitle,
+    });
+  }
+
+  /**
    * Updates assignment status while preserving its first recorded acceptance date.
    * @param engagementId Owning engagement ID.
    * @param assignmentId Assignment to update.
@@ -2348,8 +2475,7 @@ export class EngagementsService {
         where: { id: assignmentId },
         data: {
           status: nextStatus,
-          ...(nextStatus === AssignmentStatus.ASSIGNED &&
-          !assignment.acceptedAt
+          ...(nextStatus === AssignmentStatus.ASSIGNED && !assignment.acceptedAt
             ? { acceptedAt: new Date() }
             : {}),
         },
@@ -4951,6 +5077,83 @@ export class EngagementsService {
         ERROR_MESSAGES.ProjectChangeBlockedByBillingAccount,
       );
     }
+  }
+
+  /**
+   * Trims and de-duplicates (case-insensitively) skill names sent in
+   * `newSkillNames`, keeping the first spelling of each name.
+   *
+   * @param names Raw `newSkillNames` from a create or update request.
+   * @returns Non-empty, unique skill names in input order.
+   */
+  private normalizeNewSkillNames(names: string[] | undefined): string[] {
+    const seenNames = new Set<string>();
+    const normalizedNames: string[] = [];
+
+    (Array.isArray(names) ? names : []).forEach((name) => {
+      const trimmedName = typeof name === "string" ? name.trim() : "";
+      const normalizedName = trimmedName.toLowerCase();
+
+      if (trimmedName && !seenNames.has(normalizedName)) {
+        seenNames.add(normalizedName);
+        normalizedNames.push(trimmedName);
+      }
+    });
+
+    return normalizedNames;
+  }
+
+  /**
+   * Turns skill names that are not standardized skills yet, such as skills
+   * typed on a lead intake form, into standardized skill ids.
+   *
+   * Names that match an existing standardized skill (case-insensitive) reuse
+   * it; the rest are created in standardized-skills. When a create call
+   * reports the name is already taken, for example because another request
+   * created it first, the name is looked up again.
+   *
+   * @param skillIds Skill ids already selected for the engagement.
+   * @param newSkillNames Normalized skill names to match or create.
+   * @returns `skillIds` followed by the ids for `newSkillNames`, de-duplicated.
+   * @throws BadRequestException when a name can be neither created nor found.
+   */
+  private async addNewSkillIds(
+    skillIds: string[],
+    newSkillNames: string[],
+  ): Promise<string[]> {
+    if (!newSkillNames.length) {
+      return skillIds;
+    }
+
+    const resolution =
+      await this.skillsService.resolveSkillFilterValues(newSkillNames);
+    const resolvedIds = [...resolution.skillIds];
+
+    for (const name of resolution.unresolvedNames) {
+      const createdId = await this.skillsService.createSkill(name);
+      if (createdId) {
+        resolvedIds.push(createdId);
+        continue;
+      }
+
+      const retry = await this.skillsService.resolveSkillFilterValues([name]);
+      if (!retry.skillIds.length) {
+        throw new BadRequestException(
+          `Skill "${name}" could not be created or found.`,
+        );
+      }
+      resolvedIds.push(...retry.skillIds);
+    }
+
+    const seenIds = new Set<string>();
+    return [...skillIds, ...resolvedIds].filter((skillId) => {
+      const normalizedId = skillId.toLowerCase();
+      if (seenIds.has(normalizedId)) {
+        return false;
+      }
+      seenIds.add(normalizedId);
+      return true;
+    });
   }
 
   private async assertSkillsValid(skillIds: string[]): Promise<void> {

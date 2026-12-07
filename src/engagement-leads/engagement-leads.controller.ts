@@ -1,11 +1,14 @@
 import {
   Body,
   Controller,
+  Delete,
   ForbiddenException,
+  HttpCode,
   Get,
   Param,
   Patch,
   Post,
+  Put,
   Query,
   Req,
   BadRequestException,
@@ -16,6 +19,7 @@ import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOperation,
   ApiResponse,
@@ -36,13 +40,16 @@ import {
   CreateEngagementLeadIntakeDto,
   CreateEngagementLeadNoteDto,
   CreateWiproDirectEngagementLeadIntakeDto,
+  EngagementLeadCalculationResponseDto,
   EngagementLeadIntakeResponseDto,
   EngagementLeadPrefillDto,
   EngagementLeadQueryDto,
   EngagementLeadResponseDto,
   MarkEngagementLeadConvertedDto,
+  SaveEngagementLeadCalculationDto,
   UpdateEngagementLeadStatusDto,
 } from "./dto";
+import { EngagementLeadCalculationsService } from "./engagement-lead-calculations.service";
 import { EngagementLeadsService } from "./engagement-leads.service";
 
 @ApiTags("Engagement Leads")
@@ -54,6 +61,7 @@ export class EngagementLeadsController {
 
   constructor(
     private readonly engagementLeadsService: EngagementLeadsService,
+    private readonly calculationsService: EngagementLeadCalculationsService,
   ) {}
 
   @Post("intake")
@@ -136,6 +144,106 @@ export class EngagementLeadsController {
     return this.engagementLeadsService.findAll(query);
   }
 
+  // General calculations are declared before ":id" so "calculations" is not taken for a lead id.
+  @Get("calculations")
+  @UseGuards(PermissionsGuard)
+  @ScopesDecorator(AppScopes.ReadEngagements)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "List the general cost calculations",
+    description:
+      "Returns the Flexi Talent cost calculations saved from the Leads page for no particular " +
+      "lead, oldest first. They are shared: everyone sees all of them.",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Cost calculations retrieved.",
+    type: [EngagementLeadCalculationResponseDto],
+  })
+  async findGeneralCalculations(
+    @Req() req: Request & { authUser?: Record<string, any> },
+  ): Promise<EngagementLeadCalculationResponseDto[]> {
+    this.assertLeadManager(req.authUser);
+    return this.calculationsService.findAllGeneral();
+  }
+
+  @Post("calculations")
+  @UseGuards(PermissionsGuard)
+  @ScopesDecorator(AppScopes.WriteEngagements)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Save a new general cost calculation",
+    description:
+      "Saves a Flexi Talent cost calculation that is not for any lead. Every talent manager can see it.",
+  })
+  @ApiResponse({
+    status: 201,
+    description: "Cost calculation saved.",
+    type: EngagementLeadCalculationResponseDto,
+  })
+  async createGeneralCalculation(
+    @Body() saveDto: SaveEngagementLeadCalculationDto,
+    @Req() req: Request & { authUser?: Record<string, any> },
+  ): Promise<EngagementLeadCalculationResponseDto> {
+    this.assertLeadManager(req.authUser);
+    return this.calculationsService.createGeneral(
+      saveDto,
+      getUserIdentifier(req.authUser),
+    );
+  }
+
+  @Put("calculations/:calculationId")
+  @UseGuards(PermissionsGuard)
+  @ScopesDecorator(AppScopes.WriteEngagements)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Overwrite a general cost calculation",
+    description:
+      "Replaces the calculation's values with the ones sent. Previous values are not kept.",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Cost calculation saved.",
+    type: EngagementLeadCalculationResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: "No general cost calculation with this id.",
+  })
+  async updateGeneralCalculation(
+    @Param("calculationId") calculationId: string,
+    @Body() saveDto: SaveEngagementLeadCalculationDto,
+    @Req() req: Request & { authUser?: Record<string, any> },
+  ): Promise<EngagementLeadCalculationResponseDto> {
+    this.assertLeadManager(req.authUser);
+    return this.calculationsService.updateGeneral(
+      calculationId,
+      saveDto,
+      getUserIdentifier(req.authUser),
+    );
+  }
+
+  @Delete("calculations/:calculationId")
+  @HttpCode(204)
+  @UseGuards(PermissionsGuard)
+  @ScopesDecorator(AppScopes.WriteEngagements)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Delete a general cost calculation",
+  })
+  @ApiNoContentResponse({
+    description: "Cost calculation deleted.",
+  })
+  @ApiNotFoundResponse({
+    description: "No general cost calculation with this id.",
+  })
+  async deleteGeneralCalculation(
+    @Param("calculationId") calculationId: string,
+    @Req() req: Request & { authUser?: Record<string, any> },
+  ): Promise<void> {
+    this.assertLeadManager(req.authUser);
+    await this.calculationsService.removeGeneral(calculationId);
+  }
+
   @Get(":id")
   @UseGuards(PermissionsGuard)
   @ScopesDecorator(AppScopes.ReadEngagements)
@@ -196,7 +304,7 @@ export class EngagementLeadsController {
   @ApiOperation({
     summary: "Update engagement lead status",
     description:
-      "Updates the status of an engagement lead. Requires Admin or Talent Manager role.",
+      "Updates the status of an engagement lead to UNDER_REVIEW, FULFILLED, PARTIALLY_FULFILLED, ON_HOLD, or REJECTED (Lost). Requires Admin or Talent Manager role.",
   })
   @ApiResponse({
     status: 200,
@@ -220,7 +328,7 @@ export class EngagementLeadsController {
   @ApiOperation({
     summary: "Add an engagement lead note",
     description:
-      "Adds a Talent Manager note to an engagement lead. Notes are read-only once added, and none can be added after the lead is converted.",
+      "Adds a Talent Manager note to an engagement lead, whatever its status. Notes are read-only once added.",
   })
   @ApiResponse({
     status: 201,
@@ -228,7 +336,7 @@ export class EngagementLeadsController {
     type: EngagementLeadResponseDto,
   })
   @ApiBadRequestResponse({
-    description: "The note is empty or the lead has been converted.",
+    description: "The note is empty.",
   })
   async addNote(
     @Param("id") id: string,
@@ -249,18 +357,128 @@ export class EngagementLeadsController {
     );
   }
 
+  @Get(":id/calculations")
+  @UseGuards(PermissionsGuard)
+  @ScopesDecorator(AppScopes.ReadEngagements)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "List a lead's saved cost calculations",
+    description:
+      "Returns the Flexi Talent cost calculations saved for an engagement lead, oldest first.",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Cost calculations retrieved.",
+    type: [EngagementLeadCalculationResponseDto],
+  })
+  @ApiNotFoundResponse({
+    description: "Engagement lead not found.",
+  })
+  async findCalculations(
+    @Param("id") id: string,
+    @Req() req: Request & { authUser?: Record<string, any> },
+  ): Promise<EngagementLeadCalculationResponseDto[]> {
+    this.assertLeadManager(req.authUser);
+    return this.calculationsService.findAll(id);
+  }
+
+  @Post(":id/calculations")
+  @UseGuards(PermissionsGuard)
+  @ScopesDecorator(AppScopes.WriteEngagements)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Save a new cost calculation for a lead",
+    description:
+      "Saves a Flexi Talent cost calculation. A lead can have several, e.g. one per resource.",
+  })
+  @ApiResponse({
+    status: 201,
+    description: "Cost calculation saved.",
+    type: EngagementLeadCalculationResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: "Engagement lead not found.",
+  })
+  async createCalculation(
+    @Param("id") id: string,
+    @Body() saveDto: SaveEngagementLeadCalculationDto,
+    @Req() req: Request & { authUser?: Record<string, any> },
+  ): Promise<EngagementLeadCalculationResponseDto> {
+    this.assertLeadManager(req.authUser);
+    return this.calculationsService.create(
+      id,
+      saveDto,
+      getUserIdentifier(req.authUser),
+    );
+  }
+
+  @Put(":id/calculations/:calculationId")
+  @UseGuards(PermissionsGuard)
+  @ScopesDecorator(AppScopes.WriteEngagements)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Overwrite a saved cost calculation",
+    description:
+      "Replaces the calculation's values with the ones sent. Previous values are not kept.",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Cost calculation saved.",
+    type: EngagementLeadCalculationResponseDto,
+  })
+  @ApiNotFoundResponse({
+    description: "Cost calculation not found on this lead.",
+  })
+  async updateCalculation(
+    @Param("id") id: string,
+    @Param("calculationId") calculationId: string,
+    @Body() saveDto: SaveEngagementLeadCalculationDto,
+    @Req() req: Request & { authUser?: Record<string, any> },
+  ): Promise<EngagementLeadCalculationResponseDto> {
+    this.assertLeadManager(req.authUser);
+    return this.calculationsService.update(
+      id,
+      calculationId,
+      saveDto,
+      getUserIdentifier(req.authUser),
+    );
+  }
+
+  @Delete(":id/calculations/:calculationId")
+  @HttpCode(204)
+  @UseGuards(PermissionsGuard)
+  @ScopesDecorator(AppScopes.WriteEngagements)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Delete a saved cost calculation",
+  })
+  @ApiNoContentResponse({
+    description: "Cost calculation deleted.",
+  })
+  @ApiNotFoundResponse({
+    description: "Cost calculation not found on this lead.",
+  })
+  async deleteCalculation(
+    @Param("id") id: string,
+    @Param("calculationId") calculationId: string,
+    @Req() req: Request & { authUser?: Record<string, any> },
+  ): Promise<void> {
+    this.assertLeadManager(req.authUser);
+    await this.calculationsService.remove(id, calculationId);
+  }
+
   @Patch(":id/convert")
   @UseGuards(PermissionsGuard)
   @ScopesDecorator(AppScopes.WriteEngagements)
   @ApiBearerAuth()
   @ApiOperation({
-    summary: "Mark engagement lead as converted",
+    summary: "Link an engagement lead to the engagement created from it",
     description:
-      "Links an engagement lead to a created engagement and marks it as converted.",
+      "Links an engagement lead to a created engagement and moves the lead to UNDER_REVIEW.",
   })
   @ApiResponse({
     status: 200,
-    description: "Engagement lead marked as converted.",
+    description: "Engagement lead linked to the engagement.",
     type: EngagementLeadResponseDto,
   })
   async markConverted(

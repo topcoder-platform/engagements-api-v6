@@ -1,12 +1,16 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { EventBusService } from "../integrations/event-bus.service";
+import { IdentityService } from "../integrations/identity.service";
 import { MemberService } from "../integrations/member.service";
 import {
   EngagementManagerSummary,
   TimesheetAccessService,
 } from "./timesheet-access.service";
-import { TimesheetEventTopics } from "./timesheet-constants";
+import {
+  TIMESHEET_SYSTEM_ACTOR,
+  TimesheetEventTopics,
+} from "./timesheet-constants";
 import type { TimesheetEventPayload } from "./timesheet-events.service";
 
 /** Who a lifecycle email goes to: the assignee, or every current manager of the engagement. */
@@ -16,14 +20,25 @@ interface TimesheetEmailRoute {
   templateKey: string;
   audience: TimesheetEmailAudience;
   logLabel: string;
+  /**
+   * Also sends the managers' email to the Flexi Talent Managers (the Identity role named by
+   * `FLEXI_TALENT_MANAGER_ROLE_NAME`), who oversee every engagement's timesheets.
+   */
+  includeFlexiTalentManagers?: boolean;
 }
 
+const DEFAULT_FLEXI_TALENT_MANAGER_ROLE = "Flexi Talent Manager";
+
 /**
- * One email per lifecycle topic (requirements §10). Reopened and overridden share a template: to the
- * member both mean "hours you had approved were changed by an administrator", and `changeType` lets
- * the template word the two cases differently.
+ * The emails each lifecycle topic sends (requirements §10), usually one. Reopened and overridden share a
+ * template: to the member both mean "hours you had approved were changed by an administrator", and
+ * `changeType` lets the template word the two cases differently. Auto-approval sends two, worded
+ * separately for the managers and the member.
  */
-const TIMESHEET_EMAIL_ROUTES: Record<string, TimesheetEmailRoute> = {
+const TIMESHEET_EMAIL_ROUTES: Record<
+  string,
+  TimesheetEmailRoute | TimesheetEmailRoute[]
+> = {
   [TimesheetEventTopics.Submitted]: {
     templateKey: "SENDGRID_TIMESHEET_SUBMITTED_TEMPLATE_ID",
     audience: "managers",
@@ -39,10 +54,33 @@ const TIMESHEET_EMAIL_ROUTES: Record<string, TimesheetEmailRoute> = {
     audience: "member",
     logLabel: "timesheet approved",
   },
+  [TimesheetEventTopics.AutoApproved]: [
+    {
+      templateKey: "SENDGRID_TIMESHEET_AUTO_APPROVED_MANAGER_TEMPLATE_ID",
+      audience: "managers",
+      logLabel: "timesheet auto-approved (managers)",
+      includeFlexiTalentManagers: true,
+    },
+    {
+      templateKey: "SENDGRID_TIMESHEET_AUTO_APPROVED_MEMBER_TEMPLATE_ID",
+      audience: "member",
+      logLabel: "timesheet auto-approved (member)",
+    },
+  ],
   [TimesheetEventTopics.Reopened]: {
     templateKey: "SENDGRID_TIMESHEET_ADMIN_CHANGED_TEMPLATE_ID",
     audience: "member",
     logLabel: "timesheet reopened",
+  },
+  [TimesheetEventTopics.ReturnedForCorrections]: {
+    templateKey: "SENDGRID_TIMESHEET_RETURNED_FOR_CORRECTIONS_TEMPLATE_ID",
+    audience: "member",
+    logLabel: "timesheet returned for corrections",
+  },
+  [TimesheetEventTopics.RevertedToDraft]: {
+    templateKey: "SENDGRID_TIMESHEET_REVERTED_TO_DRAFT_TEMPLATE_ID",
+    audience: "member",
+    logLabel: "timesheet reverted to draft",
   },
   [TimesheetEventTopics.AdminOverride]: {
     templateKey: "SENDGRID_TIMESHEET_ADMIN_CHANGED_TEMPLATE_ID",
@@ -53,6 +91,21 @@ const TIMESHEET_EMAIL_ROUTES: Record<string, TimesheetEmailRoute> = {
 
 const MANAGER_ASSIGNED_TEMPLATE_KEY =
   "SENDGRID_ENGAGEMENT_MANAGER_ASSIGNED_TEMPLATE_ID";
+
+const APPROVAL_REMINDER_TEMPLATE_KEY =
+  "SENDGRID_TIMESHEET_APPROVAL_REMINDER_TEMPLATE_ID";
+
+/**
+ * The engagements app's timesheet landing list, opened on what is waiting for the reader's approval.
+ * The list scopes rows to the engagements the reader manages, so this shows "awaiting your approval".
+ */
+const PENDING_APPROVAL_TIMESHEETS_PATH = "timesheets?status=pending-approval";
+
+const SUBMISSION_REMINDER_TEMPLATE_KEY =
+  "SENDGRID_TIMESHEET_SUBMISSION_REMINDER_TEMPLATE_ID";
+
+/** Loose address check, enough to tell an email apart from an employee id typed in the same field. */
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /** Pre-formatted people lines, in the same `Name (handle)` form the timesheet header shows. */
 interface TimesheetPeople {
@@ -68,12 +121,49 @@ interface EmailRecipient {
   handle: string;
 }
 
+export interface SubmissionReminderEmailParams {
+  engagementId: string;
+  engagementTitle: string;
+  assignmentId: string;
+  memberUserId: string;
+  memberHandle: string;
+  /**
+   * The assignment's Candidate Wipro ID. Admins enter either the member's Wipro email or an employee
+   * id there, so it is only used as an address when it looks like one.
+   */
+  candidateWiproId?: string | null;
+  /** YYYY-MM-DD */
+  fromDate: string;
+  /** YYYY-MM-DD */
+  toDate: string;
+}
+
 export interface ManagerAssignedEmailParams {
   engagementId: string;
   engagementTitle: string;
   managerUserId: string;
   managerHandle: string;
   actorHandle?: string | null;
+}
+
+/**
+ * One email per person: a Flexi Talent Manager who also manages the engagement is emailed once.
+ * Addresses are compared case-insensitively.
+ */
+function withoutDuplicates(recipients: EmailRecipient[]): EmailRecipient[] {
+  const seenUserIds = new Set<string>();
+  const seenEmails = new Set<string>();
+
+  return recipients.filter((recipient) => {
+    const email = recipient.email.toLowerCase();
+    if (seenUserIds.has(recipient.userId) || seenEmails.has(email)) {
+      return false;
+    }
+
+    seenUserIds.add(recipient.userId);
+    seenEmails.add(email);
+    return true;
+  });
 }
 
 /**
@@ -92,6 +182,7 @@ export class TimesheetEmailService {
     private readonly memberService: MemberService,
     private readonly eventBusService: EventBusService,
     private readonly configService: ConfigService,
+    private readonly identityService: IdentityService,
   ) {}
 
   /**
@@ -101,11 +192,21 @@ export class TimesheetEmailService {
     topic: string,
     payload: TimesheetEventPayload,
   ): Promise<void> {
-    const route = TIMESHEET_EMAIL_ROUTES[topic];
-    if (!route) {
+    const routes = TIMESHEET_EMAIL_ROUTES[topic];
+    if (!routes) {
       return;
     }
 
+    for (const route of Array.isArray(routes) ? routes : [routes]) {
+      await this.sendRoute(topic, route, payload);
+    }
+  }
+
+  private async sendRoute(
+    topic: string,
+    route: TimesheetEmailRoute,
+    payload: TimesheetEventPayload,
+  ): Promise<void> {
     try {
       const templateId = this.resolveTemplateId(
         route.templateKey,
@@ -121,13 +222,19 @@ export class TimesheetEmailService {
         route.audience === "managers"
           ? await this.findManagers(payload.engagementId)
           : await this.findManagersForDisplay(payload);
-      const recipients =
+      const audienceRecipients =
         route.audience === "managers"
           ? await this.resolveManagerRecipients(managers)
           : await this.resolveMemberRecipients(
               payload.memberId,
               payload.memberHandle,
             );
+      const recipients = route.includeFlexiTalentManagers
+        ? withoutDuplicates([
+            ...audienceRecipients,
+            ...(await this.resolveFlexiTalentManagerRecipients()),
+          ])
+        : audienceRecipients;
 
       if (!recipients.length) {
         this.logger.warn(
@@ -212,6 +319,158 @@ export class TimesheetEmailService {
     }
   }
 
+  /** True when the approval reminder template is configured, so a reminder can be sent at all. */
+  isApprovalReminderConfigured(): boolean {
+    return Boolean(
+      this.configService.get<string>(APPROVAL_REMINDER_TEMPLATE_KEY)?.trim(),
+    );
+  }
+
+  /**
+   * Reminds one engagement manager that timesheets are waiting for their approval. Sent on an
+   * administrator's request from the Work App's Pending Timesheet Approvals tab.
+   *
+   * Unlike the lifecycle emails this reports back: true when the email was handed to the bus, false
+   * when the template is missing, the manager has no email address, or publishing failed.
+   */
+  async sendApprovalReminderEmail(
+    manager: EngagementManagerSummary,
+  ): Promise<boolean> {
+    const logLabel = "timesheet approval reminder";
+
+    try {
+      const templateId = this.resolveTemplateId(
+        APPROVAL_REMINDER_TEMPLATE_KEY,
+        logLabel,
+      );
+      if (!templateId) {
+        return false;
+      }
+
+      const [recipient] = await this.resolveMemberRecipients(
+        manager.userId,
+        manager.handle,
+      );
+      if (!recipient) {
+        this.logger.warn(
+          `${logLabel} email skipped: no email found for manager ${manager.userId}.`,
+        );
+        return false;
+      }
+
+      return await this.publish(
+        templateId,
+        recipient,
+        {
+          recipientFirstName: recipient.firstName,
+          recipientHandle: recipient.handle,
+          timesheetsUrl: this.buildEngagementsAppUrl(
+            PENDING_APPROVAL_TIMESHEETS_PATH,
+          ),
+        },
+        logLabel,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send ${logLabel} email for manager ${manager.userId}: ${
+          error instanceof Error ? error.message : "unknown error"
+        }`,
+      );
+      return false;
+    }
+  }
+
+  /** True when the submission reminder template is configured, so a reminder can be sent at all. */
+  isSubmissionReminderConfigured(): boolean {
+    return Boolean(
+      this.configService.get<string>(SUBMISSION_REMINDER_TEMPLATE_KEY)?.trim(),
+    );
+  }
+
+  /**
+   * Reminds a member to submit their timesheet for a work period. Sent on an administrator's request
+   * from the Work App's Pending Timesheet Submissions tab.
+   *
+   * Goes to the member's Topcoder email and, when the assignment holds one, their Wipro email - in one
+   * email, since both addresses belong to the same person. Reports true when it was handed to the bus.
+   */
+  async sendSubmissionReminderEmail(
+    params: SubmissionReminderEmailParams,
+  ): Promise<boolean> {
+    const logLabel = "timesheet submission reminder";
+
+    try {
+      const templateId = this.resolveTemplateId(
+        SUBMISSION_REMINDER_TEMPLATE_KEY,
+        logLabel,
+      );
+      if (!templateId) {
+        return false;
+      }
+
+      const [member] = await this.resolveMemberRecipients(
+        params.memberUserId,
+        params.memberHandle,
+      );
+      const wiproEmail = String(params.candidateWiproId ?? "").trim();
+      const emails = Array.from(
+        new Set(
+          [member?.email, EMAIL_PATTERN.test(wiproEmail) ? wiproEmail : ""]
+            .filter((email): email is string => Boolean(email))
+            .map((email) => email.toLowerCase()),
+        ),
+      );
+
+      if (!emails.length) {
+        this.logger.warn(
+          `${logLabel} email skipped for assignment ${params.assignmentId}: no email found for member ${params.memberUserId}.`,
+        );
+        return false;
+      }
+
+      const fromDate = formatWorkDate(params.fromDate);
+      const toDate = formatWorkDate(params.toDate);
+      const query = new URLSearchParams({
+        fromDate: params.fromDate,
+        toDate: params.toDate,
+      });
+
+      return await this.publish(
+        templateId,
+        {
+          userId: params.memberUserId,
+          email: emails[0],
+          firstName: member?.firstName ?? params.memberHandle,
+          handle: params.memberHandle,
+        },
+        {
+          recipientFirstName: member?.firstName ?? params.memberHandle,
+          recipientHandle: params.memberHandle,
+          engagementId: params.engagementId,
+          engagementTitle: params.engagementTitle,
+          fromDate,
+          toDate,
+          workPeriod:
+            fromDate === toDate ? fromDate : `${fromDate} - ${toDate}`,
+          timesheetUrl: this.buildEngagementsAppUrl(
+            `${encodeURIComponent(params.engagementId)}/timesheets/${encodeURIComponent(
+              params.assignmentId,
+            )}?${query.toString()}`,
+          ),
+        },
+        logLabel,
+        emails,
+      );
+    } catch (error) {
+      this.logger.error(
+        `Failed to send ${logLabel} email for assignment ${params.assignmentId}: ${
+          error instanceof Error ? error.message : "unknown error"
+        }`,
+      );
+      return false;
+    }
+  }
+
   private resolveTemplateId(
     templateKey: string,
     logLabel: string,
@@ -273,6 +532,35 @@ export class TimesheetEmailService {
     return resolved.flat();
   }
 
+  /**
+   * The Flexi Talent Managers, each with their own email. A failed role lookup leaves them out rather
+   * than stopping the email to the engagement's managers.
+   */
+  private async resolveFlexiTalentManagerRecipients(): Promise<
+    EmailRecipient[]
+  > {
+    const roleName =
+      this.configService
+        .get<string>("FLEXI_TALENT_MANAGER_ROLE_NAME")
+        ?.trim() || DEFAULT_FLEXI_TALENT_MANAGER_ROLE;
+    const roleMembers = await this.identityService.getRoleMembers(roleName);
+
+    const resolved = await Promise.all(
+      roleMembers.map(async (roleMember) => {
+        const handle =
+          roleMember.handle ??
+          (await this.memberService
+            .getMemberHandleByUserId(roleMember.userId)
+            .catch(() => null)) ??
+          "";
+
+        return this.resolveMemberRecipients(roleMember.userId, handle);
+      }),
+    );
+
+    return resolved.flat();
+  }
+
   private async resolveMemberRecipients(
     userId: string,
     handle: string,
@@ -327,7 +615,12 @@ export class TimesheetEmailService {
       payload.memberId,
       payload.actorUserId,
       ...managers.map((manager) => manager.userId),
-    ].filter((userId) => userId && !managerNames.has(userId));
+    ].filter(
+      (userId) =>
+        userId &&
+        userId !== TIMESHEET_SYSTEM_ACTOR.userId &&
+        !managerNames.has(userId),
+    );
 
     let resolvedNames = new Map<string, string>();
     try {
@@ -364,6 +657,8 @@ export class TimesheetEmailService {
     people: TimesheetPeople,
   ): Record<string, unknown> {
     const workDates = [...payload.workDates].sort().map(formatWorkDate);
+    const fromDate = workDates[0] ?? "";
+    const toDate = workDates[workDates.length - 1] ?? "";
 
     return {
       engagementId: payload.engagementId,
@@ -375,8 +670,9 @@ export class TimesheetEmailService {
       entryCount: workDates.length,
       totalHours: payload.totalHours,
       workDates,
-      fromDate: workDates[0] ?? "",
-      toDate: workDates[workDates.length - 1] ?? "",
+      fromDate,
+      toDate,
+      workPeriod: fromDate === toDate ? fromDate : `${fromDate} - ${toDate}`,
       comment: payload.comment ?? "",
       ...(topic === TimesheetEventTopics.Reopened ||
       topic === TimesheetEventTopics.AdminOverride
@@ -398,23 +694,27 @@ export class TimesheetEmailService {
     recipient: EmailRecipient,
     data: Record<string, unknown>,
     logLabel: string,
-  ): Promise<void> {
+    /** Every address of this one recipient; defaults to their profile email. */
+    emails: string[] = [recipient.email],
+  ): Promise<boolean> {
     try {
       await this.eventBusService.postEvent("external.action.email", {
         data,
-        recipients: [recipient.email],
+        recipients: emails,
         sendgrid_template_id: templateId,
         version: "v3",
       });
       this.logger.log(
         `Published 'external.action.email' (${logLabel}) for user ${recipient.userId}.`,
       );
+      return true;
     } catch (error) {
       this.logger.error(
         `Failed to publish ${logLabel} email for user ${recipient.userId}: ${
           error instanceof Error ? error.message : "unknown error"
         }`,
       );
+      return false;
     }
   }
 

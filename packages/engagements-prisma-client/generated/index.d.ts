@@ -49,6 +49,14 @@ export type EngagementLead = $Result.DefaultSelection<Prisma.$EngagementLeadPayl
  */
 export type EngagementLeadNote = $Result.DefaultSelection<Prisma.$EngagementLeadNotePayload>
 /**
+ * Model EngagementLeadCalculation
+ * A saved Flexi Talent cost calculation for a lead. A lead can have several, e.g. one per resource.
+ * Without a lead it is a general calculation from the Leads page, shared like a lead's calculations.
+ * Saving overwrites it, so only the latest values are kept. Only what the user entered is stored:
+ * every other value (booking cost, margin, cost transfer...) is recalculated from it.
+ */
+export type EngagementLeadCalculation = $Result.DefaultSelection<Prisma.$EngagementLeadCalculationPayload>
+/**
  * Model EngagementTimesheetEntry
  * 
  */
@@ -65,6 +73,12 @@ export type EngagementTimesheetAudit = $Result.DefaultSelection<Prisma.$Engageme
  * 
  */
 export type EngagementManager = $Result.DefaultSelection<Prisma.$EngagementManagerPayload>
+/**
+ * Model EngagementTimesheetReminder
+ * A timesheet reminder email that went out for an assignment, so the pending timesheet lists can show
+ * when one was last sent. Only reminders handed to the email service are recorded.
+ */
+export type EngagementTimesheetReminder = $Result.DefaultSelection<Prisma.$EngagementTimesheetReminderPayload>
 
 /**
  * Enums
@@ -167,6 +181,7 @@ export const TimesheetAuditAction: {
   UNSUBMITTED: 'UNSUBMITTED',
   APPROVED: 'APPROVED',
   REOPENED: 'REOPENED',
+  RETURNED: 'RETURNED',
   ADMIN_OVERRIDE: 'ADMIN_OVERRIDE',
   PAYMENT_LINKED: 'PAYMENT_LINKED',
   MANAGER_ASSIGNED: 'MANAGER_ASSIGNED',
@@ -191,7 +206,10 @@ export const EngagementLeadStatus: {
   UNDER_REVIEW: 'UNDER_REVIEW',
   QUALIFIED: 'QUALIFIED',
   CONVERTED: 'CONVERTED',
-  REJECTED: 'REJECTED'
+  REJECTED: 'REJECTED',
+  FULFILLED: 'FULFILLED',
+  PARTIALLY_FULFILLED: 'PARTIALLY_FULFILLED',
+  ON_HOLD: 'ON_HOLD'
 };
 
 export type EngagementLeadStatus = (typeof EngagementLeadStatus)[keyof typeof EngagementLeadStatus]
@@ -231,6 +249,34 @@ export const EngagementLeadType: {
 };
 
 export type EngagementLeadType = (typeof EngagementLeadType)[keyof typeof EngagementLeadType]
+
+
+export const LeadCalculationMemberInput: {
+  MEMBER_COST: 'MEMBER_COST',
+  MEMBER_RATE: 'MEMBER_RATE'
+};
+
+export type LeadCalculationMemberInput = (typeof LeadCalculationMemberInput)[keyof typeof LeadCalculationMemberInput]
+
+
+export const LeadCalculationCommercialInput: {
+  TC_MARGIN_PERCENT: 'TC_MARGIN_PERCENT',
+  TC_MARGIN_AMOUNT: 'TC_MARGIN_AMOUNT',
+  BOOKING_COST: 'BOOKING_COST',
+  BOOKING_RATE: 'BOOKING_RATE',
+  ACTUAL_COST: 'ACTUAL_COST',
+  ACTUAL_RATE: 'ACTUAL_RATE'
+};
+
+export type LeadCalculationCommercialInput = (typeof LeadCalculationCommercialInput)[keyof typeof LeadCalculationCommercialInput]
+
+
+export const TimesheetReminderType: {
+  SUBMISSION: 'SUBMISSION',
+  APPROVAL: 'APPROVAL'
+};
+
+export type TimesheetReminderType = (typeof TimesheetReminderType)[keyof typeof TimesheetReminderType]
 
 }
 
@@ -298,6 +344,18 @@ export type EngagementLeadType = $Enums.EngagementLeadType
 
 export const EngagementLeadType: typeof $Enums.EngagementLeadType
 
+export type LeadCalculationMemberInput = $Enums.LeadCalculationMemberInput
+
+export const LeadCalculationMemberInput: typeof $Enums.LeadCalculationMemberInput
+
+export type LeadCalculationCommercialInput = $Enums.LeadCalculationCommercialInput
+
+export const LeadCalculationCommercialInput: typeof $Enums.LeadCalculationCommercialInput
+
+export type TimesheetReminderType = $Enums.TimesheetReminderType
+
+export const TimesheetReminderType: typeof $Enums.TimesheetReminderType
+
 /**
  * ##  Prisma Client ʲˢ
  *
@@ -338,7 +396,7 @@ export class PrismaClient<
    * Read more in our [docs](https://pris.ly/d/client).
    */
 
-  constructor(optionsArg ?: Prisma.Subset<ClientOptions, Prisma.PrismaClientOptions>);
+  constructor(optionsArg ?: Prisma.PrismaClientConstructorArgs<ClientOptions>);
   $on<V extends U>(eventType: V, callback: (event: V extends 'query' ? Prisma.QueryEvent : Prisma.LogEvent) => void): PrismaClient;
 
   /**
@@ -490,6 +548,16 @@ export class PrismaClient<
   get engagementLeadNote(): Prisma.EngagementLeadNoteDelegate<ExtArgs, ClientOptions>;
 
   /**
+   * `prisma.engagementLeadCalculation`: Exposes CRUD operations for the **EngagementLeadCalculation** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more EngagementLeadCalculations
+    * const engagementLeadCalculations = await prisma.engagementLeadCalculation.findMany()
+    * ```
+    */
+  get engagementLeadCalculation(): Prisma.EngagementLeadCalculationDelegate<ExtArgs, ClientOptions>;
+
+  /**
    * `prisma.engagementTimesheetEntry`: Exposes CRUD operations for the **EngagementTimesheetEntry** model.
     * Example usage:
     * ```ts
@@ -518,6 +586,16 @@ export class PrismaClient<
     * ```
     */
   get engagementManager(): Prisma.EngagementManagerDelegate<ExtArgs, ClientOptions>;
+
+  /**
+   * `prisma.engagementTimesheetReminder`: Exposes CRUD operations for the **EngagementTimesheetReminder** model.
+    * Example usage:
+    * ```ts
+    * // Fetch zero or more EngagementTimesheetReminders
+    * const engagementTimesheetReminders = await prisma.engagementTimesheetReminder.findMany()
+    * ```
+    */
+  get engagementTimesheetReminder(): Prisma.EngagementTimesheetReminderDelegate<ExtArgs, ClientOptions>;
 }
 
 export namespace Prisma {
@@ -568,8 +646,8 @@ export namespace Prisma {
   export import Exact = $Public.Exact
 
   /**
-   * Prisma Client JS version: 7.8.0
-   * Query Engine version: 3c6e192761c0362d496ed980de936e2f3cebcd3a
+   * Prisma Client JS version: 7.10.1
+   * Query Engine version: d1b3f377ca835d73fd50954a5e22128b9ebdd6b8
    */
   export type PrismaVersion = {
     client: string
@@ -704,6 +782,19 @@ export namespace Prisma {
   };
 
   /**
+   * Resolved type of the argument passed to the `PrismaClient` constructor.
+   *
+   * When called without a narrower options type (the common case), this resolves
+   * to `PrismaClientOptions` directly, which produces a clear TypeScript error
+   * message (`not assignable to parameter of type 'PrismaClientOptions'`) when
+   * the argument is missing or incomplete. When the user supplies a narrower
+   * options type (e.g. via a literal), it falls back to `Subset` to keep
+   * filtering out unknown properties.
+   */
+  export type PrismaClientConstructorArgs<Options extends PrismaClientOptions> =
+    [PrismaClientOptions] extends [Options] ? PrismaClientOptions : Subset<Options, PrismaClientOptions>;
+
+  /**
    * SelectSubset
    * @desc From `T` pick properties that exist in `U`. Simple version of Intersection.
    * Additionally, it validates, if both select and include are present. If the case, it errors.
@@ -735,7 +826,7 @@ export namespace Prisma {
   type XOR<T, U> =
     T extends object ?
     U extends object ?
-      (Without<T, U> & U) | (Without<U, T> & T)
+      ((Without<T, U> & U) | (Without<U, T> & T)) & object
     : U : T
 
 
@@ -959,9 +1050,11 @@ export namespace Prisma {
     MemberExperience: 'MemberExperience',
     EngagementLead: 'EngagementLead',
     EngagementLeadNote: 'EngagementLeadNote',
+    EngagementLeadCalculation: 'EngagementLeadCalculation',
     EngagementTimesheetEntry: 'EngagementTimesheetEntry',
     EngagementTimesheetAudit: 'EngagementTimesheetAudit',
-    EngagementManager: 'EngagementManager'
+    EngagementManager: 'EngagementManager',
+    EngagementTimesheetReminder: 'EngagementTimesheetReminder'
   };
 
   export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -977,7 +1070,7 @@ export namespace Prisma {
       omit: GlobalOmitOptions
     }
     meta: {
-      modelProps: "engagement" | "engagementApplication" | "engagementAssignment" | "engagementFeedback" | "memberExperience" | "engagementLead" | "engagementLeadNote" | "engagementTimesheetEntry" | "engagementTimesheetAudit" | "engagementManager"
+      modelProps: "engagement" | "engagementApplication" | "engagementAssignment" | "engagementFeedback" | "memberExperience" | "engagementLead" | "engagementLeadNote" | "engagementLeadCalculation" | "engagementTimesheetEntry" | "engagementTimesheetAudit" | "engagementManager" | "engagementTimesheetReminder"
       txIsolationLevel: Prisma.TransactionIsolationLevel
     }
     model: {
@@ -1499,6 +1592,80 @@ export namespace Prisma {
           }
         }
       }
+      EngagementLeadCalculation: {
+        payload: Prisma.$EngagementLeadCalculationPayload<ExtArgs>
+        fields: Prisma.EngagementLeadCalculationFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.EngagementLeadCalculationFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementLeadCalculationPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.EngagementLeadCalculationFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementLeadCalculationPayload>
+          }
+          findFirst: {
+            args: Prisma.EngagementLeadCalculationFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementLeadCalculationPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.EngagementLeadCalculationFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementLeadCalculationPayload>
+          }
+          findMany: {
+            args: Prisma.EngagementLeadCalculationFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementLeadCalculationPayload>[]
+          }
+          create: {
+            args: Prisma.EngagementLeadCalculationCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementLeadCalculationPayload>
+          }
+          createMany: {
+            args: Prisma.EngagementLeadCalculationCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.EngagementLeadCalculationCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementLeadCalculationPayload>[]
+          }
+          delete: {
+            args: Prisma.EngagementLeadCalculationDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementLeadCalculationPayload>
+          }
+          update: {
+            args: Prisma.EngagementLeadCalculationUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementLeadCalculationPayload>
+          }
+          deleteMany: {
+            args: Prisma.EngagementLeadCalculationDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.EngagementLeadCalculationUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.EngagementLeadCalculationUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementLeadCalculationPayload>[]
+          }
+          upsert: {
+            args: Prisma.EngagementLeadCalculationUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementLeadCalculationPayload>
+          }
+          aggregate: {
+            args: Prisma.EngagementLeadCalculationAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateEngagementLeadCalculation>
+          }
+          groupBy: {
+            args: Prisma.EngagementLeadCalculationGroupByArgs<ExtArgs>
+            result: $Utils.Optional<EngagementLeadCalculationGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.EngagementLeadCalculationCountArgs<ExtArgs>
+            result: $Utils.Optional<EngagementLeadCalculationCountAggregateOutputType> | number
+          }
+        }
+      }
       EngagementTimesheetEntry: {
         payload: Prisma.$EngagementTimesheetEntryPayload<ExtArgs>
         fields: Prisma.EngagementTimesheetEntryFieldRefs
@@ -1721,6 +1888,80 @@ export namespace Prisma {
           }
         }
       }
+      EngagementTimesheetReminder: {
+        payload: Prisma.$EngagementTimesheetReminderPayload<ExtArgs>
+        fields: Prisma.EngagementTimesheetReminderFieldRefs
+        operations: {
+          findUnique: {
+            args: Prisma.EngagementTimesheetReminderFindUniqueArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload> | null
+          }
+          findUniqueOrThrow: {
+            args: Prisma.EngagementTimesheetReminderFindUniqueOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>
+          }
+          findFirst: {
+            args: Prisma.EngagementTimesheetReminderFindFirstArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload> | null
+          }
+          findFirstOrThrow: {
+            args: Prisma.EngagementTimesheetReminderFindFirstOrThrowArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>
+          }
+          findMany: {
+            args: Prisma.EngagementTimesheetReminderFindManyArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>[]
+          }
+          create: {
+            args: Prisma.EngagementTimesheetReminderCreateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>
+          }
+          createMany: {
+            args: Prisma.EngagementTimesheetReminderCreateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          createManyAndReturn: {
+            args: Prisma.EngagementTimesheetReminderCreateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>[]
+          }
+          delete: {
+            args: Prisma.EngagementTimesheetReminderDeleteArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>
+          }
+          update: {
+            args: Prisma.EngagementTimesheetReminderUpdateArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>
+          }
+          deleteMany: {
+            args: Prisma.EngagementTimesheetReminderDeleteManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateMany: {
+            args: Prisma.EngagementTimesheetReminderUpdateManyArgs<ExtArgs>
+            result: BatchPayload
+          }
+          updateManyAndReturn: {
+            args: Prisma.EngagementTimesheetReminderUpdateManyAndReturnArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>[]
+          }
+          upsert: {
+            args: Prisma.EngagementTimesheetReminderUpsertArgs<ExtArgs>
+            result: $Utils.PayloadToResult<Prisma.$EngagementTimesheetReminderPayload>
+          }
+          aggregate: {
+            args: Prisma.EngagementTimesheetReminderAggregateArgs<ExtArgs>
+            result: $Utils.Optional<AggregateEngagementTimesheetReminder>
+          }
+          groupBy: {
+            args: Prisma.EngagementTimesheetReminderGroupByArgs<ExtArgs>
+            result: $Utils.Optional<EngagementTimesheetReminderGroupByOutputType>[]
+          }
+          count: {
+            args: Prisma.EngagementTimesheetReminderCountArgs<ExtArgs>
+            result: $Utils.Optional<EngagementTimesheetReminderCountAggregateOutputType> | number
+          }
+        }
+      }
     }
   } & {
     other: {
@@ -1789,11 +2030,26 @@ export namespace Prisma {
       isolationLevel?: Prisma.TransactionIsolationLevel
     }
     /**
-     * Instance of a Driver Adapter, e.g., like one provided by `@prisma/adapter-planetscale`
+     * A driver adapter that PrismaClient uses to connect to your database, such as the ones provided by `@prisma/adapter-pg`, `@prisma/adapter-libsql`, `@prisma/adapter-planetscale`, etc.
+     * 
+     * A driver adapter is **required** unless you connect to your database through Prisma Accelerate (in which case use `accelerateUrl` instead).
+     * 
+     * Learn more: https://pris.ly/d/driver-adapters
+     * 
+     * @example
+     * ```ts
+     * import { PrismaPg } from '@prisma/adapter-pg'
+     * import { PrismaClient } from './generated/prisma/client'
+     * 
+     * const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL })
+     * const prisma = new PrismaClient({ adapter })
+     * ```
      */
     adapter?: runtime.SqlDriverAdapterFactory
     /**
-     * Prisma Accelerate URL allowing the client to connect through Accelerate instead of a direct database.
+     * The Prisma Accelerate connection URL. Use this option to connect to your database through Prisma Accelerate instead of using a driver adapter to connect directly.
+     * 
+     * Learn more: https://pris.ly/d/accelerate
      */
     accelerateUrl?: string
     /**
@@ -1836,9 +2092,11 @@ export namespace Prisma {
     memberExperience?: MemberExperienceOmit
     engagementLead?: EngagementLeadOmit
     engagementLeadNote?: EngagementLeadNoteOmit
+    engagementLeadCalculation?: EngagementLeadCalculationOmit
     engagementTimesheetEntry?: EngagementTimesheetEntryOmit
     engagementTimesheetAudit?: EngagementTimesheetAuditOmit
     engagementManager?: EngagementManagerOmit
+    engagementTimesheetReminder?: EngagementTimesheetReminderOmit
   }
 
   /* Types for Logging */
@@ -1980,12 +2238,14 @@ export namespace Prisma {
     feedback: number
     memberExperiences: number
     timesheetEntries: number
+    timesheetReminders: number
   }
 
   export type EngagementAssignmentCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     feedback?: boolean | EngagementAssignmentCountOutputTypeCountFeedbackArgs
     memberExperiences?: boolean | EngagementAssignmentCountOutputTypeCountMemberExperiencesArgs
     timesheetEntries?: boolean | EngagementAssignmentCountOutputTypeCountTimesheetEntriesArgs
+    timesheetReminders?: boolean | EngagementAssignmentCountOutputTypeCountTimesheetRemindersArgs
   }
 
   // Custom InputTypes
@@ -2020,6 +2280,13 @@ export namespace Prisma {
     where?: EngagementTimesheetEntryWhereInput
   }
 
+  /**
+   * EngagementAssignmentCountOutputType without action
+   */
+  export type EngagementAssignmentCountOutputTypeCountTimesheetRemindersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EngagementTimesheetReminderWhereInput
+  }
+
 
   /**
    * Count Type EngagementLeadCountOutputType
@@ -2027,10 +2294,12 @@ export namespace Prisma {
 
   export type EngagementLeadCountOutputType = {
     notes: number
+    calculations: number
   }
 
   export type EngagementLeadCountOutputTypeSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     notes?: boolean | EngagementLeadCountOutputTypeCountNotesArgs
+    calculations?: boolean | EngagementLeadCountOutputTypeCountCalculationsArgs
   }
 
   // Custom InputTypes
@@ -2049,6 +2318,13 @@ export namespace Prisma {
    */
   export type EngagementLeadCountOutputTypeCountNotesArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     where?: EngagementLeadNoteWhereInput
+  }
+
+  /**
+   * EngagementLeadCountOutputType without action
+   */
+  export type EngagementLeadCountOutputTypeCountCalculationsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EngagementLeadCalculationWhereInput
   }
 
 
@@ -5212,6 +5488,7 @@ export namespace Prisma {
     feedback?: boolean | EngagementAssignment$feedbackArgs<ExtArgs>
     memberExperiences?: boolean | EngagementAssignment$memberExperiencesArgs<ExtArgs>
     timesheetEntries?: boolean | EngagementAssignment$timesheetEntriesArgs<ExtArgs>
+    timesheetReminders?: boolean | EngagementAssignment$timesheetRemindersArgs<ExtArgs>
     _count?: boolean | EngagementAssignmentCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["engagementAssignment"]>
 
@@ -5298,6 +5575,7 @@ export namespace Prisma {
     feedback?: boolean | EngagementAssignment$feedbackArgs<ExtArgs>
     memberExperiences?: boolean | EngagementAssignment$memberExperiencesArgs<ExtArgs>
     timesheetEntries?: boolean | EngagementAssignment$timesheetEntriesArgs<ExtArgs>
+    timesheetReminders?: boolean | EngagementAssignment$timesheetRemindersArgs<ExtArgs>
     _count?: boolean | EngagementAssignmentCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type EngagementAssignmentIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
@@ -5314,6 +5592,7 @@ export namespace Prisma {
       feedback: Prisma.$EngagementFeedbackPayload<ExtArgs>[]
       memberExperiences: Prisma.$MemberExperiencePayload<ExtArgs>[]
       timesheetEntries: Prisma.$EngagementTimesheetEntryPayload<ExtArgs>[]
+      timesheetReminders: Prisma.$EngagementTimesheetReminderPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -5745,6 +6024,7 @@ export namespace Prisma {
     feedback<T extends EngagementAssignment$feedbackArgs<ExtArgs> = {}>(args?: Subset<T, EngagementAssignment$feedbackArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementFeedbackPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     memberExperiences<T extends EngagementAssignment$memberExperiencesArgs<ExtArgs> = {}>(args?: Subset<T, EngagementAssignment$memberExperiencesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$MemberExperiencePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     timesheetEntries<T extends EngagementAssignment$timesheetEntriesArgs<ExtArgs> = {}>(args?: Subset<T, EngagementAssignment$timesheetEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementTimesheetEntryPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    timesheetReminders<T extends EngagementAssignment$timesheetRemindersArgs<ExtArgs> = {}>(args?: Subset<T, EngagementAssignment$timesheetRemindersArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -6266,6 +6546,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: EngagementTimesheetEntryScalarFieldEnum | EngagementTimesheetEntryScalarFieldEnum[]
+  }
+
+  /**
+   * EngagementAssignment.timesheetReminders
+   */
+  export type EngagementAssignment$timesheetRemindersArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    where?: EngagementTimesheetReminderWhereInput
+    orderBy?: EngagementTimesheetReminderOrderByWithRelationInput | EngagementTimesheetReminderOrderByWithRelationInput[]
+    cursor?: EngagementTimesheetReminderWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EngagementTimesheetReminderScalarFieldEnum | EngagementTimesheetReminderScalarFieldEnum[]
   }
 
   /**
@@ -8574,6 +8878,7 @@ export namespace Prisma {
     priority: $Enums.LeadPriority | null
     additionalRequirements: string | null
     status: $Enums.EngagementLeadStatus | null
+    rejectionReason: string | null
     convertedEngagementId: string | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -8605,6 +8910,7 @@ export namespace Prisma {
     priority: $Enums.LeadPriority | null
     additionalRequirements: string | null
     status: $Enums.EngagementLeadStatus | null
+    rejectionReason: string | null
     convertedEngagementId: string | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -8637,6 +8943,7 @@ export namespace Prisma {
     priority: number
     additionalRequirements: number
     status: number
+    rejectionReason: number
     convertedEngagementId: number
     createdAt: number
     updatedAt: number
@@ -8682,6 +8989,7 @@ export namespace Prisma {
     priority?: true
     additionalRequirements?: true
     status?: true
+    rejectionReason?: true
     convertedEngagementId?: true
     createdAt?: true
     updatedAt?: true
@@ -8713,6 +9021,7 @@ export namespace Prisma {
     priority?: true
     additionalRequirements?: true
     status?: true
+    rejectionReason?: true
     convertedEngagementId?: true
     createdAt?: true
     updatedAt?: true
@@ -8745,6 +9054,7 @@ export namespace Prisma {
     priority?: true
     additionalRequirements?: true
     status?: true
+    rejectionReason?: true
     convertedEngagementId?: true
     createdAt?: true
     updatedAt?: true
@@ -8864,6 +9174,7 @@ export namespace Prisma {
     priority: $Enums.LeadPriority | null
     additionalRequirements: string | null
     status: $Enums.EngagementLeadStatus
+    rejectionReason: string | null
     convertedEngagementId: string | null
     createdAt: Date
     updatedAt: Date
@@ -8915,11 +9226,13 @@ export namespace Prisma {
     priority?: boolean
     additionalRequirements?: boolean
     status?: boolean
+    rejectionReason?: boolean
     convertedEngagementId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     updatedBy?: boolean
     notes?: boolean | EngagementLead$notesArgs<ExtArgs>
+    calculations?: boolean | EngagementLead$calculationsArgs<ExtArgs>
     _count?: boolean | EngagementLeadCountOutputTypeDefaultArgs<ExtArgs>
   }, ExtArgs["result"]["engagementLead"]>
 
@@ -8949,6 +9262,7 @@ export namespace Prisma {
     priority?: boolean
     additionalRequirements?: boolean
     status?: boolean
+    rejectionReason?: boolean
     convertedEngagementId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -8981,6 +9295,7 @@ export namespace Prisma {
     priority?: boolean
     additionalRequirements?: boolean
     status?: boolean
+    rejectionReason?: boolean
     convertedEngagementId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -9013,15 +9328,17 @@ export namespace Prisma {
     priority?: boolean
     additionalRequirements?: boolean
     status?: boolean
+    rejectionReason?: boolean
     convertedEngagementId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     updatedBy?: boolean
   }
 
-  export type EngagementLeadOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "leadType" | "workEmail" | "accountName" | "smu" | "engagementModel" | "roleTitle" | "jobDescription" | "requiredSkills" | "experienceLevel" | "minYearsExperience" | "industryDomain" | "resourcesRequired" | "preferredStartDate" | "engagementDuration" | "workingHoursPerDay" | "timeZoneRequirement" | "remoteWorkAccepted" | "workLocationRestrictions" | "billRateCurrency" | "billRateAmount" | "maximumCost" | "priority" | "additionalRequirements" | "status" | "convertedEngagementId" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["engagementLead"]>
+  export type EngagementLeadOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "leadType" | "workEmail" | "accountName" | "smu" | "engagementModel" | "roleTitle" | "jobDescription" | "requiredSkills" | "experienceLevel" | "minYearsExperience" | "industryDomain" | "resourcesRequired" | "preferredStartDate" | "engagementDuration" | "workingHoursPerDay" | "timeZoneRequirement" | "remoteWorkAccepted" | "workLocationRestrictions" | "billRateCurrency" | "billRateAmount" | "maximumCost" | "priority" | "additionalRequirements" | "status" | "rejectionReason" | "convertedEngagementId" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["engagementLead"]>
   export type EngagementLeadInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     notes?: boolean | EngagementLead$notesArgs<ExtArgs>
+    calculations?: boolean | EngagementLead$calculationsArgs<ExtArgs>
     _count?: boolean | EngagementLeadCountOutputTypeDefaultArgs<ExtArgs>
   }
   export type EngagementLeadIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {}
@@ -9031,6 +9348,7 @@ export namespace Prisma {
     name: "EngagementLead"
     objects: {
       notes: Prisma.$EngagementLeadNotePayload<ExtArgs>[]
+      calculations: Prisma.$EngagementLeadCalculationPayload<ExtArgs>[]
     }
     scalars: $Extensions.GetPayloadResult<{
       id: string
@@ -9058,6 +9376,10 @@ export namespace Prisma {
       priority: $Enums.LeadPriority | null
       additionalRequirements: string | null
       status: $Enums.EngagementLeadStatus
+      /**
+       * Why the lead was rejected. Required when it is rejected and cleared when it moves to another status.
+       */
+      rejectionReason: string | null
       convertedEngagementId: string | null
       createdAt: Date
       updatedAt: Date
@@ -9457,6 +9779,7 @@ export namespace Prisma {
   export interface Prisma__EngagementLeadClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
     readonly [Symbol.toStringTag]: "PrismaPromise"
     notes<T extends EngagementLead$notesArgs<ExtArgs> = {}>(args?: Subset<T, EngagementLead$notesArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementLeadNotePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+    calculations<T extends EngagementLead$calculationsArgs<ExtArgs> = {}>(args?: Subset<T, EngagementLead$calculationsArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementLeadCalculationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
     /**
      * Attaches callbacks for the resolution and/or rejection of the Promise.
      * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -9511,6 +9834,7 @@ export namespace Prisma {
     readonly priority: FieldRef<"EngagementLead", 'LeadPriority'>
     readonly additionalRequirements: FieldRef<"EngagementLead", 'String'>
     readonly status: FieldRef<"EngagementLead", 'EngagementLeadStatus'>
+    readonly rejectionReason: FieldRef<"EngagementLead", 'String'>
     readonly convertedEngagementId: FieldRef<"EngagementLead", 'String'>
     readonly createdAt: FieldRef<"EngagementLead", 'DateTime'>
     readonly updatedAt: FieldRef<"EngagementLead", 'DateTime'>
@@ -9929,6 +10253,30 @@ export namespace Prisma {
     take?: number
     skip?: number
     distinct?: EngagementLeadNoteScalarFieldEnum | EngagementLeadNoteScalarFieldEnum[]
+  }
+
+  /**
+   * EngagementLead.calculations
+   */
+  export type EngagementLead$calculationsArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementLeadCalculation
+     */
+    select?: EngagementLeadCalculationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementLeadCalculation
+     */
+    omit?: EngagementLeadCalculationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementLeadCalculationInclude<ExtArgs> | null
+    where?: EngagementLeadCalculationWhereInput
+    orderBy?: EngagementLeadCalculationOrderByWithRelationInput | EngagementLeadCalculationOrderByWithRelationInput[]
+    cursor?: EngagementLeadCalculationWhereUniqueInput
+    take?: number
+    skip?: number
+    distinct?: EngagementLeadCalculationScalarFieldEnum | EngagementLeadCalculationScalarFieldEnum[]
   }
 
   /**
@@ -11014,6 +11362,1298 @@ export namespace Prisma {
 
 
   /**
+   * Model EngagementLeadCalculation
+   */
+
+  export type AggregateEngagementLeadCalculation = {
+    _count: EngagementLeadCalculationCountAggregateOutputType | null
+    _avg: EngagementLeadCalculationAvgAggregateOutputType | null
+    _sum: EngagementLeadCalculationSumAggregateOutputType | null
+    _min: EngagementLeadCalculationMinAggregateOutputType | null
+    _max: EngagementLeadCalculationMaxAggregateOutputType | null
+  }
+
+  export type EngagementLeadCalculationAvgAggregateOutputType = {
+    costTransferPercent: Decimal | null
+    durationWeeks: Decimal | null
+    hoursPerDay: Decimal | null
+    memberInputValue: Decimal | null
+    commercialInputValue: Decimal | null
+  }
+
+  export type EngagementLeadCalculationSumAggregateOutputType = {
+    costTransferPercent: Decimal | null
+    durationWeeks: Decimal | null
+    hoursPerDay: Decimal | null
+    memberInputValue: Decimal | null
+    commercialInputValue: Decimal | null
+  }
+
+  export type EngagementLeadCalculationMinAggregateOutputType = {
+    id: string | null
+    engagementLeadId: string | null
+    memberName: string | null
+    accountName: string | null
+    smu: string | null
+    costTransferPercent: Decimal | null
+    durationWeeks: Decimal | null
+    hoursPerDay: Decimal | null
+    referral: boolean | null
+    memberInputField: $Enums.LeadCalculationMemberInput | null
+    memberInputValue: Decimal | null
+    commercialInputField: $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue: Decimal | null
+    createdAt: Date | null
+    createdBy: string | null
+    updatedAt: Date | null
+    updatedBy: string | null
+  }
+
+  export type EngagementLeadCalculationMaxAggregateOutputType = {
+    id: string | null
+    engagementLeadId: string | null
+    memberName: string | null
+    accountName: string | null
+    smu: string | null
+    costTransferPercent: Decimal | null
+    durationWeeks: Decimal | null
+    hoursPerDay: Decimal | null
+    referral: boolean | null
+    memberInputField: $Enums.LeadCalculationMemberInput | null
+    memberInputValue: Decimal | null
+    commercialInputField: $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue: Decimal | null
+    createdAt: Date | null
+    createdBy: string | null
+    updatedAt: Date | null
+    updatedBy: string | null
+  }
+
+  export type EngagementLeadCalculationCountAggregateOutputType = {
+    id: number
+    engagementLeadId: number
+    memberName: number
+    accountName: number
+    smu: number
+    costTransferPercent: number
+    durationWeeks: number
+    hoursPerDay: number
+    referral: number
+    memberInputField: number
+    memberInputValue: number
+    commercialInputField: number
+    commercialInputValue: number
+    createdAt: number
+    createdBy: number
+    updatedAt: number
+    updatedBy: number
+    _all: number
+  }
+
+
+  export type EngagementLeadCalculationAvgAggregateInputType = {
+    costTransferPercent?: true
+    durationWeeks?: true
+    hoursPerDay?: true
+    memberInputValue?: true
+    commercialInputValue?: true
+  }
+
+  export type EngagementLeadCalculationSumAggregateInputType = {
+    costTransferPercent?: true
+    durationWeeks?: true
+    hoursPerDay?: true
+    memberInputValue?: true
+    commercialInputValue?: true
+  }
+
+  export type EngagementLeadCalculationMinAggregateInputType = {
+    id?: true
+    engagementLeadId?: true
+    memberName?: true
+    accountName?: true
+    smu?: true
+    costTransferPercent?: true
+    durationWeeks?: true
+    hoursPerDay?: true
+    referral?: true
+    memberInputField?: true
+    memberInputValue?: true
+    commercialInputField?: true
+    commercialInputValue?: true
+    createdAt?: true
+    createdBy?: true
+    updatedAt?: true
+    updatedBy?: true
+  }
+
+  export type EngagementLeadCalculationMaxAggregateInputType = {
+    id?: true
+    engagementLeadId?: true
+    memberName?: true
+    accountName?: true
+    smu?: true
+    costTransferPercent?: true
+    durationWeeks?: true
+    hoursPerDay?: true
+    referral?: true
+    memberInputField?: true
+    memberInputValue?: true
+    commercialInputField?: true
+    commercialInputValue?: true
+    createdAt?: true
+    createdBy?: true
+    updatedAt?: true
+    updatedBy?: true
+  }
+
+  export type EngagementLeadCalculationCountAggregateInputType = {
+    id?: true
+    engagementLeadId?: true
+    memberName?: true
+    accountName?: true
+    smu?: true
+    costTransferPercent?: true
+    durationWeeks?: true
+    hoursPerDay?: true
+    referral?: true
+    memberInputField?: true
+    memberInputValue?: true
+    commercialInputField?: true
+    commercialInputValue?: true
+    createdAt?: true
+    createdBy?: true
+    updatedAt?: true
+    updatedBy?: true
+    _all?: true
+  }
+
+  export type EngagementLeadCalculationAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EngagementLeadCalculation to aggregate.
+     */
+    where?: EngagementLeadCalculationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EngagementLeadCalculations to fetch.
+     */
+    orderBy?: EngagementLeadCalculationOrderByWithRelationInput | EngagementLeadCalculationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: EngagementLeadCalculationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EngagementLeadCalculations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EngagementLeadCalculations.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned EngagementLeadCalculations
+    **/
+    _count?: true | EngagementLeadCalculationCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to average
+    **/
+    _avg?: EngagementLeadCalculationAvgAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to sum
+    **/
+    _sum?: EngagementLeadCalculationSumAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: EngagementLeadCalculationMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: EngagementLeadCalculationMaxAggregateInputType
+  }
+
+  export type GetEngagementLeadCalculationAggregateType<T extends EngagementLeadCalculationAggregateArgs> = {
+        [P in keyof T & keyof AggregateEngagementLeadCalculation]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateEngagementLeadCalculation[P]>
+      : GetScalarType<T[P], AggregateEngagementLeadCalculation[P]>
+  }
+
+
+
+
+  export type EngagementLeadCalculationGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EngagementLeadCalculationWhereInput
+    orderBy?: EngagementLeadCalculationOrderByWithAggregationInput | EngagementLeadCalculationOrderByWithAggregationInput[]
+    by: EngagementLeadCalculationScalarFieldEnum[] | EngagementLeadCalculationScalarFieldEnum
+    having?: EngagementLeadCalculationScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: EngagementLeadCalculationCountAggregateInputType | true
+    _avg?: EngagementLeadCalculationAvgAggregateInputType
+    _sum?: EngagementLeadCalculationSumAggregateInputType
+    _min?: EngagementLeadCalculationMinAggregateInputType
+    _max?: EngagementLeadCalculationMaxAggregateInputType
+  }
+
+  export type EngagementLeadCalculationGroupByOutputType = {
+    id: string
+    engagementLeadId: string | null
+    memberName: string | null
+    accountName: string | null
+    smu: string | null
+    costTransferPercent: Decimal | null
+    durationWeeks: Decimal | null
+    hoursPerDay: Decimal | null
+    referral: boolean
+    memberInputField: $Enums.LeadCalculationMemberInput | null
+    memberInputValue: Decimal | null
+    commercialInputField: $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue: Decimal | null
+    createdAt: Date
+    createdBy: string | null
+    updatedAt: Date
+    updatedBy: string | null
+    _count: EngagementLeadCalculationCountAggregateOutputType | null
+    _avg: EngagementLeadCalculationAvgAggregateOutputType | null
+    _sum: EngagementLeadCalculationSumAggregateOutputType | null
+    _min: EngagementLeadCalculationMinAggregateOutputType | null
+    _max: EngagementLeadCalculationMaxAggregateOutputType | null
+  }
+
+  type GetEngagementLeadCalculationGroupByPayload<T extends EngagementLeadCalculationGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<EngagementLeadCalculationGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof EngagementLeadCalculationGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], EngagementLeadCalculationGroupByOutputType[P]>
+            : GetScalarType<T[P], EngagementLeadCalculationGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type EngagementLeadCalculationSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    engagementLeadId?: boolean
+    memberName?: boolean
+    accountName?: boolean
+    smu?: boolean
+    costTransferPercent?: boolean
+    durationWeeks?: boolean
+    hoursPerDay?: boolean
+    referral?: boolean
+    memberInputField?: boolean
+    memberInputValue?: boolean
+    commercialInputField?: boolean
+    commercialInputValue?: boolean
+    createdAt?: boolean
+    createdBy?: boolean
+    updatedAt?: boolean
+    updatedBy?: boolean
+    lead?: boolean | EngagementLeadCalculation$leadArgs<ExtArgs>
+  }, ExtArgs["result"]["engagementLeadCalculation"]>
+
+  export type EngagementLeadCalculationSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    engagementLeadId?: boolean
+    memberName?: boolean
+    accountName?: boolean
+    smu?: boolean
+    costTransferPercent?: boolean
+    durationWeeks?: boolean
+    hoursPerDay?: boolean
+    referral?: boolean
+    memberInputField?: boolean
+    memberInputValue?: boolean
+    commercialInputField?: boolean
+    commercialInputValue?: boolean
+    createdAt?: boolean
+    createdBy?: boolean
+    updatedAt?: boolean
+    updatedBy?: boolean
+    lead?: boolean | EngagementLeadCalculation$leadArgs<ExtArgs>
+  }, ExtArgs["result"]["engagementLeadCalculation"]>
+
+  export type EngagementLeadCalculationSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    engagementLeadId?: boolean
+    memberName?: boolean
+    accountName?: boolean
+    smu?: boolean
+    costTransferPercent?: boolean
+    durationWeeks?: boolean
+    hoursPerDay?: boolean
+    referral?: boolean
+    memberInputField?: boolean
+    memberInputValue?: boolean
+    commercialInputField?: boolean
+    commercialInputValue?: boolean
+    createdAt?: boolean
+    createdBy?: boolean
+    updatedAt?: boolean
+    updatedBy?: boolean
+    lead?: boolean | EngagementLeadCalculation$leadArgs<ExtArgs>
+  }, ExtArgs["result"]["engagementLeadCalculation"]>
+
+  export type EngagementLeadCalculationSelectScalar = {
+    id?: boolean
+    engagementLeadId?: boolean
+    memberName?: boolean
+    accountName?: boolean
+    smu?: boolean
+    costTransferPercent?: boolean
+    durationWeeks?: boolean
+    hoursPerDay?: boolean
+    referral?: boolean
+    memberInputField?: boolean
+    memberInputValue?: boolean
+    commercialInputField?: boolean
+    commercialInputValue?: boolean
+    createdAt?: boolean
+    createdBy?: boolean
+    updatedAt?: boolean
+    updatedBy?: boolean
+  }
+
+  export type EngagementLeadCalculationOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "engagementLeadId" | "memberName" | "accountName" | "smu" | "costTransferPercent" | "durationWeeks" | "hoursPerDay" | "referral" | "memberInputField" | "memberInputValue" | "commercialInputField" | "commercialInputValue" | "createdAt" | "createdBy" | "updatedAt" | "updatedBy", ExtArgs["result"]["engagementLeadCalculation"]>
+  export type EngagementLeadCalculationInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    lead?: boolean | EngagementLeadCalculation$leadArgs<ExtArgs>
+  }
+  export type EngagementLeadCalculationIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    lead?: boolean | EngagementLeadCalculation$leadArgs<ExtArgs>
+  }
+  export type EngagementLeadCalculationIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    lead?: boolean | EngagementLeadCalculation$leadArgs<ExtArgs>
+  }
+
+  export type $EngagementLeadCalculationPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "EngagementLeadCalculation"
+    objects: {
+      lead: Prisma.$EngagementLeadPayload<ExtArgs> | null
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      engagementLeadId: string | null
+      memberName: string | null
+      accountName: string | null
+      smu: string | null
+      /**
+       * Cost transfer % entered for the "Others" SMU, e.g. 72.5. The other SMUs have a fixed %, so it is
+       * only set for "Others".
+       */
+      costTransferPercent: Prisma.Decimal | null
+      durationWeeks: Prisma.Decimal | null
+      hoursPerDay: Prisma.Decimal | null
+      referral: boolean
+      memberInputField: $Enums.LeadCalculationMemberInput | null
+      memberInputValue: Prisma.Decimal | null
+      commercialInputField: $Enums.LeadCalculationCommercialInput | null
+      commercialInputValue: Prisma.Decimal | null
+      createdAt: Date
+      createdBy: string | null
+      updatedAt: Date
+      updatedBy: string | null
+    }, ExtArgs["result"]["engagementLeadCalculation"]>
+    composites: {}
+  }
+
+  type EngagementLeadCalculationGetPayload<S extends boolean | null | undefined | EngagementLeadCalculationDefaultArgs> = $Result.GetResult<Prisma.$EngagementLeadCalculationPayload, S>
+
+  type EngagementLeadCalculationCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<EngagementLeadCalculationFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: EngagementLeadCalculationCountAggregateInputType | true
+    }
+
+  export interface EngagementLeadCalculationDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['EngagementLeadCalculation'], meta: { name: 'EngagementLeadCalculation' } }
+    /**
+     * Find zero or one EngagementLeadCalculation that matches the filter.
+     * @param {EngagementLeadCalculationFindUniqueArgs} args - Arguments to find a EngagementLeadCalculation
+     * @example
+     * // Get one EngagementLeadCalculation
+     * const engagementLeadCalculation = await prisma.engagementLeadCalculation.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends EngagementLeadCalculationFindUniqueArgs>(args: SelectSubset<T, EngagementLeadCalculationFindUniqueArgs<ExtArgs>>): Prisma__EngagementLeadCalculationClient<$Result.GetResult<Prisma.$EngagementLeadCalculationPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one EngagementLeadCalculation that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {EngagementLeadCalculationFindUniqueOrThrowArgs} args - Arguments to find a EngagementLeadCalculation
+     * @example
+     * // Get one EngagementLeadCalculation
+     * const engagementLeadCalculation = await prisma.engagementLeadCalculation.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends EngagementLeadCalculationFindUniqueOrThrowArgs>(args: SelectSubset<T, EngagementLeadCalculationFindUniqueOrThrowArgs<ExtArgs>>): Prisma__EngagementLeadCalculationClient<$Result.GetResult<Prisma.$EngagementLeadCalculationPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EngagementLeadCalculation that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementLeadCalculationFindFirstArgs} args - Arguments to find a EngagementLeadCalculation
+     * @example
+     * // Get one EngagementLeadCalculation
+     * const engagementLeadCalculation = await prisma.engagementLeadCalculation.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends EngagementLeadCalculationFindFirstArgs>(args?: SelectSubset<T, EngagementLeadCalculationFindFirstArgs<ExtArgs>>): Prisma__EngagementLeadCalculationClient<$Result.GetResult<Prisma.$EngagementLeadCalculationPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EngagementLeadCalculation that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementLeadCalculationFindFirstOrThrowArgs} args - Arguments to find a EngagementLeadCalculation
+     * @example
+     * // Get one EngagementLeadCalculation
+     * const engagementLeadCalculation = await prisma.engagementLeadCalculation.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends EngagementLeadCalculationFindFirstOrThrowArgs>(args?: SelectSubset<T, EngagementLeadCalculationFindFirstOrThrowArgs<ExtArgs>>): Prisma__EngagementLeadCalculationClient<$Result.GetResult<Prisma.$EngagementLeadCalculationPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more EngagementLeadCalculations that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementLeadCalculationFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all EngagementLeadCalculations
+     * const engagementLeadCalculations = await prisma.engagementLeadCalculation.findMany()
+     * 
+     * // Get first 10 EngagementLeadCalculations
+     * const engagementLeadCalculations = await prisma.engagementLeadCalculation.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const engagementLeadCalculationWithIdOnly = await prisma.engagementLeadCalculation.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends EngagementLeadCalculationFindManyArgs>(args?: SelectSubset<T, EngagementLeadCalculationFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementLeadCalculationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a EngagementLeadCalculation.
+     * @param {EngagementLeadCalculationCreateArgs} args - Arguments to create a EngagementLeadCalculation.
+     * @example
+     * // Create one EngagementLeadCalculation
+     * const EngagementLeadCalculation = await prisma.engagementLeadCalculation.create({
+     *   data: {
+     *     // ... data to create a EngagementLeadCalculation
+     *   }
+     * })
+     * 
+     */
+    create<T extends EngagementLeadCalculationCreateArgs>(args: SelectSubset<T, EngagementLeadCalculationCreateArgs<ExtArgs>>): Prisma__EngagementLeadCalculationClient<$Result.GetResult<Prisma.$EngagementLeadCalculationPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many EngagementLeadCalculations.
+     * @param {EngagementLeadCalculationCreateManyArgs} args - Arguments to create many EngagementLeadCalculations.
+     * @example
+     * // Create many EngagementLeadCalculations
+     * const engagementLeadCalculation = await prisma.engagementLeadCalculation.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends EngagementLeadCalculationCreateManyArgs>(args?: SelectSubset<T, EngagementLeadCalculationCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many EngagementLeadCalculations and returns the data saved in the database.
+     * @param {EngagementLeadCalculationCreateManyAndReturnArgs} args - Arguments to create many EngagementLeadCalculations.
+     * @example
+     * // Create many EngagementLeadCalculations
+     * const engagementLeadCalculation = await prisma.engagementLeadCalculation.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many EngagementLeadCalculations and only return the `id`
+     * const engagementLeadCalculationWithIdOnly = await prisma.engagementLeadCalculation.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends EngagementLeadCalculationCreateManyAndReturnArgs>(args?: SelectSubset<T, EngagementLeadCalculationCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementLeadCalculationPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a EngagementLeadCalculation.
+     * @param {EngagementLeadCalculationDeleteArgs} args - Arguments to delete one EngagementLeadCalculation.
+     * @example
+     * // Delete one EngagementLeadCalculation
+     * const EngagementLeadCalculation = await prisma.engagementLeadCalculation.delete({
+     *   where: {
+     *     // ... filter to delete one EngagementLeadCalculation
+     *   }
+     * })
+     * 
+     */
+    delete<T extends EngagementLeadCalculationDeleteArgs>(args: SelectSubset<T, EngagementLeadCalculationDeleteArgs<ExtArgs>>): Prisma__EngagementLeadCalculationClient<$Result.GetResult<Prisma.$EngagementLeadCalculationPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one EngagementLeadCalculation.
+     * @param {EngagementLeadCalculationUpdateArgs} args - Arguments to update one EngagementLeadCalculation.
+     * @example
+     * // Update one EngagementLeadCalculation
+     * const engagementLeadCalculation = await prisma.engagementLeadCalculation.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends EngagementLeadCalculationUpdateArgs>(args: SelectSubset<T, EngagementLeadCalculationUpdateArgs<ExtArgs>>): Prisma__EngagementLeadCalculationClient<$Result.GetResult<Prisma.$EngagementLeadCalculationPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more EngagementLeadCalculations.
+     * @param {EngagementLeadCalculationDeleteManyArgs} args - Arguments to filter EngagementLeadCalculations to delete.
+     * @example
+     * // Delete a few EngagementLeadCalculations
+     * const { count } = await prisma.engagementLeadCalculation.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends EngagementLeadCalculationDeleteManyArgs>(args?: SelectSubset<T, EngagementLeadCalculationDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EngagementLeadCalculations.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementLeadCalculationUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many EngagementLeadCalculations
+     * const engagementLeadCalculation = await prisma.engagementLeadCalculation.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends EngagementLeadCalculationUpdateManyArgs>(args: SelectSubset<T, EngagementLeadCalculationUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EngagementLeadCalculations and returns the data updated in the database.
+     * @param {EngagementLeadCalculationUpdateManyAndReturnArgs} args - Arguments to update many EngagementLeadCalculations.
+     * @example
+     * // Update many EngagementLeadCalculations
+     * const engagementLeadCalculation = await prisma.engagementLeadCalculation.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more EngagementLeadCalculations and only return the `id`
+     * const engagementLeadCalculationWithIdOnly = await prisma.engagementLeadCalculation.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends EngagementLeadCalculationUpdateManyAndReturnArgs>(args: SelectSubset<T, EngagementLeadCalculationUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementLeadCalculationPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one EngagementLeadCalculation.
+     * @param {EngagementLeadCalculationUpsertArgs} args - Arguments to update or create a EngagementLeadCalculation.
+     * @example
+     * // Update or create a EngagementLeadCalculation
+     * const engagementLeadCalculation = await prisma.engagementLeadCalculation.upsert({
+     *   create: {
+     *     // ... data to create a EngagementLeadCalculation
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the EngagementLeadCalculation we want to update
+     *   }
+     * })
+     */
+    upsert<T extends EngagementLeadCalculationUpsertArgs>(args: SelectSubset<T, EngagementLeadCalculationUpsertArgs<ExtArgs>>): Prisma__EngagementLeadCalculationClient<$Result.GetResult<Prisma.$EngagementLeadCalculationPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of EngagementLeadCalculations.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementLeadCalculationCountArgs} args - Arguments to filter EngagementLeadCalculations to count.
+     * @example
+     * // Count the number of EngagementLeadCalculations
+     * const count = await prisma.engagementLeadCalculation.count({
+     *   where: {
+     *     // ... the filter for the EngagementLeadCalculations we want to count
+     *   }
+     * })
+    **/
+    count<T extends EngagementLeadCalculationCountArgs>(
+      args?: Subset<T, EngagementLeadCalculationCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], EngagementLeadCalculationCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a EngagementLeadCalculation.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementLeadCalculationAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends EngagementLeadCalculationAggregateArgs>(args: Subset<T, EngagementLeadCalculationAggregateArgs>): Prisma.PrismaPromise<GetEngagementLeadCalculationAggregateType<T>>
+
+    /**
+     * Group by EngagementLeadCalculation.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementLeadCalculationGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends EngagementLeadCalculationGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: EngagementLeadCalculationGroupByArgs['orderBy'] }
+        : { orderBy?: EngagementLeadCalculationGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, EngagementLeadCalculationGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetEngagementLeadCalculationGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the EngagementLeadCalculation model
+   */
+  readonly fields: EngagementLeadCalculationFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for EngagementLeadCalculation.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__EngagementLeadCalculationClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    lead<T extends EngagementLeadCalculation$leadArgs<ExtArgs> = {}>(args?: Subset<T, EngagementLeadCalculation$leadArgs<ExtArgs>>): Prisma__EngagementLeadClient<$Result.GetResult<Prisma.$EngagementLeadPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the EngagementLeadCalculation model
+   */
+  interface EngagementLeadCalculationFieldRefs {
+    readonly id: FieldRef<"EngagementLeadCalculation", 'String'>
+    readonly engagementLeadId: FieldRef<"EngagementLeadCalculation", 'String'>
+    readonly memberName: FieldRef<"EngagementLeadCalculation", 'String'>
+    readonly accountName: FieldRef<"EngagementLeadCalculation", 'String'>
+    readonly smu: FieldRef<"EngagementLeadCalculation", 'String'>
+    readonly costTransferPercent: FieldRef<"EngagementLeadCalculation", 'Decimal'>
+    readonly durationWeeks: FieldRef<"EngagementLeadCalculation", 'Decimal'>
+    readonly hoursPerDay: FieldRef<"EngagementLeadCalculation", 'Decimal'>
+    readonly referral: FieldRef<"EngagementLeadCalculation", 'Boolean'>
+    readonly memberInputField: FieldRef<"EngagementLeadCalculation", 'LeadCalculationMemberInput'>
+    readonly memberInputValue: FieldRef<"EngagementLeadCalculation", 'Decimal'>
+    readonly commercialInputField: FieldRef<"EngagementLeadCalculation", 'LeadCalculationCommercialInput'>
+    readonly commercialInputValue: FieldRef<"EngagementLeadCalculation", 'Decimal'>
+    readonly createdAt: FieldRef<"EngagementLeadCalculation", 'DateTime'>
+    readonly createdBy: FieldRef<"EngagementLeadCalculation", 'String'>
+    readonly updatedAt: FieldRef<"EngagementLeadCalculation", 'DateTime'>
+    readonly updatedBy: FieldRef<"EngagementLeadCalculation", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * EngagementLeadCalculation findUnique
+   */
+  export type EngagementLeadCalculationFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementLeadCalculation
+     */
+    select?: EngagementLeadCalculationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementLeadCalculation
+     */
+    omit?: EngagementLeadCalculationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementLeadCalculationInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementLeadCalculation to fetch.
+     */
+    where: EngagementLeadCalculationWhereUniqueInput
+  }
+
+  /**
+   * EngagementLeadCalculation findUniqueOrThrow
+   */
+  export type EngagementLeadCalculationFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementLeadCalculation
+     */
+    select?: EngagementLeadCalculationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementLeadCalculation
+     */
+    omit?: EngagementLeadCalculationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementLeadCalculationInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementLeadCalculation to fetch.
+     */
+    where: EngagementLeadCalculationWhereUniqueInput
+  }
+
+  /**
+   * EngagementLeadCalculation findFirst
+   */
+  export type EngagementLeadCalculationFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementLeadCalculation
+     */
+    select?: EngagementLeadCalculationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementLeadCalculation
+     */
+    omit?: EngagementLeadCalculationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementLeadCalculationInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementLeadCalculation to fetch.
+     */
+    where?: EngagementLeadCalculationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EngagementLeadCalculations to fetch.
+     */
+    orderBy?: EngagementLeadCalculationOrderByWithRelationInput | EngagementLeadCalculationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EngagementLeadCalculations.
+     */
+    cursor?: EngagementLeadCalculationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EngagementLeadCalculations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EngagementLeadCalculations.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EngagementLeadCalculations.
+     */
+    distinct?: EngagementLeadCalculationScalarFieldEnum | EngagementLeadCalculationScalarFieldEnum[]
+  }
+
+  /**
+   * EngagementLeadCalculation findFirstOrThrow
+   */
+  export type EngagementLeadCalculationFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementLeadCalculation
+     */
+    select?: EngagementLeadCalculationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementLeadCalculation
+     */
+    omit?: EngagementLeadCalculationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementLeadCalculationInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementLeadCalculation to fetch.
+     */
+    where?: EngagementLeadCalculationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EngagementLeadCalculations to fetch.
+     */
+    orderBy?: EngagementLeadCalculationOrderByWithRelationInput | EngagementLeadCalculationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EngagementLeadCalculations.
+     */
+    cursor?: EngagementLeadCalculationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EngagementLeadCalculations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EngagementLeadCalculations.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EngagementLeadCalculations.
+     */
+    distinct?: EngagementLeadCalculationScalarFieldEnum | EngagementLeadCalculationScalarFieldEnum[]
+  }
+
+  /**
+   * EngagementLeadCalculation findMany
+   */
+  export type EngagementLeadCalculationFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementLeadCalculation
+     */
+    select?: EngagementLeadCalculationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementLeadCalculation
+     */
+    omit?: EngagementLeadCalculationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementLeadCalculationInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementLeadCalculations to fetch.
+     */
+    where?: EngagementLeadCalculationWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EngagementLeadCalculations to fetch.
+     */
+    orderBy?: EngagementLeadCalculationOrderByWithRelationInput | EngagementLeadCalculationOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing EngagementLeadCalculations.
+     */
+    cursor?: EngagementLeadCalculationWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EngagementLeadCalculations from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EngagementLeadCalculations.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EngagementLeadCalculations.
+     */
+    distinct?: EngagementLeadCalculationScalarFieldEnum | EngagementLeadCalculationScalarFieldEnum[]
+  }
+
+  /**
+   * EngagementLeadCalculation create
+   */
+  export type EngagementLeadCalculationCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementLeadCalculation
+     */
+    select?: EngagementLeadCalculationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementLeadCalculation
+     */
+    omit?: EngagementLeadCalculationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementLeadCalculationInclude<ExtArgs> | null
+    /**
+     * The data needed to create a EngagementLeadCalculation.
+     */
+    data: XOR<EngagementLeadCalculationCreateInput, EngagementLeadCalculationUncheckedCreateInput>
+  }
+
+  /**
+   * EngagementLeadCalculation createMany
+   */
+  export type EngagementLeadCalculationCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many EngagementLeadCalculations.
+     */
+    data: EngagementLeadCalculationCreateManyInput | EngagementLeadCalculationCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EngagementLeadCalculation createManyAndReturn
+   */
+  export type EngagementLeadCalculationCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementLeadCalculation
+     */
+    select?: EngagementLeadCalculationSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementLeadCalculation
+     */
+    omit?: EngagementLeadCalculationOmit<ExtArgs> | null
+    /**
+     * The data used to create many EngagementLeadCalculations.
+     */
+    data: EngagementLeadCalculationCreateManyInput | EngagementLeadCalculationCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementLeadCalculationIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EngagementLeadCalculation update
+   */
+  export type EngagementLeadCalculationUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementLeadCalculation
+     */
+    select?: EngagementLeadCalculationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementLeadCalculation
+     */
+    omit?: EngagementLeadCalculationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementLeadCalculationInclude<ExtArgs> | null
+    /**
+     * The data needed to update a EngagementLeadCalculation.
+     */
+    data: XOR<EngagementLeadCalculationUpdateInput, EngagementLeadCalculationUncheckedUpdateInput>
+    /**
+     * Choose, which EngagementLeadCalculation to update.
+     */
+    where: EngagementLeadCalculationWhereUniqueInput
+  }
+
+  /**
+   * EngagementLeadCalculation updateMany
+   */
+  export type EngagementLeadCalculationUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update EngagementLeadCalculations.
+     */
+    data: XOR<EngagementLeadCalculationUpdateManyMutationInput, EngagementLeadCalculationUncheckedUpdateManyInput>
+    /**
+     * Filter which EngagementLeadCalculations to update
+     */
+    where?: EngagementLeadCalculationWhereInput
+    /**
+     * Limit how many EngagementLeadCalculations to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * EngagementLeadCalculation updateManyAndReturn
+   */
+  export type EngagementLeadCalculationUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementLeadCalculation
+     */
+    select?: EngagementLeadCalculationSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementLeadCalculation
+     */
+    omit?: EngagementLeadCalculationOmit<ExtArgs> | null
+    /**
+     * The data used to update EngagementLeadCalculations.
+     */
+    data: XOR<EngagementLeadCalculationUpdateManyMutationInput, EngagementLeadCalculationUncheckedUpdateManyInput>
+    /**
+     * Filter which EngagementLeadCalculations to update
+     */
+    where?: EngagementLeadCalculationWhereInput
+    /**
+     * Limit how many EngagementLeadCalculations to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementLeadCalculationIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EngagementLeadCalculation upsert
+   */
+  export type EngagementLeadCalculationUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementLeadCalculation
+     */
+    select?: EngagementLeadCalculationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementLeadCalculation
+     */
+    omit?: EngagementLeadCalculationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementLeadCalculationInclude<ExtArgs> | null
+    /**
+     * The filter to search for the EngagementLeadCalculation to update in case it exists.
+     */
+    where: EngagementLeadCalculationWhereUniqueInput
+    /**
+     * In case the EngagementLeadCalculation found by the `where` argument doesn't exist, create a new EngagementLeadCalculation with this data.
+     */
+    create: XOR<EngagementLeadCalculationCreateInput, EngagementLeadCalculationUncheckedCreateInput>
+    /**
+     * In case the EngagementLeadCalculation was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<EngagementLeadCalculationUpdateInput, EngagementLeadCalculationUncheckedUpdateInput>
+  }
+
+  /**
+   * EngagementLeadCalculation delete
+   */
+  export type EngagementLeadCalculationDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementLeadCalculation
+     */
+    select?: EngagementLeadCalculationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementLeadCalculation
+     */
+    omit?: EngagementLeadCalculationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementLeadCalculationInclude<ExtArgs> | null
+    /**
+     * Filter which EngagementLeadCalculation to delete.
+     */
+    where: EngagementLeadCalculationWhereUniqueInput
+  }
+
+  /**
+   * EngagementLeadCalculation deleteMany
+   */
+  export type EngagementLeadCalculationDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EngagementLeadCalculations to delete
+     */
+    where?: EngagementLeadCalculationWhereInput
+    /**
+     * Limit how many EngagementLeadCalculations to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * EngagementLeadCalculation.lead
+   */
+  export type EngagementLeadCalculation$leadArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementLead
+     */
+    select?: EngagementLeadSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementLead
+     */
+    omit?: EngagementLeadOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementLeadInclude<ExtArgs> | null
+    where?: EngagementLeadWhereInput
+  }
+
+  /**
+   * EngagementLeadCalculation without action
+   */
+  export type EngagementLeadCalculationDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementLeadCalculation
+     */
+    select?: EngagementLeadCalculationSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementLeadCalculation
+     */
+    omit?: EngagementLeadCalculationOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementLeadCalculationInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Model EngagementTimesheetEntry
    */
 
@@ -11047,6 +12687,10 @@ export namespace Prisma {
     approvedByHandle: string | null
     approvalComment: string | null
     reopenedAt: Date | null
+    returnedAt: Date | null
+    returnedBy: string | null
+    returnedByHandle: string | null
+    returnComment: string | null
     paidPaymentReference: string | null
     paidAt: Date | null
     createdAt: Date | null
@@ -11069,6 +12713,10 @@ export namespace Prisma {
     approvedByHandle: string | null
     approvalComment: string | null
     reopenedAt: Date | null
+    returnedAt: Date | null
+    returnedBy: string | null
+    returnedByHandle: string | null
+    returnComment: string | null
     paidPaymentReference: string | null
     paidAt: Date | null
     createdAt: Date | null
@@ -11091,6 +12739,10 @@ export namespace Prisma {
     approvedByHandle: number
     approvalComment: number
     reopenedAt: number
+    returnedAt: number
+    returnedBy: number
+    returnedByHandle: number
+    returnComment: number
     paidPaymentReference: number
     paidAt: number
     createdAt: number
@@ -11123,6 +12775,10 @@ export namespace Prisma {
     approvedByHandle?: true
     approvalComment?: true
     reopenedAt?: true
+    returnedAt?: true
+    returnedBy?: true
+    returnedByHandle?: true
+    returnComment?: true
     paidPaymentReference?: true
     paidAt?: true
     createdAt?: true
@@ -11145,6 +12801,10 @@ export namespace Prisma {
     approvedByHandle?: true
     approvalComment?: true
     reopenedAt?: true
+    returnedAt?: true
+    returnedBy?: true
+    returnedByHandle?: true
+    returnComment?: true
     paidPaymentReference?: true
     paidAt?: true
     createdAt?: true
@@ -11167,6 +12827,10 @@ export namespace Prisma {
     approvedByHandle?: true
     approvalComment?: true
     reopenedAt?: true
+    returnedAt?: true
+    returnedBy?: true
+    returnedByHandle?: true
+    returnComment?: true
     paidPaymentReference?: true
     paidAt?: true
     createdAt?: true
@@ -11276,6 +12940,10 @@ export namespace Prisma {
     approvedByHandle: string | null
     approvalComment: string | null
     reopenedAt: Date | null
+    returnedAt: Date | null
+    returnedBy: string | null
+    returnedByHandle: string | null
+    returnComment: string | null
     paidPaymentReference: string | null
     paidAt: Date | null
     createdAt: Date
@@ -11317,6 +12985,10 @@ export namespace Prisma {
     approvedByHandle?: boolean
     approvalComment?: boolean
     reopenedAt?: boolean
+    returnedAt?: boolean
+    returnedBy?: boolean
+    returnedByHandle?: boolean
+    returnComment?: boolean
     paidPaymentReference?: boolean
     paidAt?: boolean
     createdAt?: boolean
@@ -11342,6 +13014,10 @@ export namespace Prisma {
     approvedByHandle?: boolean
     approvalComment?: boolean
     reopenedAt?: boolean
+    returnedAt?: boolean
+    returnedBy?: boolean
+    returnedByHandle?: boolean
+    returnComment?: boolean
     paidPaymentReference?: boolean
     paidAt?: boolean
     createdAt?: boolean
@@ -11365,6 +13041,10 @@ export namespace Prisma {
     approvedByHandle?: boolean
     approvalComment?: boolean
     reopenedAt?: boolean
+    returnedAt?: boolean
+    returnedBy?: boolean
+    returnedByHandle?: boolean
+    returnComment?: boolean
     paidPaymentReference?: boolean
     paidAt?: boolean
     createdAt?: boolean
@@ -11388,6 +13068,10 @@ export namespace Prisma {
     approvedByHandle?: boolean
     approvalComment?: boolean
     reopenedAt?: boolean
+    returnedAt?: boolean
+    returnedBy?: boolean
+    returnedByHandle?: boolean
+    returnComment?: boolean
     paidPaymentReference?: boolean
     paidAt?: boolean
     createdAt?: boolean
@@ -11396,7 +13080,7 @@ export namespace Prisma {
     updatedBy?: boolean
   }
 
-  export type EngagementTimesheetEntryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "engagementAssignmentId" | "workDate" | "hoursWorked" | "remarks" | "status" | "submittedAt" | "submittedBy" | "approvedAt" | "approvedBy" | "approvedByHandle" | "approvalComment" | "reopenedAt" | "paidPaymentReference" | "paidAt" | "createdAt" | "createdBy" | "updatedAt" | "updatedBy", ExtArgs["result"]["engagementTimesheetEntry"]>
+  export type EngagementTimesheetEntryOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "engagementAssignmentId" | "workDate" | "hoursWorked" | "remarks" | "status" | "submittedAt" | "submittedBy" | "approvedAt" | "approvedBy" | "approvedByHandle" | "approvalComment" | "reopenedAt" | "returnedAt" | "returnedBy" | "returnedByHandle" | "returnComment" | "paidPaymentReference" | "paidAt" | "createdAt" | "createdBy" | "updatedAt" | "updatedBy", ExtArgs["result"]["engagementTimesheetEntry"]>
   export type EngagementTimesheetEntryInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     assignment?: boolean | EngagementAssignmentDefaultArgs<ExtArgs>
     auditRecords?: boolean | EngagementTimesheetEntry$auditRecordsArgs<ExtArgs>
@@ -11442,6 +13126,15 @@ export namespace Prisma {
        * what lets the UI badge it "Reopened" without the state machine growing a fourth status.
        */
       reopenedAt: Date | null
+      /**
+       * Set when a manager returns a submitted entry for corrections. The entry goes back to DRAFT, so the
+       * member can edit and resubmit it as usual; these fields are what lets every view show it as
+       * "Returned for Corrections" with what to fix. Resubmitting clears them.
+       */
+      returnedAt: Date | null
+      returnedBy: string | null
+      returnedByHandle: string | null
+      returnComment: string | null
       paidPaymentReference: string | null
       paidAt: Date | null
       createdAt: Date
@@ -11886,6 +13579,10 @@ export namespace Prisma {
     readonly approvedByHandle: FieldRef<"EngagementTimesheetEntry", 'String'>
     readonly approvalComment: FieldRef<"EngagementTimesheetEntry", 'String'>
     readonly reopenedAt: FieldRef<"EngagementTimesheetEntry", 'DateTime'>
+    readonly returnedAt: FieldRef<"EngagementTimesheetEntry", 'DateTime'>
+    readonly returnedBy: FieldRef<"EngagementTimesheetEntry", 'String'>
+    readonly returnedByHandle: FieldRef<"EngagementTimesheetEntry", 'String'>
+    readonly returnComment: FieldRef<"EngagementTimesheetEntry", 'String'>
     readonly paidPaymentReference: FieldRef<"EngagementTimesheetEntry", 'String'>
     readonly paidAt: FieldRef<"EngagementTimesheetEntry", 'DateTime'>
     readonly createdAt: FieldRef<"EngagementTimesheetEntry", 'DateTime'>
@@ -14635,6 +16332,1099 @@ export namespace Prisma {
 
 
   /**
+   * Model EngagementTimesheetReminder
+   */
+
+  export type AggregateEngagementTimesheetReminder = {
+    _count: EngagementTimesheetReminderCountAggregateOutputType | null
+    _min: EngagementTimesheetReminderMinAggregateOutputType | null
+    _max: EngagementTimesheetReminderMaxAggregateOutputType | null
+  }
+
+  export type EngagementTimesheetReminderMinAggregateOutputType = {
+    id: string | null
+    engagementAssignmentId: string | null
+    type: $Enums.TimesheetReminderType | null
+    fromDate: Date | null
+    toDate: Date | null
+    sentAt: Date | null
+    sentBy: string | null
+  }
+
+  export type EngagementTimesheetReminderMaxAggregateOutputType = {
+    id: string | null
+    engagementAssignmentId: string | null
+    type: $Enums.TimesheetReminderType | null
+    fromDate: Date | null
+    toDate: Date | null
+    sentAt: Date | null
+    sentBy: string | null
+  }
+
+  export type EngagementTimesheetReminderCountAggregateOutputType = {
+    id: number
+    engagementAssignmentId: number
+    type: number
+    fromDate: number
+    toDate: number
+    sentAt: number
+    sentBy: number
+    _all: number
+  }
+
+
+  export type EngagementTimesheetReminderMinAggregateInputType = {
+    id?: true
+    engagementAssignmentId?: true
+    type?: true
+    fromDate?: true
+    toDate?: true
+    sentAt?: true
+    sentBy?: true
+  }
+
+  export type EngagementTimesheetReminderMaxAggregateInputType = {
+    id?: true
+    engagementAssignmentId?: true
+    type?: true
+    fromDate?: true
+    toDate?: true
+    sentAt?: true
+    sentBy?: true
+  }
+
+  export type EngagementTimesheetReminderCountAggregateInputType = {
+    id?: true
+    engagementAssignmentId?: true
+    type?: true
+    fromDate?: true
+    toDate?: true
+    sentAt?: true
+    sentBy?: true
+    _all?: true
+  }
+
+  export type EngagementTimesheetReminderAggregateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EngagementTimesheetReminder to aggregate.
+     */
+    where?: EngagementTimesheetReminderWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EngagementTimesheetReminders to fetch.
+     */
+    orderBy?: EngagementTimesheetReminderOrderByWithRelationInput | EngagementTimesheetReminderOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the start position
+     */
+    cursor?: EngagementTimesheetReminderWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EngagementTimesheetReminders from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EngagementTimesheetReminders.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Count returned EngagementTimesheetReminders
+    **/
+    _count?: true | EngagementTimesheetReminderCountAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the minimum value
+    **/
+    _min?: EngagementTimesheetReminderMinAggregateInputType
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/aggregations Aggregation Docs}
+     * 
+     * Select which fields to find the maximum value
+    **/
+    _max?: EngagementTimesheetReminderMaxAggregateInputType
+  }
+
+  export type GetEngagementTimesheetReminderAggregateType<T extends EngagementTimesheetReminderAggregateArgs> = {
+        [P in keyof T & keyof AggregateEngagementTimesheetReminder]: P extends '_count' | 'count'
+      ? T[P] extends true
+        ? number
+        : GetScalarType<T[P], AggregateEngagementTimesheetReminder[P]>
+      : GetScalarType<T[P], AggregateEngagementTimesheetReminder[P]>
+  }
+
+
+
+
+  export type EngagementTimesheetReminderGroupByArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    where?: EngagementTimesheetReminderWhereInput
+    orderBy?: EngagementTimesheetReminderOrderByWithAggregationInput | EngagementTimesheetReminderOrderByWithAggregationInput[]
+    by: EngagementTimesheetReminderScalarFieldEnum[] | EngagementTimesheetReminderScalarFieldEnum
+    having?: EngagementTimesheetReminderScalarWhereWithAggregatesInput
+    take?: number
+    skip?: number
+    _count?: EngagementTimesheetReminderCountAggregateInputType | true
+    _min?: EngagementTimesheetReminderMinAggregateInputType
+    _max?: EngagementTimesheetReminderMaxAggregateInputType
+  }
+
+  export type EngagementTimesheetReminderGroupByOutputType = {
+    id: string
+    engagementAssignmentId: string
+    type: $Enums.TimesheetReminderType
+    fromDate: Date | null
+    toDate: Date | null
+    sentAt: Date
+    sentBy: string | null
+    _count: EngagementTimesheetReminderCountAggregateOutputType | null
+    _min: EngagementTimesheetReminderMinAggregateOutputType | null
+    _max: EngagementTimesheetReminderMaxAggregateOutputType | null
+  }
+
+  type GetEngagementTimesheetReminderGroupByPayload<T extends EngagementTimesheetReminderGroupByArgs> = Prisma.PrismaPromise<
+    Array<
+      PickEnumerable<EngagementTimesheetReminderGroupByOutputType, T['by']> &
+        {
+          [P in ((keyof T) & (keyof EngagementTimesheetReminderGroupByOutputType))]: P extends '_count'
+            ? T[P] extends boolean
+              ? number
+              : GetScalarType<T[P], EngagementTimesheetReminderGroupByOutputType[P]>
+            : GetScalarType<T[P], EngagementTimesheetReminderGroupByOutputType[P]>
+        }
+      >
+    >
+
+
+  export type EngagementTimesheetReminderSelect<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    engagementAssignmentId?: boolean
+    type?: boolean
+    fromDate?: boolean
+    toDate?: boolean
+    sentAt?: boolean
+    sentBy?: boolean
+    assignment?: boolean | EngagementAssignmentDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["engagementTimesheetReminder"]>
+
+  export type EngagementTimesheetReminderSelectCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    engagementAssignmentId?: boolean
+    type?: boolean
+    fromDate?: boolean
+    toDate?: boolean
+    sentAt?: boolean
+    sentBy?: boolean
+    assignment?: boolean | EngagementAssignmentDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["engagementTimesheetReminder"]>
+
+  export type EngagementTimesheetReminderSelectUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetSelect<{
+    id?: boolean
+    engagementAssignmentId?: boolean
+    type?: boolean
+    fromDate?: boolean
+    toDate?: boolean
+    sentAt?: boolean
+    sentBy?: boolean
+    assignment?: boolean | EngagementAssignmentDefaultArgs<ExtArgs>
+  }, ExtArgs["result"]["engagementTimesheetReminder"]>
+
+  export type EngagementTimesheetReminderSelectScalar = {
+    id?: boolean
+    engagementAssignmentId?: boolean
+    type?: boolean
+    fromDate?: boolean
+    toDate?: boolean
+    sentAt?: boolean
+    sentBy?: boolean
+  }
+
+  export type EngagementTimesheetReminderOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "engagementAssignmentId" | "type" | "fromDate" | "toDate" | "sentAt" | "sentBy", ExtArgs["result"]["engagementTimesheetReminder"]>
+  export type EngagementTimesheetReminderInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    assignment?: boolean | EngagementAssignmentDefaultArgs<ExtArgs>
+  }
+  export type EngagementTimesheetReminderIncludeCreateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    assignment?: boolean | EngagementAssignmentDefaultArgs<ExtArgs>
+  }
+  export type EngagementTimesheetReminderIncludeUpdateManyAndReturn<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    assignment?: boolean | EngagementAssignmentDefaultArgs<ExtArgs>
+  }
+
+  export type $EngagementTimesheetReminderPayload<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    name: "EngagementTimesheetReminder"
+    objects: {
+      assignment: Prisma.$EngagementAssignmentPayload<ExtArgs>
+    }
+    scalars: $Extensions.GetPayloadResult<{
+      id: string
+      engagementAssignmentId: string
+      type: $Enums.TimesheetReminderType
+      /**
+       * The work period a submission reminder asked about; empty for an approval reminder, which is about
+       * whatever the member has submitted.
+       */
+      fromDate: Date | null
+      toDate: Date | null
+      sentAt: Date
+      sentBy: string | null
+    }, ExtArgs["result"]["engagementTimesheetReminder"]>
+    composites: {}
+  }
+
+  type EngagementTimesheetReminderGetPayload<S extends boolean | null | undefined | EngagementTimesheetReminderDefaultArgs> = $Result.GetResult<Prisma.$EngagementTimesheetReminderPayload, S>
+
+  type EngagementTimesheetReminderCountArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> =
+    Omit<EngagementTimesheetReminderFindManyArgs, 'select' | 'include' | 'distinct' | 'omit'> & {
+      select?: EngagementTimesheetReminderCountAggregateInputType | true
+    }
+
+  export interface EngagementTimesheetReminderDelegate<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> {
+    [K: symbol]: { types: Prisma.TypeMap<ExtArgs>['model']['EngagementTimesheetReminder'], meta: { name: 'EngagementTimesheetReminder' } }
+    /**
+     * Find zero or one EngagementTimesheetReminder that matches the filter.
+     * @param {EngagementTimesheetReminderFindUniqueArgs} args - Arguments to find a EngagementTimesheetReminder
+     * @example
+     * // Get one EngagementTimesheetReminder
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.findUnique({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUnique<T extends EngagementTimesheetReminderFindUniqueArgs>(args: SelectSubset<T, EngagementTimesheetReminderFindUniqueArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "findUnique", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find one EngagementTimesheetReminder that matches the filter or throw an error with `error.code='P2025'`
+     * if no matches were found.
+     * @param {EngagementTimesheetReminderFindUniqueOrThrowArgs} args - Arguments to find a EngagementTimesheetReminder
+     * @example
+     * // Get one EngagementTimesheetReminder
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.findUniqueOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findUniqueOrThrow<T extends EngagementTimesheetReminderFindUniqueOrThrowArgs>(args: SelectSubset<T, EngagementTimesheetReminderFindUniqueOrThrowArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EngagementTimesheetReminder that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementTimesheetReminderFindFirstArgs} args - Arguments to find a EngagementTimesheetReminder
+     * @example
+     * // Get one EngagementTimesheetReminder
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.findFirst({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirst<T extends EngagementTimesheetReminderFindFirstArgs>(args?: SelectSubset<T, EngagementTimesheetReminderFindFirstArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "findFirst", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find the first EngagementTimesheetReminder that matches the filter or
+     * throw `PrismaKnownClientError` with `P2025` code if no matches were found.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementTimesheetReminderFindFirstOrThrowArgs} args - Arguments to find a EngagementTimesheetReminder
+     * @example
+     * // Get one EngagementTimesheetReminder
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.findFirstOrThrow({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     */
+    findFirstOrThrow<T extends EngagementTimesheetReminderFindFirstOrThrowArgs>(args?: SelectSubset<T, EngagementTimesheetReminderFindFirstOrThrowArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "findFirstOrThrow", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Find zero or more EngagementTimesheetReminders that matches the filter.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementTimesheetReminderFindManyArgs} args - Arguments to filter and select certain fields only.
+     * @example
+     * // Get all EngagementTimesheetReminders
+     * const engagementTimesheetReminders = await prisma.engagementTimesheetReminder.findMany()
+     * 
+     * // Get first 10 EngagementTimesheetReminders
+     * const engagementTimesheetReminders = await prisma.engagementTimesheetReminder.findMany({ take: 10 })
+     * 
+     * // Only select the `id`
+     * const engagementTimesheetReminderWithIdOnly = await prisma.engagementTimesheetReminder.findMany({ select: { id: true } })
+     * 
+     */
+    findMany<T extends EngagementTimesheetReminderFindManyArgs>(args?: SelectSubset<T, EngagementTimesheetReminderFindManyArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "findMany", GlobalOmitOptions>>
+
+    /**
+     * Create a EngagementTimesheetReminder.
+     * @param {EngagementTimesheetReminderCreateArgs} args - Arguments to create a EngagementTimesheetReminder.
+     * @example
+     * // Create one EngagementTimesheetReminder
+     * const EngagementTimesheetReminder = await prisma.engagementTimesheetReminder.create({
+     *   data: {
+     *     // ... data to create a EngagementTimesheetReminder
+     *   }
+     * })
+     * 
+     */
+    create<T extends EngagementTimesheetReminderCreateArgs>(args: SelectSubset<T, EngagementTimesheetReminderCreateArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "create", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Create many EngagementTimesheetReminders.
+     * @param {EngagementTimesheetReminderCreateManyArgs} args - Arguments to create many EngagementTimesheetReminders.
+     * @example
+     * // Create many EngagementTimesheetReminders
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.createMany({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     *     
+     */
+    createMany<T extends EngagementTimesheetReminderCreateManyArgs>(args?: SelectSubset<T, EngagementTimesheetReminderCreateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Create many EngagementTimesheetReminders and returns the data saved in the database.
+     * @param {EngagementTimesheetReminderCreateManyAndReturnArgs} args - Arguments to create many EngagementTimesheetReminders.
+     * @example
+     * // Create many EngagementTimesheetReminders
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.createManyAndReturn({
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Create many EngagementTimesheetReminders and only return the `id`
+     * const engagementTimesheetReminderWithIdOnly = await prisma.engagementTimesheetReminder.createManyAndReturn({
+     *   select: { id: true },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    createManyAndReturn<T extends EngagementTimesheetReminderCreateManyAndReturnArgs>(args?: SelectSubset<T, EngagementTimesheetReminderCreateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "createManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Delete a EngagementTimesheetReminder.
+     * @param {EngagementTimesheetReminderDeleteArgs} args - Arguments to delete one EngagementTimesheetReminder.
+     * @example
+     * // Delete one EngagementTimesheetReminder
+     * const EngagementTimesheetReminder = await prisma.engagementTimesheetReminder.delete({
+     *   where: {
+     *     // ... filter to delete one EngagementTimesheetReminder
+     *   }
+     * })
+     * 
+     */
+    delete<T extends EngagementTimesheetReminderDeleteArgs>(args: SelectSubset<T, EngagementTimesheetReminderDeleteArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "delete", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Update one EngagementTimesheetReminder.
+     * @param {EngagementTimesheetReminderUpdateArgs} args - Arguments to update one EngagementTimesheetReminder.
+     * @example
+     * // Update one EngagementTimesheetReminder
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.update({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    update<T extends EngagementTimesheetReminderUpdateArgs>(args: SelectSubset<T, EngagementTimesheetReminderUpdateArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "update", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+    /**
+     * Delete zero or more EngagementTimesheetReminders.
+     * @param {EngagementTimesheetReminderDeleteManyArgs} args - Arguments to filter EngagementTimesheetReminders to delete.
+     * @example
+     * // Delete a few EngagementTimesheetReminders
+     * const { count } = await prisma.engagementTimesheetReminder.deleteMany({
+     *   where: {
+     *     // ... provide filter here
+     *   }
+     * })
+     * 
+     */
+    deleteMany<T extends EngagementTimesheetReminderDeleteManyArgs>(args?: SelectSubset<T, EngagementTimesheetReminderDeleteManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EngagementTimesheetReminders.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementTimesheetReminderUpdateManyArgs} args - Arguments to update one or more rows.
+     * @example
+     * // Update many EngagementTimesheetReminders
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.updateMany({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: {
+     *     // ... provide data here
+     *   }
+     * })
+     * 
+     */
+    updateMany<T extends EngagementTimesheetReminderUpdateManyArgs>(args: SelectSubset<T, EngagementTimesheetReminderUpdateManyArgs<ExtArgs>>): Prisma.PrismaPromise<BatchPayload>
+
+    /**
+     * Update zero or more EngagementTimesheetReminders and returns the data updated in the database.
+     * @param {EngagementTimesheetReminderUpdateManyAndReturnArgs} args - Arguments to update many EngagementTimesheetReminders.
+     * @example
+     * // Update many EngagementTimesheetReminders
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.updateManyAndReturn({
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * 
+     * // Update zero or more EngagementTimesheetReminders and only return the `id`
+     * const engagementTimesheetReminderWithIdOnly = await prisma.engagementTimesheetReminder.updateManyAndReturn({
+     *   select: { id: true },
+     *   where: {
+     *     // ... provide filter here
+     *   },
+     *   data: [
+     *     // ... provide data here
+     *   ]
+     * })
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * 
+     */
+    updateManyAndReturn<T extends EngagementTimesheetReminderUpdateManyAndReturnArgs>(args: SelectSubset<T, EngagementTimesheetReminderUpdateManyAndReturnArgs<ExtArgs>>): Prisma.PrismaPromise<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "updateManyAndReturn", GlobalOmitOptions>>
+
+    /**
+     * Create or update one EngagementTimesheetReminder.
+     * @param {EngagementTimesheetReminderUpsertArgs} args - Arguments to update or create a EngagementTimesheetReminder.
+     * @example
+     * // Update or create a EngagementTimesheetReminder
+     * const engagementTimesheetReminder = await prisma.engagementTimesheetReminder.upsert({
+     *   create: {
+     *     // ... data to create a EngagementTimesheetReminder
+     *   },
+     *   update: {
+     *     // ... in case it already exists, update
+     *   },
+     *   where: {
+     *     // ... the filter for the EngagementTimesheetReminder we want to update
+     *   }
+     * })
+     */
+    upsert<T extends EngagementTimesheetReminderUpsertArgs>(args: SelectSubset<T, EngagementTimesheetReminderUpsertArgs<ExtArgs>>): Prisma__EngagementTimesheetReminderClient<$Result.GetResult<Prisma.$EngagementTimesheetReminderPayload<ExtArgs>, T, "upsert", GlobalOmitOptions>, never, ExtArgs, GlobalOmitOptions>
+
+
+    /**
+     * Count the number of EngagementTimesheetReminders.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementTimesheetReminderCountArgs} args - Arguments to filter EngagementTimesheetReminders to count.
+     * @example
+     * // Count the number of EngagementTimesheetReminders
+     * const count = await prisma.engagementTimesheetReminder.count({
+     *   where: {
+     *     // ... the filter for the EngagementTimesheetReminders we want to count
+     *   }
+     * })
+    **/
+    count<T extends EngagementTimesheetReminderCountArgs>(
+      args?: Subset<T, EngagementTimesheetReminderCountArgs>,
+    ): Prisma.PrismaPromise<
+      T extends $Utils.Record<'select', any>
+        ? T['select'] extends true
+          ? number
+          : GetScalarType<T['select'], EngagementTimesheetReminderCountAggregateOutputType>
+        : number
+    >
+
+    /**
+     * Allows you to perform aggregations operations on a EngagementTimesheetReminder.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementTimesheetReminderAggregateArgs} args - Select which aggregations you would like to apply and on what fields.
+     * @example
+     * // Ordered by age ascending
+     * // Where email contains prisma.io
+     * // Limited to the 10 users
+     * const aggregations = await prisma.user.aggregate({
+     *   _avg: {
+     *     age: true,
+     *   },
+     *   where: {
+     *     email: {
+     *       contains: "prisma.io",
+     *     },
+     *   },
+     *   orderBy: {
+     *     age: "asc",
+     *   },
+     *   take: 10,
+     * })
+    **/
+    aggregate<T extends EngagementTimesheetReminderAggregateArgs>(args: Subset<T, EngagementTimesheetReminderAggregateArgs>): Prisma.PrismaPromise<GetEngagementTimesheetReminderAggregateType<T>>
+
+    /**
+     * Group by EngagementTimesheetReminder.
+     * Note, that providing `undefined` is treated as the value not being there.
+     * Read more here: https://pris.ly/d/null-undefined
+     * @param {EngagementTimesheetReminderGroupByArgs} args - Group by arguments.
+     * @example
+     * // Group by city, order by createdAt, get count
+     * const result = await prisma.user.groupBy({
+     *   by: ['city', 'createdAt'],
+     *   orderBy: {
+     *     createdAt: true
+     *   },
+     *   _count: {
+     *     _all: true
+     *   },
+     * })
+     * 
+    **/
+    groupBy<
+      T extends EngagementTimesheetReminderGroupByArgs,
+      HasSelectOrTake extends Or<
+        Extends<'skip', Keys<T>>,
+        Extends<'take', Keys<T>>
+      >,
+      OrderByArg extends True extends HasSelectOrTake
+        ? { orderBy: EngagementTimesheetReminderGroupByArgs['orderBy'] }
+        : { orderBy?: EngagementTimesheetReminderGroupByArgs['orderBy'] },
+      OrderFields extends ExcludeUnderscoreKeys<Keys<MaybeTupleToUnion<T['orderBy']>>>,
+      ByFields extends MaybeTupleToUnion<T['by']>,
+      ByValid extends Has<ByFields, OrderFields>,
+      HavingFields extends GetHavingFields<T['having']>,
+      HavingValid extends Has<ByFields, HavingFields>,
+      ByEmpty extends T['by'] extends never[] ? True : False,
+      InputErrors extends ByEmpty extends True
+      ? `Error: "by" must not be empty.`
+      : HavingValid extends False
+      ? {
+          [P in HavingFields]: P extends ByFields
+            ? never
+            : P extends string
+            ? `Error: Field "${P}" used in "having" needs to be provided in "by".`
+            : [
+                Error,
+                'Field ',
+                P,
+                ` in "having" needs to be provided in "by"`,
+              ]
+        }[HavingFields]
+      : 'take' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "take", you also need to provide "orderBy"'
+      : 'skip' extends Keys<T>
+      ? 'orderBy' extends Keys<T>
+        ? ByValid extends True
+          ? {}
+          : {
+              [P in OrderFields]: P extends ByFields
+                ? never
+                : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+            }[OrderFields]
+        : 'Error: If you provide "skip", you also need to provide "orderBy"'
+      : ByValid extends True
+      ? {}
+      : {
+          [P in OrderFields]: P extends ByFields
+            ? never
+            : `Error: Field "${P}" in "orderBy" needs to be provided in "by"`
+        }[OrderFields]
+    >(args: SubsetIntersection<T, EngagementTimesheetReminderGroupByArgs, OrderByArg> & InputErrors): {} extends InputErrors ? GetEngagementTimesheetReminderGroupByPayload<T> : Prisma.PrismaPromise<InputErrors>
+  /**
+   * Fields of the EngagementTimesheetReminder model
+   */
+  readonly fields: EngagementTimesheetReminderFieldRefs;
+  }
+
+  /**
+   * The delegate class that acts as a "Promise-like" for EngagementTimesheetReminder.
+   * Why is this prefixed with `Prisma__`?
+   * Because we want to prevent naming conflicts as mentioned in
+   * https://github.com/prisma/prisma-client-js/issues/707
+   */
+  export interface Prisma__EngagementTimesheetReminderClient<T, Null = never, ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
+    readonly [Symbol.toStringTag]: "PrismaPromise"
+    assignment<T extends EngagementAssignmentDefaultArgs<ExtArgs> = {}>(args?: Subset<T, EngagementAssignmentDefaultArgs<ExtArgs>>): Prisma__EngagementAssignmentClient<$Result.GetResult<Prisma.$EngagementAssignmentPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | Null, Null, ExtArgs, GlobalOmitOptions>
+    /**
+     * Attaches callbacks for the resolution and/or rejection of the Promise.
+     * @param onfulfilled The callback to execute when the Promise is resolved.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of which ever callback is executed.
+     */
+    then<TResult1 = T, TResult2 = never>(onfulfilled?: ((value: T) => TResult1 | PromiseLike<TResult1>) | undefined | null, onrejected?: ((reason: any) => TResult2 | PromiseLike<TResult2>) | undefined | null): $Utils.JsPromise<TResult1 | TResult2>
+    /**
+     * Attaches a callback for only the rejection of the Promise.
+     * @param onrejected The callback to execute when the Promise is rejected.
+     * @returns A Promise for the completion of the callback.
+     */
+    catch<TResult = never>(onrejected?: ((reason: any) => TResult | PromiseLike<TResult>) | undefined | null): $Utils.JsPromise<T | TResult>
+    /**
+     * Attaches a callback that is invoked when the Promise is settled (fulfilled or rejected). The
+     * resolved value cannot be modified from the callback.
+     * @param onfinally The callback to execute when the Promise is settled (fulfilled or rejected).
+     * @returns A Promise for the completion of the callback.
+     */
+    finally(onfinally?: (() => void) | undefined | null): $Utils.JsPromise<T>
+  }
+
+
+
+
+  /**
+   * Fields of the EngagementTimesheetReminder model
+   */
+  interface EngagementTimesheetReminderFieldRefs {
+    readonly id: FieldRef<"EngagementTimesheetReminder", 'String'>
+    readonly engagementAssignmentId: FieldRef<"EngagementTimesheetReminder", 'String'>
+    readonly type: FieldRef<"EngagementTimesheetReminder", 'TimesheetReminderType'>
+    readonly fromDate: FieldRef<"EngagementTimesheetReminder", 'DateTime'>
+    readonly toDate: FieldRef<"EngagementTimesheetReminder", 'DateTime'>
+    readonly sentAt: FieldRef<"EngagementTimesheetReminder", 'DateTime'>
+    readonly sentBy: FieldRef<"EngagementTimesheetReminder", 'String'>
+  }
+    
+
+  // Custom InputTypes
+  /**
+   * EngagementTimesheetReminder findUnique
+   */
+  export type EngagementTimesheetReminderFindUniqueArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementTimesheetReminder to fetch.
+     */
+    where: EngagementTimesheetReminderWhereUniqueInput
+  }
+
+  /**
+   * EngagementTimesheetReminder findUniqueOrThrow
+   */
+  export type EngagementTimesheetReminderFindUniqueOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementTimesheetReminder to fetch.
+     */
+    where: EngagementTimesheetReminderWhereUniqueInput
+  }
+
+  /**
+   * EngagementTimesheetReminder findFirst
+   */
+  export type EngagementTimesheetReminderFindFirstArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementTimesheetReminder to fetch.
+     */
+    where?: EngagementTimesheetReminderWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EngagementTimesheetReminders to fetch.
+     */
+    orderBy?: EngagementTimesheetReminderOrderByWithRelationInput | EngagementTimesheetReminderOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EngagementTimesheetReminders.
+     */
+    cursor?: EngagementTimesheetReminderWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EngagementTimesheetReminders from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EngagementTimesheetReminders.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EngagementTimesheetReminders.
+     */
+    distinct?: EngagementTimesheetReminderScalarFieldEnum | EngagementTimesheetReminderScalarFieldEnum[]
+  }
+
+  /**
+   * EngagementTimesheetReminder findFirstOrThrow
+   */
+  export type EngagementTimesheetReminderFindFirstOrThrowArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementTimesheetReminder to fetch.
+     */
+    where?: EngagementTimesheetReminderWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EngagementTimesheetReminders to fetch.
+     */
+    orderBy?: EngagementTimesheetReminderOrderByWithRelationInput | EngagementTimesheetReminderOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for searching for EngagementTimesheetReminders.
+     */
+    cursor?: EngagementTimesheetReminderWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EngagementTimesheetReminders from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EngagementTimesheetReminders.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EngagementTimesheetReminders.
+     */
+    distinct?: EngagementTimesheetReminderScalarFieldEnum | EngagementTimesheetReminderScalarFieldEnum[]
+  }
+
+  /**
+   * EngagementTimesheetReminder findMany
+   */
+  export type EngagementTimesheetReminderFindManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * Filter, which EngagementTimesheetReminders to fetch.
+     */
+    where?: EngagementTimesheetReminderWhereInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/sorting Sorting Docs}
+     * 
+     * Determine the order of EngagementTimesheetReminders to fetch.
+     */
+    orderBy?: EngagementTimesheetReminderOrderByWithRelationInput | EngagementTimesheetReminderOrderByWithRelationInput[]
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination#cursor-based-pagination Cursor Docs}
+     * 
+     * Sets the position for listing EngagementTimesheetReminders.
+     */
+    cursor?: EngagementTimesheetReminderWhereUniqueInput
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Take `±n` EngagementTimesheetReminders from the position of the cursor.
+     */
+    take?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/pagination Pagination Docs}
+     * 
+     * Skip the first `n` EngagementTimesheetReminders.
+     */
+    skip?: number
+    /**
+     * {@link https://www.prisma.io/docs/concepts/components/prisma-client/distinct Distinct Docs}
+     * 
+     * Filter by unique combinations of EngagementTimesheetReminders.
+     */
+    distinct?: EngagementTimesheetReminderScalarFieldEnum | EngagementTimesheetReminderScalarFieldEnum[]
+  }
+
+  /**
+   * EngagementTimesheetReminder create
+   */
+  export type EngagementTimesheetReminderCreateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * The data needed to create a EngagementTimesheetReminder.
+     */
+    data: XOR<EngagementTimesheetReminderCreateInput, EngagementTimesheetReminderUncheckedCreateInput>
+  }
+
+  /**
+   * EngagementTimesheetReminder createMany
+   */
+  export type EngagementTimesheetReminderCreateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to create many EngagementTimesheetReminders.
+     */
+    data: EngagementTimesheetReminderCreateManyInput | EngagementTimesheetReminderCreateManyInput[]
+    skipDuplicates?: boolean
+  }
+
+  /**
+   * EngagementTimesheetReminder createManyAndReturn
+   */
+  export type EngagementTimesheetReminderCreateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelectCreateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * The data used to create many EngagementTimesheetReminders.
+     */
+    data: EngagementTimesheetReminderCreateManyInput | EngagementTimesheetReminderCreateManyInput[]
+    skipDuplicates?: boolean
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderIncludeCreateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EngagementTimesheetReminder update
+   */
+  export type EngagementTimesheetReminderUpdateArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * The data needed to update a EngagementTimesheetReminder.
+     */
+    data: XOR<EngagementTimesheetReminderUpdateInput, EngagementTimesheetReminderUncheckedUpdateInput>
+    /**
+     * Choose, which EngagementTimesheetReminder to update.
+     */
+    where: EngagementTimesheetReminderWhereUniqueInput
+  }
+
+  /**
+   * EngagementTimesheetReminder updateMany
+   */
+  export type EngagementTimesheetReminderUpdateManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * The data used to update EngagementTimesheetReminders.
+     */
+    data: XOR<EngagementTimesheetReminderUpdateManyMutationInput, EngagementTimesheetReminderUncheckedUpdateManyInput>
+    /**
+     * Filter which EngagementTimesheetReminders to update
+     */
+    where?: EngagementTimesheetReminderWhereInput
+    /**
+     * Limit how many EngagementTimesheetReminders to update.
+     */
+    limit?: number
+  }
+
+  /**
+   * EngagementTimesheetReminder updateManyAndReturn
+   */
+  export type EngagementTimesheetReminderUpdateManyAndReturnArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelectUpdateManyAndReturn<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * The data used to update EngagementTimesheetReminders.
+     */
+    data: XOR<EngagementTimesheetReminderUpdateManyMutationInput, EngagementTimesheetReminderUncheckedUpdateManyInput>
+    /**
+     * Filter which EngagementTimesheetReminders to update
+     */
+    where?: EngagementTimesheetReminderWhereInput
+    /**
+     * Limit how many EngagementTimesheetReminders to update.
+     */
+    limit?: number
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderIncludeUpdateManyAndReturn<ExtArgs> | null
+  }
+
+  /**
+   * EngagementTimesheetReminder upsert
+   */
+  export type EngagementTimesheetReminderUpsertArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * The filter to search for the EngagementTimesheetReminder to update in case it exists.
+     */
+    where: EngagementTimesheetReminderWhereUniqueInput
+    /**
+     * In case the EngagementTimesheetReminder found by the `where` argument doesn't exist, create a new EngagementTimesheetReminder with this data.
+     */
+    create: XOR<EngagementTimesheetReminderCreateInput, EngagementTimesheetReminderUncheckedCreateInput>
+    /**
+     * In case the EngagementTimesheetReminder was found with the provided `where` argument, update it with this data.
+     */
+    update: XOR<EngagementTimesheetReminderUpdateInput, EngagementTimesheetReminderUncheckedUpdateInput>
+  }
+
+  /**
+   * EngagementTimesheetReminder delete
+   */
+  export type EngagementTimesheetReminderDeleteArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+    /**
+     * Filter which EngagementTimesheetReminder to delete.
+     */
+    where: EngagementTimesheetReminderWhereUniqueInput
+  }
+
+  /**
+   * EngagementTimesheetReminder deleteMany
+   */
+  export type EngagementTimesheetReminderDeleteManyArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Filter which EngagementTimesheetReminders to delete
+     */
+    where?: EngagementTimesheetReminderWhereInput
+    /**
+     * Limit how many EngagementTimesheetReminders to delete.
+     */
+    limit?: number
+  }
+
+  /**
+   * EngagementTimesheetReminder without action
+   */
+  export type EngagementTimesheetReminderDefaultArgs<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
+    /**
+     * Select specific fields to fetch from the EngagementTimesheetReminder
+     */
+    select?: EngagementTimesheetReminderSelect<ExtArgs> | null
+    /**
+     * Omit specific fields from the EngagementTimesheetReminder
+     */
+    omit?: EngagementTimesheetReminderOmit<ExtArgs> | null
+    /**
+     * Choose, which related nodes to fetch as well
+     */
+    include?: EngagementTimesheetReminderInclude<ExtArgs> | null
+  }
+
+
+  /**
    * Enums
    */
 
@@ -14789,6 +17579,7 @@ export namespace Prisma {
     priority: 'priority',
     additionalRequirements: 'additionalRequirements',
     status: 'status',
+    rejectionReason: 'rejectionReason',
     convertedEngagementId: 'convertedEngagementId',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt',
@@ -14809,6 +17600,29 @@ export namespace Prisma {
   export type EngagementLeadNoteScalarFieldEnum = (typeof EngagementLeadNoteScalarFieldEnum)[keyof typeof EngagementLeadNoteScalarFieldEnum]
 
 
+  export const EngagementLeadCalculationScalarFieldEnum: {
+    id: 'id',
+    engagementLeadId: 'engagementLeadId',
+    memberName: 'memberName',
+    accountName: 'accountName',
+    smu: 'smu',
+    costTransferPercent: 'costTransferPercent',
+    durationWeeks: 'durationWeeks',
+    hoursPerDay: 'hoursPerDay',
+    referral: 'referral',
+    memberInputField: 'memberInputField',
+    memberInputValue: 'memberInputValue',
+    commercialInputField: 'commercialInputField',
+    commercialInputValue: 'commercialInputValue',
+    createdAt: 'createdAt',
+    createdBy: 'createdBy',
+    updatedAt: 'updatedAt',
+    updatedBy: 'updatedBy'
+  };
+
+  export type EngagementLeadCalculationScalarFieldEnum = (typeof EngagementLeadCalculationScalarFieldEnum)[keyof typeof EngagementLeadCalculationScalarFieldEnum]
+
+
   export const EngagementTimesheetEntryScalarFieldEnum: {
     id: 'id',
     engagementAssignmentId: 'engagementAssignmentId',
@@ -14823,6 +17637,10 @@ export namespace Prisma {
     approvedByHandle: 'approvedByHandle',
     approvalComment: 'approvalComment',
     reopenedAt: 'reopenedAt',
+    returnedAt: 'returnedAt',
+    returnedBy: 'returnedBy',
+    returnedByHandle: 'returnedByHandle',
+    returnComment: 'returnComment',
     paidPaymentReference: 'paidPaymentReference',
     paidAt: 'paidAt',
     createdAt: 'createdAt',
@@ -14864,6 +17682,19 @@ export namespace Prisma {
   };
 
   export type EngagementManagerScalarFieldEnum = (typeof EngagementManagerScalarFieldEnum)[keyof typeof EngagementManagerScalarFieldEnum]
+
+
+  export const EngagementTimesheetReminderScalarFieldEnum: {
+    id: 'id',
+    engagementAssignmentId: 'engagementAssignmentId',
+    type: 'type',
+    fromDate: 'fromDate',
+    toDate: 'toDate',
+    sentAt: 'sentAt',
+    sentBy: 'sentBy'
+  };
+
+  export type EngagementTimesheetReminderScalarFieldEnum = (typeof EngagementTimesheetReminderScalarFieldEnum)[keyof typeof EngagementTimesheetReminderScalarFieldEnum]
 
 
   export const SortOrder: {
@@ -15186,6 +18017,34 @@ export namespace Prisma {
 
 
   /**
+   * Reference to a field of type 'LeadCalculationMemberInput'
+   */
+  export type EnumLeadCalculationMemberInputFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LeadCalculationMemberInput'>
+    
+
+
+  /**
+   * Reference to a field of type 'LeadCalculationMemberInput[]'
+   */
+  export type ListEnumLeadCalculationMemberInputFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LeadCalculationMemberInput[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'LeadCalculationCommercialInput'
+   */
+  export type EnumLeadCalculationCommercialInputFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LeadCalculationCommercialInput'>
+    
+
+
+  /**
+   * Reference to a field of type 'LeadCalculationCommercialInput[]'
+   */
+  export type ListEnumLeadCalculationCommercialInputFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'LeadCalculationCommercialInput[]'>
+    
+
+
+  /**
    * Reference to a field of type 'TimesheetEntryStatus'
    */
   export type EnumTimesheetEntryStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TimesheetEntryStatus'>
@@ -15224,6 +18083,20 @@ export namespace Prisma {
    * Reference to a field of type 'QueryMode'
    */
   export type EnumQueryModeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'QueryMode'>
+    
+
+
+  /**
+   * Reference to a field of type 'TimesheetReminderType'
+   */
+  export type EnumTimesheetReminderTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TimesheetReminderType'>
+    
+
+
+  /**
+   * Reference to a field of type 'TimesheetReminderType[]'
+   */
+  export type ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'TimesheetReminderType[]'>
     
   /**
    * Deep Input Types
@@ -15569,6 +18442,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackListRelationFilter
     memberExperiences?: MemberExperienceListRelationFilter
     timesheetEntries?: EngagementTimesheetEntryListRelationFilter
+    timesheetReminders?: EngagementTimesheetReminderListRelationFilter
   }
 
   export type EngagementAssignmentOrderByWithRelationInput = {
@@ -15598,6 +18472,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackOrderByRelationAggregateInput
     memberExperiences?: MemberExperienceOrderByRelationAggregateInput
     timesheetEntries?: EngagementTimesheetEntryOrderByRelationAggregateInput
+    timesheetReminders?: EngagementTimesheetReminderOrderByRelationAggregateInput
   }
 
   export type EngagementAssignmentWhereUniqueInput = Prisma.AtLeast<{
@@ -15630,6 +18505,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackListRelationFilter
     memberExperiences?: MemberExperienceListRelationFilter
     timesheetEntries?: EngagementTimesheetEntryListRelationFilter
+    timesheetReminders?: EngagementTimesheetReminderListRelationFilter
   }, "id">
 
   export type EngagementAssignmentOrderByWithAggregationInput = {
@@ -15861,11 +18737,13 @@ export namespace Prisma {
     priority?: EnumLeadPriorityNullableFilter<"EngagementLead"> | $Enums.LeadPriority | null
     additionalRequirements?: StringNullableFilter<"EngagementLead"> | string | null
     status?: EnumEngagementLeadStatusFilter<"EngagementLead"> | $Enums.EngagementLeadStatus
+    rejectionReason?: StringNullableFilter<"EngagementLead"> | string | null
     convertedEngagementId?: StringNullableFilter<"EngagementLead"> | string | null
     createdAt?: DateTimeFilter<"EngagementLead"> | Date | string
     updatedAt?: DateTimeFilter<"EngagementLead"> | Date | string
     updatedBy?: StringNullableFilter<"EngagementLead"> | string | null
     notes?: EngagementLeadNoteListRelationFilter
+    calculations?: EngagementLeadCalculationListRelationFilter
   }
 
   export type EngagementLeadOrderByWithRelationInput = {
@@ -15894,11 +18772,13 @@ export namespace Prisma {
     priority?: SortOrderInput | SortOrder
     additionalRequirements?: SortOrderInput | SortOrder
     status?: SortOrder
+    rejectionReason?: SortOrderInput | SortOrder
     convertedEngagementId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
     updatedBy?: SortOrderInput | SortOrder
     notes?: EngagementLeadNoteOrderByRelationAggregateInput
+    calculations?: EngagementLeadCalculationOrderByRelationAggregateInput
   }
 
   export type EngagementLeadWhereUniqueInput = Prisma.AtLeast<{
@@ -15930,11 +18810,13 @@ export namespace Prisma {
     priority?: EnumLeadPriorityNullableFilter<"EngagementLead"> | $Enums.LeadPriority | null
     additionalRequirements?: StringNullableFilter<"EngagementLead"> | string | null
     status?: EnumEngagementLeadStatusFilter<"EngagementLead"> | $Enums.EngagementLeadStatus
+    rejectionReason?: StringNullableFilter<"EngagementLead"> | string | null
     convertedEngagementId?: StringNullableFilter<"EngagementLead"> | string | null
     createdAt?: DateTimeFilter<"EngagementLead"> | Date | string
     updatedAt?: DateTimeFilter<"EngagementLead"> | Date | string
     updatedBy?: StringNullableFilter<"EngagementLead"> | string | null
     notes?: EngagementLeadNoteListRelationFilter
+    calculations?: EngagementLeadCalculationListRelationFilter
   }, "id">
 
   export type EngagementLeadOrderByWithAggregationInput = {
@@ -15963,6 +18845,7 @@ export namespace Prisma {
     priority?: SortOrderInput | SortOrder
     additionalRequirements?: SortOrderInput | SortOrder
     status?: SortOrder
+    rejectionReason?: SortOrderInput | SortOrder
     convertedEngagementId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -16003,6 +18886,7 @@ export namespace Prisma {
     priority?: EnumLeadPriorityNullableWithAggregatesFilter<"EngagementLead"> | $Enums.LeadPriority | null
     additionalRequirements?: StringNullableWithAggregatesFilter<"EngagementLead"> | string | null
     status?: EnumEngagementLeadStatusWithAggregatesFilter<"EngagementLead"> | $Enums.EngagementLeadStatus
+    rejectionReason?: StringNullableWithAggregatesFilter<"EngagementLead"> | string | null
     convertedEngagementId?: StringNullableWithAggregatesFilter<"EngagementLead"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"EngagementLead"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"EngagementLead"> | Date | string
@@ -16064,6 +18948,123 @@ export namespace Prisma {
     createdBy?: StringNullableWithAggregatesFilter<"EngagementLeadNote"> | string | null
   }
 
+  export type EngagementLeadCalculationWhereInput = {
+    AND?: EngagementLeadCalculationWhereInput | EngagementLeadCalculationWhereInput[]
+    OR?: EngagementLeadCalculationWhereInput[]
+    NOT?: EngagementLeadCalculationWhereInput | EngagementLeadCalculationWhereInput[]
+    id?: StringFilter<"EngagementLeadCalculation"> | string
+    engagementLeadId?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    memberName?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    accountName?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    smu?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    costTransferPercent?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    referral?: BoolFilter<"EngagementLeadCalculation"> | boolean
+    memberInputField?: EnumLeadCalculationMemberInputNullableFilter<"EngagementLeadCalculation"> | $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: EnumLeadCalculationCommercialInputNullableFilter<"EngagementLeadCalculation"> | $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFilter<"EngagementLeadCalculation"> | Date | string
+    createdBy?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    updatedAt?: DateTimeFilter<"EngagementLeadCalculation"> | Date | string
+    updatedBy?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    lead?: XOR<EngagementLeadNullableScalarRelationFilter, EngagementLeadWhereInput> | null
+  }
+
+  export type EngagementLeadCalculationOrderByWithRelationInput = {
+    id?: SortOrder
+    engagementLeadId?: SortOrderInput | SortOrder
+    memberName?: SortOrderInput | SortOrder
+    accountName?: SortOrderInput | SortOrder
+    smu?: SortOrderInput | SortOrder
+    costTransferPercent?: SortOrderInput | SortOrder
+    durationWeeks?: SortOrderInput | SortOrder
+    hoursPerDay?: SortOrderInput | SortOrder
+    referral?: SortOrder
+    memberInputField?: SortOrderInput | SortOrder
+    memberInputValue?: SortOrderInput | SortOrder
+    commercialInputField?: SortOrderInput | SortOrder
+    commercialInputValue?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    createdBy?: SortOrderInput | SortOrder
+    updatedAt?: SortOrder
+    updatedBy?: SortOrderInput | SortOrder
+    lead?: EngagementLeadOrderByWithRelationInput
+  }
+
+  export type EngagementLeadCalculationWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: EngagementLeadCalculationWhereInput | EngagementLeadCalculationWhereInput[]
+    OR?: EngagementLeadCalculationWhereInput[]
+    NOT?: EngagementLeadCalculationWhereInput | EngagementLeadCalculationWhereInput[]
+    engagementLeadId?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    memberName?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    accountName?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    smu?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    costTransferPercent?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    referral?: BoolFilter<"EngagementLeadCalculation"> | boolean
+    memberInputField?: EnumLeadCalculationMemberInputNullableFilter<"EngagementLeadCalculation"> | $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: EnumLeadCalculationCommercialInputNullableFilter<"EngagementLeadCalculation"> | $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFilter<"EngagementLeadCalculation"> | Date | string
+    createdBy?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    updatedAt?: DateTimeFilter<"EngagementLeadCalculation"> | Date | string
+    updatedBy?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    lead?: XOR<EngagementLeadNullableScalarRelationFilter, EngagementLeadWhereInput> | null
+  }, "id">
+
+  export type EngagementLeadCalculationOrderByWithAggregationInput = {
+    id?: SortOrder
+    engagementLeadId?: SortOrderInput | SortOrder
+    memberName?: SortOrderInput | SortOrder
+    accountName?: SortOrderInput | SortOrder
+    smu?: SortOrderInput | SortOrder
+    costTransferPercent?: SortOrderInput | SortOrder
+    durationWeeks?: SortOrderInput | SortOrder
+    hoursPerDay?: SortOrderInput | SortOrder
+    referral?: SortOrder
+    memberInputField?: SortOrderInput | SortOrder
+    memberInputValue?: SortOrderInput | SortOrder
+    commercialInputField?: SortOrderInput | SortOrder
+    commercialInputValue?: SortOrderInput | SortOrder
+    createdAt?: SortOrder
+    createdBy?: SortOrderInput | SortOrder
+    updatedAt?: SortOrder
+    updatedBy?: SortOrderInput | SortOrder
+    _count?: EngagementLeadCalculationCountOrderByAggregateInput
+    _avg?: EngagementLeadCalculationAvgOrderByAggregateInput
+    _max?: EngagementLeadCalculationMaxOrderByAggregateInput
+    _min?: EngagementLeadCalculationMinOrderByAggregateInput
+    _sum?: EngagementLeadCalculationSumOrderByAggregateInput
+  }
+
+  export type EngagementLeadCalculationScalarWhereWithAggregatesInput = {
+    AND?: EngagementLeadCalculationScalarWhereWithAggregatesInput | EngagementLeadCalculationScalarWhereWithAggregatesInput[]
+    OR?: EngagementLeadCalculationScalarWhereWithAggregatesInput[]
+    NOT?: EngagementLeadCalculationScalarWhereWithAggregatesInput | EngagementLeadCalculationScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"EngagementLeadCalculation"> | string
+    engagementLeadId?: StringNullableWithAggregatesFilter<"EngagementLeadCalculation"> | string | null
+    memberName?: StringNullableWithAggregatesFilter<"EngagementLeadCalculation"> | string | null
+    accountName?: StringNullableWithAggregatesFilter<"EngagementLeadCalculation"> | string | null
+    smu?: StringNullableWithAggregatesFilter<"EngagementLeadCalculation"> | string | null
+    costTransferPercent?: DecimalNullableWithAggregatesFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: DecimalNullableWithAggregatesFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: DecimalNullableWithAggregatesFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    referral?: BoolWithAggregatesFilter<"EngagementLeadCalculation"> | boolean
+    memberInputField?: EnumLeadCalculationMemberInputNullableWithAggregatesFilter<"EngagementLeadCalculation"> | $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: DecimalNullableWithAggregatesFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: EnumLeadCalculationCommercialInputNullableWithAggregatesFilter<"EngagementLeadCalculation"> | $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: DecimalNullableWithAggregatesFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeWithAggregatesFilter<"EngagementLeadCalculation"> | Date | string
+    createdBy?: StringNullableWithAggregatesFilter<"EngagementLeadCalculation"> | string | null
+    updatedAt?: DateTimeWithAggregatesFilter<"EngagementLeadCalculation"> | Date | string
+    updatedBy?: StringNullableWithAggregatesFilter<"EngagementLeadCalculation"> | string | null
+  }
+
   export type EngagementTimesheetEntryWhereInput = {
     AND?: EngagementTimesheetEntryWhereInput | EngagementTimesheetEntryWhereInput[]
     OR?: EngagementTimesheetEntryWhereInput[]
@@ -16081,6 +19082,10 @@ export namespace Prisma {
     approvedByHandle?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
     approvalComment?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
     reopenedAt?: DateTimeNullableFilter<"EngagementTimesheetEntry"> | Date | string | null
+    returnedAt?: DateTimeNullableFilter<"EngagementTimesheetEntry"> | Date | string | null
+    returnedBy?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
+    returnedByHandle?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
+    returnComment?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
     paidPaymentReference?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
     paidAt?: DateTimeNullableFilter<"EngagementTimesheetEntry"> | Date | string | null
     createdAt?: DateTimeFilter<"EngagementTimesheetEntry"> | Date | string
@@ -16105,6 +19110,10 @@ export namespace Prisma {
     approvedByHandle?: SortOrderInput | SortOrder
     approvalComment?: SortOrderInput | SortOrder
     reopenedAt?: SortOrderInput | SortOrder
+    returnedAt?: SortOrderInput | SortOrder
+    returnedBy?: SortOrderInput | SortOrder
+    returnedByHandle?: SortOrderInput | SortOrder
+    returnComment?: SortOrderInput | SortOrder
     paidPaymentReference?: SortOrderInput | SortOrder
     paidAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -16133,6 +19142,10 @@ export namespace Prisma {
     approvedByHandle?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
     approvalComment?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
     reopenedAt?: DateTimeNullableFilter<"EngagementTimesheetEntry"> | Date | string | null
+    returnedAt?: DateTimeNullableFilter<"EngagementTimesheetEntry"> | Date | string | null
+    returnedBy?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
+    returnedByHandle?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
+    returnComment?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
     paidPaymentReference?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
     paidAt?: DateTimeNullableFilter<"EngagementTimesheetEntry"> | Date | string | null
     createdAt?: DateTimeFilter<"EngagementTimesheetEntry"> | Date | string
@@ -16157,6 +19170,10 @@ export namespace Prisma {
     approvedByHandle?: SortOrderInput | SortOrder
     approvalComment?: SortOrderInput | SortOrder
     reopenedAt?: SortOrderInput | SortOrder
+    returnedAt?: SortOrderInput | SortOrder
+    returnedBy?: SortOrderInput | SortOrder
+    returnedByHandle?: SortOrderInput | SortOrder
+    returnComment?: SortOrderInput | SortOrder
     paidPaymentReference?: SortOrderInput | SortOrder
     paidAt?: SortOrderInput | SortOrder
     createdAt?: SortOrder
@@ -16187,6 +19204,10 @@ export namespace Prisma {
     approvedByHandle?: StringNullableWithAggregatesFilter<"EngagementTimesheetEntry"> | string | null
     approvalComment?: StringNullableWithAggregatesFilter<"EngagementTimesheetEntry"> | string | null
     reopenedAt?: DateTimeNullableWithAggregatesFilter<"EngagementTimesheetEntry"> | Date | string | null
+    returnedAt?: DateTimeNullableWithAggregatesFilter<"EngagementTimesheetEntry"> | Date | string | null
+    returnedBy?: StringNullableWithAggregatesFilter<"EngagementTimesheetEntry"> | string | null
+    returnedByHandle?: StringNullableWithAggregatesFilter<"EngagementTimesheetEntry"> | string | null
+    returnComment?: StringNullableWithAggregatesFilter<"EngagementTimesheetEntry"> | string | null
     paidPaymentReference?: StringNullableWithAggregatesFilter<"EngagementTimesheetEntry"> | string | null
     paidAt?: DateTimeNullableWithAggregatesFilter<"EngagementTimesheetEntry"> | Date | string | null
     createdAt?: DateTimeWithAggregatesFilter<"EngagementTimesheetEntry"> | Date | string
@@ -16357,6 +19378,71 @@ export namespace Prisma {
     createdBy?: StringWithAggregatesFilter<"EngagementManager"> | string
     removedAt?: DateTimeNullableWithAggregatesFilter<"EngagementManager"> | Date | string | null
     removedBy?: StringNullableWithAggregatesFilter<"EngagementManager"> | string | null
+  }
+
+  export type EngagementTimesheetReminderWhereInput = {
+    AND?: EngagementTimesheetReminderWhereInput | EngagementTimesheetReminderWhereInput[]
+    OR?: EngagementTimesheetReminderWhereInput[]
+    NOT?: EngagementTimesheetReminderWhereInput | EngagementTimesheetReminderWhereInput[]
+    id?: StringFilter<"EngagementTimesheetReminder"> | string
+    engagementAssignmentId?: StringFilter<"EngagementTimesheetReminder"> | string
+    type?: EnumTimesheetReminderTypeFilter<"EngagementTimesheetReminder"> | $Enums.TimesheetReminderType
+    fromDate?: DateTimeNullableFilter<"EngagementTimesheetReminder"> | Date | string | null
+    toDate?: DateTimeNullableFilter<"EngagementTimesheetReminder"> | Date | string | null
+    sentAt?: DateTimeFilter<"EngagementTimesheetReminder"> | Date | string
+    sentBy?: StringNullableFilter<"EngagementTimesheetReminder"> | string | null
+    assignment?: XOR<EngagementAssignmentScalarRelationFilter, EngagementAssignmentWhereInput>
+  }
+
+  export type EngagementTimesheetReminderOrderByWithRelationInput = {
+    id?: SortOrder
+    engagementAssignmentId?: SortOrder
+    type?: SortOrder
+    fromDate?: SortOrderInput | SortOrder
+    toDate?: SortOrderInput | SortOrder
+    sentAt?: SortOrder
+    sentBy?: SortOrderInput | SortOrder
+    assignment?: EngagementAssignmentOrderByWithRelationInput
+  }
+
+  export type EngagementTimesheetReminderWhereUniqueInput = Prisma.AtLeast<{
+    id?: string
+    AND?: EngagementTimesheetReminderWhereInput | EngagementTimesheetReminderWhereInput[]
+    OR?: EngagementTimesheetReminderWhereInput[]
+    NOT?: EngagementTimesheetReminderWhereInput | EngagementTimesheetReminderWhereInput[]
+    engagementAssignmentId?: StringFilter<"EngagementTimesheetReminder"> | string
+    type?: EnumTimesheetReminderTypeFilter<"EngagementTimesheetReminder"> | $Enums.TimesheetReminderType
+    fromDate?: DateTimeNullableFilter<"EngagementTimesheetReminder"> | Date | string | null
+    toDate?: DateTimeNullableFilter<"EngagementTimesheetReminder"> | Date | string | null
+    sentAt?: DateTimeFilter<"EngagementTimesheetReminder"> | Date | string
+    sentBy?: StringNullableFilter<"EngagementTimesheetReminder"> | string | null
+    assignment?: XOR<EngagementAssignmentScalarRelationFilter, EngagementAssignmentWhereInput>
+  }, "id">
+
+  export type EngagementTimesheetReminderOrderByWithAggregationInput = {
+    id?: SortOrder
+    engagementAssignmentId?: SortOrder
+    type?: SortOrder
+    fromDate?: SortOrderInput | SortOrder
+    toDate?: SortOrderInput | SortOrder
+    sentAt?: SortOrder
+    sentBy?: SortOrderInput | SortOrder
+    _count?: EngagementTimesheetReminderCountOrderByAggregateInput
+    _max?: EngagementTimesheetReminderMaxOrderByAggregateInput
+    _min?: EngagementTimesheetReminderMinOrderByAggregateInput
+  }
+
+  export type EngagementTimesheetReminderScalarWhereWithAggregatesInput = {
+    AND?: EngagementTimesheetReminderScalarWhereWithAggregatesInput | EngagementTimesheetReminderScalarWhereWithAggregatesInput[]
+    OR?: EngagementTimesheetReminderScalarWhereWithAggregatesInput[]
+    NOT?: EngagementTimesheetReminderScalarWhereWithAggregatesInput | EngagementTimesheetReminderScalarWhereWithAggregatesInput[]
+    id?: StringWithAggregatesFilter<"EngagementTimesheetReminder"> | string
+    engagementAssignmentId?: StringWithAggregatesFilter<"EngagementTimesheetReminder"> | string
+    type?: EnumTimesheetReminderTypeWithAggregatesFilter<"EngagementTimesheetReminder"> | $Enums.TimesheetReminderType
+    fromDate?: DateTimeNullableWithAggregatesFilter<"EngagementTimesheetReminder"> | Date | string | null
+    toDate?: DateTimeNullableWithAggregatesFilter<"EngagementTimesheetReminder"> | Date | string | null
+    sentAt?: DateTimeWithAggregatesFilter<"EngagementTimesheetReminder"> | Date | string
+    sentBy?: StringNullableWithAggregatesFilter<"EngagementTimesheetReminder"> | string | null
   }
 
   export type EngagementCreateInput = {
@@ -16771,6 +19857,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackCreateNestedManyWithoutAssignmentInput
     memberExperiences?: MemberExperienceCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentUncheckedCreateInput = {
@@ -16799,6 +19886,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackUncheckedCreateNestedManyWithoutAssignmentInput
     memberExperiences?: MemberExperienceUncheckedCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentUpdateInput = {
@@ -16827,6 +19915,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackUpdateManyWithoutAssignmentNestedInput
     memberExperiences?: MemberExperienceUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentUncheckedUpdateInput = {
@@ -16855,6 +19944,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackUncheckedUpdateManyWithoutAssignmentNestedInput
     memberExperiences?: MemberExperienceUncheckedUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentCreateManyInput = {
@@ -17109,11 +20199,13 @@ export namespace Prisma {
     priority?: $Enums.LeadPriority | null
     additionalRequirements?: string | null
     status?: $Enums.EngagementLeadStatus
+    rejectionReason?: string | null
     convertedEngagementId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     updatedBy?: string | null
     notes?: EngagementLeadNoteCreateNestedManyWithoutLeadInput
+    calculations?: EngagementLeadCalculationCreateNestedManyWithoutLeadInput
   }
 
   export type EngagementLeadUncheckedCreateInput = {
@@ -17142,11 +20234,13 @@ export namespace Prisma {
     priority?: $Enums.LeadPriority | null
     additionalRequirements?: string | null
     status?: $Enums.EngagementLeadStatus
+    rejectionReason?: string | null
     convertedEngagementId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     updatedBy?: string | null
     notes?: EngagementLeadNoteUncheckedCreateNestedManyWithoutLeadInput
+    calculations?: EngagementLeadCalculationUncheckedCreateNestedManyWithoutLeadInput
   }
 
   export type EngagementLeadUpdateInput = {
@@ -17175,11 +20269,13 @@ export namespace Prisma {
     priority?: NullableEnumLeadPriorityFieldUpdateOperationsInput | $Enums.LeadPriority | null
     additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
+    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: EngagementLeadNoteUpdateManyWithoutLeadNestedInput
+    calculations?: EngagementLeadCalculationUpdateManyWithoutLeadNestedInput
   }
 
   export type EngagementLeadUncheckedUpdateInput = {
@@ -17208,11 +20304,13 @@ export namespace Prisma {
     priority?: NullableEnumLeadPriorityFieldUpdateOperationsInput | $Enums.LeadPriority | null
     additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
+    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
     notes?: EngagementLeadNoteUncheckedUpdateManyWithoutLeadNestedInput
+    calculations?: EngagementLeadCalculationUncheckedUpdateManyWithoutLeadNestedInput
   }
 
   export type EngagementLeadCreateManyInput = {
@@ -17241,6 +20339,7 @@ export namespace Prisma {
     priority?: $Enums.LeadPriority | null
     additionalRequirements?: string | null
     status?: $Enums.EngagementLeadStatus
+    rejectionReason?: string | null
     convertedEngagementId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -17273,6 +20372,7 @@ export namespace Prisma {
     priority?: NullableEnumLeadPriorityFieldUpdateOperationsInput | $Enums.LeadPriority | null
     additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
+    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -17305,6 +20405,7 @@ export namespace Prisma {
     priority?: NullableEnumLeadPriorityFieldUpdateOperationsInput | $Enums.LeadPriority | null
     additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
+    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -17366,6 +20467,145 @@ export namespace Prisma {
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
+  export type EngagementLeadCalculationCreateInput = {
+    id?: string
+    memberName?: string | null
+    accountName?: string | null
+    smu?: string | null
+    costTransferPercent?: Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: Decimal | DecimalJsLike | number | string | null
+    referral?: boolean
+    memberInputField?: $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: Decimal | DecimalJsLike | number | string | null
+    createdAt?: Date | string
+    createdBy?: string | null
+    updatedAt?: Date | string
+    updatedBy?: string | null
+    lead?: EngagementLeadCreateNestedOneWithoutCalculationsInput
+  }
+
+  export type EngagementLeadCalculationUncheckedCreateInput = {
+    id?: string
+    engagementLeadId?: string | null
+    memberName?: string | null
+    accountName?: string | null
+    smu?: string | null
+    costTransferPercent?: Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: Decimal | DecimalJsLike | number | string | null
+    referral?: boolean
+    memberInputField?: $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: Decimal | DecimalJsLike | number | string | null
+    createdAt?: Date | string
+    createdBy?: string | null
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
+  export type EngagementLeadCalculationUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    memberName?: NullableStringFieldUpdateOperationsInput | string | null
+    accountName?: NullableStringFieldUpdateOperationsInput | string | null
+    smu?: NullableStringFieldUpdateOperationsInput | string | null
+    costTransferPercent?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    referral?: BoolFieldUpdateOperationsInput | boolean
+    memberInputField?: NullableEnumLeadCalculationMemberInputFieldUpdateOperationsInput | $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: NullableEnumLeadCalculationCommercialInputFieldUpdateOperationsInput | $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    lead?: EngagementLeadUpdateOneWithoutCalculationsNestedInput
+  }
+
+  export type EngagementLeadCalculationUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    engagementLeadId?: NullableStringFieldUpdateOperationsInput | string | null
+    memberName?: NullableStringFieldUpdateOperationsInput | string | null
+    accountName?: NullableStringFieldUpdateOperationsInput | string | null
+    smu?: NullableStringFieldUpdateOperationsInput | string | null
+    costTransferPercent?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    referral?: BoolFieldUpdateOperationsInput | boolean
+    memberInputField?: NullableEnumLeadCalculationMemberInputFieldUpdateOperationsInput | $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: NullableEnumLeadCalculationCommercialInputFieldUpdateOperationsInput | $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementLeadCalculationCreateManyInput = {
+    id?: string
+    engagementLeadId?: string | null
+    memberName?: string | null
+    accountName?: string | null
+    smu?: string | null
+    costTransferPercent?: Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: Decimal | DecimalJsLike | number | string | null
+    referral?: boolean
+    memberInputField?: $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: Decimal | DecimalJsLike | number | string | null
+    createdAt?: Date | string
+    createdBy?: string | null
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
+  export type EngagementLeadCalculationUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    memberName?: NullableStringFieldUpdateOperationsInput | string | null
+    accountName?: NullableStringFieldUpdateOperationsInput | string | null
+    smu?: NullableStringFieldUpdateOperationsInput | string | null
+    costTransferPercent?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    referral?: BoolFieldUpdateOperationsInput | boolean
+    memberInputField?: NullableEnumLeadCalculationMemberInputFieldUpdateOperationsInput | $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: NullableEnumLeadCalculationCommercialInputFieldUpdateOperationsInput | $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementLeadCalculationUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    engagementLeadId?: NullableStringFieldUpdateOperationsInput | string | null
+    memberName?: NullableStringFieldUpdateOperationsInput | string | null
+    accountName?: NullableStringFieldUpdateOperationsInput | string | null
+    smu?: NullableStringFieldUpdateOperationsInput | string | null
+    costTransferPercent?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    referral?: BoolFieldUpdateOperationsInput | boolean
+    memberInputField?: NullableEnumLeadCalculationMemberInputFieldUpdateOperationsInput | $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: NullableEnumLeadCalculationCommercialInputFieldUpdateOperationsInput | $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
   export type EngagementTimesheetEntryCreateInput = {
     id?: string
     workDate: Date | string
@@ -17379,6 +20619,10 @@ export namespace Prisma {
     approvedByHandle?: string | null
     approvalComment?: string | null
     reopenedAt?: Date | string | null
+    returnedAt?: Date | string | null
+    returnedBy?: string | null
+    returnedByHandle?: string | null
+    returnComment?: string | null
     paidPaymentReference?: string | null
     paidAt?: Date | string | null
     createdAt?: Date | string
@@ -17403,6 +20647,10 @@ export namespace Prisma {
     approvedByHandle?: string | null
     approvalComment?: string | null
     reopenedAt?: Date | string | null
+    returnedAt?: Date | string | null
+    returnedBy?: string | null
+    returnedByHandle?: string | null
+    returnComment?: string | null
     paidPaymentReference?: string | null
     paidAt?: Date | string | null
     createdAt?: Date | string
@@ -17425,6 +20673,10 @@ export namespace Prisma {
     approvedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
     approvalComment?: NullableStringFieldUpdateOperationsInput | string | null
     reopenedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    returnedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
+    returnComment?: NullableStringFieldUpdateOperationsInput | string | null
     paidPaymentReference?: NullableStringFieldUpdateOperationsInput | string | null
     paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -17449,6 +20701,10 @@ export namespace Prisma {
     approvedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
     approvalComment?: NullableStringFieldUpdateOperationsInput | string | null
     reopenedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    returnedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
+    returnComment?: NullableStringFieldUpdateOperationsInput | string | null
     paidPaymentReference?: NullableStringFieldUpdateOperationsInput | string | null
     paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -17472,6 +20728,10 @@ export namespace Prisma {
     approvedByHandle?: string | null
     approvalComment?: string | null
     reopenedAt?: Date | string | null
+    returnedAt?: Date | string | null
+    returnedBy?: string | null
+    returnedByHandle?: string | null
+    returnComment?: string | null
     paidPaymentReference?: string | null
     paidAt?: Date | string | null
     createdAt?: Date | string
@@ -17493,6 +20753,10 @@ export namespace Prisma {
     approvedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
     approvalComment?: NullableStringFieldUpdateOperationsInput | string | null
     reopenedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    returnedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
+    returnComment?: NullableStringFieldUpdateOperationsInput | string | null
     paidPaymentReference?: NullableStringFieldUpdateOperationsInput | string | null
     paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -17515,6 +20779,10 @@ export namespace Prisma {
     approvedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
     approvalComment?: NullableStringFieldUpdateOperationsInput | string | null
     reopenedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    returnedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
+    returnComment?: NullableStringFieldUpdateOperationsInput | string | null
     paidPaymentReference?: NullableStringFieldUpdateOperationsInput | string | null
     paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -17700,6 +20968,75 @@ export namespace Prisma {
     createdBy?: StringFieldUpdateOperationsInput | string
     removedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     removedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementTimesheetReminderCreateInput = {
+    id?: string
+    type: $Enums.TimesheetReminderType
+    fromDate?: Date | string | null
+    toDate?: Date | string | null
+    sentAt?: Date | string
+    sentBy?: string | null
+    assignment: EngagementAssignmentCreateNestedOneWithoutTimesheetRemindersInput
+  }
+
+  export type EngagementTimesheetReminderUncheckedCreateInput = {
+    id?: string
+    engagementAssignmentId: string
+    type: $Enums.TimesheetReminderType
+    fromDate?: Date | string | null
+    toDate?: Date | string | null
+    sentAt?: Date | string
+    sentBy?: string | null
+  }
+
+  export type EngagementTimesheetReminderUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumTimesheetReminderTypeFieldUpdateOperationsInput | $Enums.TimesheetReminderType
+    fromDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    toDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sentBy?: NullableStringFieldUpdateOperationsInput | string | null
+    assignment?: EngagementAssignmentUpdateOneRequiredWithoutTimesheetRemindersNestedInput
+  }
+
+  export type EngagementTimesheetReminderUncheckedUpdateInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    engagementAssignmentId?: StringFieldUpdateOperationsInput | string
+    type?: EnumTimesheetReminderTypeFieldUpdateOperationsInput | $Enums.TimesheetReminderType
+    fromDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    toDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sentBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementTimesheetReminderCreateManyInput = {
+    id?: string
+    engagementAssignmentId: string
+    type: $Enums.TimesheetReminderType
+    fromDate?: Date | string | null
+    toDate?: Date | string | null
+    sentAt?: Date | string
+    sentBy?: string | null
+  }
+
+  export type EngagementTimesheetReminderUpdateManyMutationInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumTimesheetReminderTypeFieldUpdateOperationsInput | $Enums.TimesheetReminderType
+    fromDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    toDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sentBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementTimesheetReminderUncheckedUpdateManyInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    engagementAssignmentId?: StringFieldUpdateOperationsInput | string
+    type?: EnumTimesheetReminderTypeFieldUpdateOperationsInput | $Enums.TimesheetReminderType
+    fromDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    toDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sentBy?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type StringFilter<$PrismaModel = never> = {
@@ -18244,6 +21581,12 @@ export namespace Prisma {
     none?: EngagementTimesheetEntryWhereInput
   }
 
+  export type EngagementTimesheetReminderListRelationFilter = {
+    every?: EngagementTimesheetReminderWhereInput
+    some?: EngagementTimesheetReminderWhereInput
+    none?: EngagementTimesheetReminderWhereInput
+  }
+
   export type EngagementFeedbackOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
@@ -18253,6 +21596,10 @@ export namespace Prisma {
   }
 
   export type EngagementTimesheetEntryOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type EngagementTimesheetReminderOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -18533,7 +21880,17 @@ export namespace Prisma {
     none?: EngagementLeadNoteWhereInput
   }
 
+  export type EngagementLeadCalculationListRelationFilter = {
+    every?: EngagementLeadCalculationWhereInput
+    some?: EngagementLeadCalculationWhereInput
+    none?: EngagementLeadCalculationWhereInput
+  }
+
   export type EngagementLeadNoteOrderByRelationAggregateInput = {
+    _count?: SortOrder
+  }
+
+  export type EngagementLeadCalculationOrderByRelationAggregateInput = {
     _count?: SortOrder
   }
 
@@ -18563,6 +21920,7 @@ export namespace Prisma {
     priority?: SortOrder
     additionalRequirements?: SortOrder
     status?: SortOrder
+    rejectionReason?: SortOrder
     convertedEngagementId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -18600,6 +21958,7 @@ export namespace Prisma {
     priority?: SortOrder
     additionalRequirements?: SortOrder
     status?: SortOrder
+    rejectionReason?: SortOrder
     convertedEngagementId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -18631,6 +21990,7 @@ export namespace Prisma {
     priority?: SortOrder
     additionalRequirements?: SortOrder
     status?: SortOrder
+    rejectionReason?: SortOrder
     convertedEngagementId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -18754,6 +22114,148 @@ export namespace Prisma {
     createdBy?: SortOrder
   }
 
+  export type DecimalNullableFilter<$PrismaModel = never> = {
+    equals?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel> | null
+    in?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel> | null
+    notIn?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel> | null
+    lt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    lte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    gt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    gte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    not?: NestedDecimalNullableFilter<$PrismaModel> | Decimal | DecimalJsLike | number | string | null
+  }
+
+  export type EnumLeadCalculationMemberInputNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.LeadCalculationMemberInput | EnumLeadCalculationMemberInputFieldRefInput<$PrismaModel> | null
+    in?: $Enums.LeadCalculationMemberInput[] | ListEnumLeadCalculationMemberInputFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.LeadCalculationMemberInput[] | ListEnumLeadCalculationMemberInputFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumLeadCalculationMemberInputNullableFilter<$PrismaModel> | $Enums.LeadCalculationMemberInput | null
+  }
+
+  export type EnumLeadCalculationCommercialInputNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.LeadCalculationCommercialInput | EnumLeadCalculationCommercialInputFieldRefInput<$PrismaModel> | null
+    in?: $Enums.LeadCalculationCommercialInput[] | ListEnumLeadCalculationCommercialInputFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.LeadCalculationCommercialInput[] | ListEnumLeadCalculationCommercialInputFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumLeadCalculationCommercialInputNullableFilter<$PrismaModel> | $Enums.LeadCalculationCommercialInput | null
+  }
+
+  export type EngagementLeadNullableScalarRelationFilter = {
+    is?: EngagementLeadWhereInput | null
+    isNot?: EngagementLeadWhereInput | null
+  }
+
+  export type EngagementLeadCalculationCountOrderByAggregateInput = {
+    id?: SortOrder
+    engagementLeadId?: SortOrder
+    memberName?: SortOrder
+    accountName?: SortOrder
+    smu?: SortOrder
+    costTransferPercent?: SortOrder
+    durationWeeks?: SortOrder
+    hoursPerDay?: SortOrder
+    referral?: SortOrder
+    memberInputField?: SortOrder
+    memberInputValue?: SortOrder
+    commercialInputField?: SortOrder
+    commercialInputValue?: SortOrder
+    createdAt?: SortOrder
+    createdBy?: SortOrder
+    updatedAt?: SortOrder
+    updatedBy?: SortOrder
+  }
+
+  export type EngagementLeadCalculationAvgOrderByAggregateInput = {
+    costTransferPercent?: SortOrder
+    durationWeeks?: SortOrder
+    hoursPerDay?: SortOrder
+    memberInputValue?: SortOrder
+    commercialInputValue?: SortOrder
+  }
+
+  export type EngagementLeadCalculationMaxOrderByAggregateInput = {
+    id?: SortOrder
+    engagementLeadId?: SortOrder
+    memberName?: SortOrder
+    accountName?: SortOrder
+    smu?: SortOrder
+    costTransferPercent?: SortOrder
+    durationWeeks?: SortOrder
+    hoursPerDay?: SortOrder
+    referral?: SortOrder
+    memberInputField?: SortOrder
+    memberInputValue?: SortOrder
+    commercialInputField?: SortOrder
+    commercialInputValue?: SortOrder
+    createdAt?: SortOrder
+    createdBy?: SortOrder
+    updatedAt?: SortOrder
+    updatedBy?: SortOrder
+  }
+
+  export type EngagementLeadCalculationMinOrderByAggregateInput = {
+    id?: SortOrder
+    engagementLeadId?: SortOrder
+    memberName?: SortOrder
+    accountName?: SortOrder
+    smu?: SortOrder
+    costTransferPercent?: SortOrder
+    durationWeeks?: SortOrder
+    hoursPerDay?: SortOrder
+    referral?: SortOrder
+    memberInputField?: SortOrder
+    memberInputValue?: SortOrder
+    commercialInputField?: SortOrder
+    commercialInputValue?: SortOrder
+    createdAt?: SortOrder
+    createdBy?: SortOrder
+    updatedAt?: SortOrder
+    updatedBy?: SortOrder
+  }
+
+  export type EngagementLeadCalculationSumOrderByAggregateInput = {
+    costTransferPercent?: SortOrder
+    durationWeeks?: SortOrder
+    hoursPerDay?: SortOrder
+    memberInputValue?: SortOrder
+    commercialInputValue?: SortOrder
+  }
+
+  export type DecimalNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel> | null
+    in?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel> | null
+    notIn?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel> | null
+    lt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    lte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    gt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    gte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    not?: NestedDecimalNullableWithAggregatesFilter<$PrismaModel> | Decimal | DecimalJsLike | number | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedDecimalNullableFilter<$PrismaModel>
+    _sum?: NestedDecimalNullableFilter<$PrismaModel>
+    _min?: NestedDecimalNullableFilter<$PrismaModel>
+    _max?: NestedDecimalNullableFilter<$PrismaModel>
+  }
+
+  export type EnumLeadCalculationMemberInputNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.LeadCalculationMemberInput | EnumLeadCalculationMemberInputFieldRefInput<$PrismaModel> | null
+    in?: $Enums.LeadCalculationMemberInput[] | ListEnumLeadCalculationMemberInputFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.LeadCalculationMemberInput[] | ListEnumLeadCalculationMemberInputFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumLeadCalculationMemberInputNullableWithAggregatesFilter<$PrismaModel> | $Enums.LeadCalculationMemberInput | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedEnumLeadCalculationMemberInputNullableFilter<$PrismaModel>
+    _max?: NestedEnumLeadCalculationMemberInputNullableFilter<$PrismaModel>
+  }
+
+  export type EnumLeadCalculationCommercialInputNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.LeadCalculationCommercialInput | EnumLeadCalculationCommercialInputFieldRefInput<$PrismaModel> | null
+    in?: $Enums.LeadCalculationCommercialInput[] | ListEnumLeadCalculationCommercialInputFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.LeadCalculationCommercialInput[] | ListEnumLeadCalculationCommercialInputFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumLeadCalculationCommercialInputNullableWithAggregatesFilter<$PrismaModel> | $Enums.LeadCalculationCommercialInput | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedEnumLeadCalculationCommercialInputNullableFilter<$PrismaModel>
+    _max?: NestedEnumLeadCalculationCommercialInputNullableFilter<$PrismaModel>
+  }
+
   export type DecimalFilter<$PrismaModel = never> = {
     equals?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
     in?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel>
@@ -18791,6 +22293,10 @@ export namespace Prisma {
     approvedByHandle?: SortOrder
     approvalComment?: SortOrder
     reopenedAt?: SortOrder
+    returnedAt?: SortOrder
+    returnedBy?: SortOrder
+    returnedByHandle?: SortOrder
+    returnComment?: SortOrder
     paidPaymentReference?: SortOrder
     paidAt?: SortOrder
     createdAt?: SortOrder
@@ -18817,6 +22323,10 @@ export namespace Prisma {
     approvedByHandle?: SortOrder
     approvalComment?: SortOrder
     reopenedAt?: SortOrder
+    returnedAt?: SortOrder
+    returnedBy?: SortOrder
+    returnedByHandle?: SortOrder
+    returnComment?: SortOrder
     paidPaymentReference?: SortOrder
     paidAt?: SortOrder
     createdAt?: SortOrder
@@ -18839,6 +22349,10 @@ export namespace Prisma {
     approvedByHandle?: SortOrder
     approvalComment?: SortOrder
     reopenedAt?: SortOrder
+    returnedAt?: SortOrder
+    returnedBy?: SortOrder
+    returnedByHandle?: SortOrder
+    returnComment?: SortOrder
     paidPaymentReference?: SortOrder
     paidAt?: SortOrder
     createdAt?: SortOrder
@@ -19030,6 +22544,53 @@ export namespace Prisma {
     createdBy?: SortOrder
     removedAt?: SortOrder
     removedBy?: SortOrder
+  }
+
+  export type EnumTimesheetReminderTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.TimesheetReminderType | EnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumTimesheetReminderTypeFilter<$PrismaModel> | $Enums.TimesheetReminderType
+  }
+
+  export type EngagementTimesheetReminderCountOrderByAggregateInput = {
+    id?: SortOrder
+    engagementAssignmentId?: SortOrder
+    type?: SortOrder
+    fromDate?: SortOrder
+    toDate?: SortOrder
+    sentAt?: SortOrder
+    sentBy?: SortOrder
+  }
+
+  export type EngagementTimesheetReminderMaxOrderByAggregateInput = {
+    id?: SortOrder
+    engagementAssignmentId?: SortOrder
+    type?: SortOrder
+    fromDate?: SortOrder
+    toDate?: SortOrder
+    sentAt?: SortOrder
+    sentBy?: SortOrder
+  }
+
+  export type EngagementTimesheetReminderMinOrderByAggregateInput = {
+    id?: SortOrder
+    engagementAssignmentId?: SortOrder
+    type?: SortOrder
+    fromDate?: SortOrder
+    toDate?: SortOrder
+    sentAt?: SortOrder
+    sentBy?: SortOrder
+  }
+
+  export type EnumTimesheetReminderTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.TimesheetReminderType | EnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumTimesheetReminderTypeWithAggregatesFilter<$PrismaModel> | $Enums.TimesheetReminderType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumTimesheetReminderTypeFilter<$PrismaModel>
+    _max?: NestedEnumTimesheetReminderTypeFilter<$PrismaModel>
   }
 
   export type EngagementCreatetimeZonesInput = {
@@ -19329,6 +22890,13 @@ export namespace Prisma {
     connect?: EngagementTimesheetEntryWhereUniqueInput | EngagementTimesheetEntryWhereUniqueInput[]
   }
 
+  export type EngagementTimesheetReminderCreateNestedManyWithoutAssignmentInput = {
+    create?: XOR<EngagementTimesheetReminderCreateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput> | EngagementTimesheetReminderCreateWithoutAssignmentInput[] | EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput[]
+    connectOrCreate?: EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput | EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput[]
+    createMany?: EngagementTimesheetReminderCreateManyAssignmentInputEnvelope
+    connect?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+  }
+
   export type EngagementFeedbackUncheckedCreateNestedManyWithoutAssignmentInput = {
     create?: XOR<EngagementFeedbackCreateWithoutAssignmentInput, EngagementFeedbackUncheckedCreateWithoutAssignmentInput> | EngagementFeedbackCreateWithoutAssignmentInput[] | EngagementFeedbackUncheckedCreateWithoutAssignmentInput[]
     connectOrCreate?: EngagementFeedbackCreateOrConnectWithoutAssignmentInput | EngagementFeedbackCreateOrConnectWithoutAssignmentInput[]
@@ -19348,6 +22916,13 @@ export namespace Prisma {
     connectOrCreate?: EngagementTimesheetEntryCreateOrConnectWithoutAssignmentInput | EngagementTimesheetEntryCreateOrConnectWithoutAssignmentInput[]
     createMany?: EngagementTimesheetEntryCreateManyAssignmentInputEnvelope
     connect?: EngagementTimesheetEntryWhereUniqueInput | EngagementTimesheetEntryWhereUniqueInput[]
+  }
+
+  export type EngagementTimesheetReminderUncheckedCreateNestedManyWithoutAssignmentInput = {
+    create?: XOR<EngagementTimesheetReminderCreateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput> | EngagementTimesheetReminderCreateWithoutAssignmentInput[] | EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput[]
+    connectOrCreate?: EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput | EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput[]
+    createMany?: EngagementTimesheetReminderCreateManyAssignmentInputEnvelope
+    connect?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
   }
 
   export type EnumAssignmentStatusFieldUpdateOperationsInput = {
@@ -19420,6 +22995,20 @@ export namespace Prisma {
     deleteMany?: EngagementTimesheetEntryScalarWhereInput | EngagementTimesheetEntryScalarWhereInput[]
   }
 
+  export type EngagementTimesheetReminderUpdateManyWithoutAssignmentNestedInput = {
+    create?: XOR<EngagementTimesheetReminderCreateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput> | EngagementTimesheetReminderCreateWithoutAssignmentInput[] | EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput[]
+    connectOrCreate?: EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput | EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput[]
+    upsert?: EngagementTimesheetReminderUpsertWithWhereUniqueWithoutAssignmentInput | EngagementTimesheetReminderUpsertWithWhereUniqueWithoutAssignmentInput[]
+    createMany?: EngagementTimesheetReminderCreateManyAssignmentInputEnvelope
+    set?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    disconnect?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    delete?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    connect?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    update?: EngagementTimesheetReminderUpdateWithWhereUniqueWithoutAssignmentInput | EngagementTimesheetReminderUpdateWithWhereUniqueWithoutAssignmentInput[]
+    updateMany?: EngagementTimesheetReminderUpdateManyWithWhereWithoutAssignmentInput | EngagementTimesheetReminderUpdateManyWithWhereWithoutAssignmentInput[]
+    deleteMany?: EngagementTimesheetReminderScalarWhereInput | EngagementTimesheetReminderScalarWhereInput[]
+  }
+
   export type EngagementFeedbackUncheckedUpdateManyWithoutAssignmentNestedInput = {
     create?: XOR<EngagementFeedbackCreateWithoutAssignmentInput, EngagementFeedbackUncheckedCreateWithoutAssignmentInput> | EngagementFeedbackCreateWithoutAssignmentInput[] | EngagementFeedbackUncheckedCreateWithoutAssignmentInput[]
     connectOrCreate?: EngagementFeedbackCreateOrConnectWithoutAssignmentInput | EngagementFeedbackCreateOrConnectWithoutAssignmentInput[]
@@ -19462,6 +23051,20 @@ export namespace Prisma {
     deleteMany?: EngagementTimesheetEntryScalarWhereInput | EngagementTimesheetEntryScalarWhereInput[]
   }
 
+  export type EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentNestedInput = {
+    create?: XOR<EngagementTimesheetReminderCreateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput> | EngagementTimesheetReminderCreateWithoutAssignmentInput[] | EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput[]
+    connectOrCreate?: EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput | EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput[]
+    upsert?: EngagementTimesheetReminderUpsertWithWhereUniqueWithoutAssignmentInput | EngagementTimesheetReminderUpsertWithWhereUniqueWithoutAssignmentInput[]
+    createMany?: EngagementTimesheetReminderCreateManyAssignmentInputEnvelope
+    set?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    disconnect?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    delete?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    connect?: EngagementTimesheetReminderWhereUniqueInput | EngagementTimesheetReminderWhereUniqueInput[]
+    update?: EngagementTimesheetReminderUpdateWithWhereUniqueWithoutAssignmentInput | EngagementTimesheetReminderUpdateWithWhereUniqueWithoutAssignmentInput[]
+    updateMany?: EngagementTimesheetReminderUpdateManyWithWhereWithoutAssignmentInput | EngagementTimesheetReminderUpdateManyWithWhereWithoutAssignmentInput[]
+    deleteMany?: EngagementTimesheetReminderScalarWhereInput | EngagementTimesheetReminderScalarWhereInput[]
+  }
+
   export type EngagementAssignmentCreateNestedOneWithoutFeedbackInput = {
     create?: XOR<EngagementAssignmentCreateWithoutFeedbackInput, EngagementAssignmentUncheckedCreateWithoutFeedbackInput>
     connectOrCreate?: EngagementAssignmentCreateOrConnectWithoutFeedbackInput
@@ -19501,11 +23104,25 @@ export namespace Prisma {
     connect?: EngagementLeadNoteWhereUniqueInput | EngagementLeadNoteWhereUniqueInput[]
   }
 
+  export type EngagementLeadCalculationCreateNestedManyWithoutLeadInput = {
+    create?: XOR<EngagementLeadCalculationCreateWithoutLeadInput, EngagementLeadCalculationUncheckedCreateWithoutLeadInput> | EngagementLeadCalculationCreateWithoutLeadInput[] | EngagementLeadCalculationUncheckedCreateWithoutLeadInput[]
+    connectOrCreate?: EngagementLeadCalculationCreateOrConnectWithoutLeadInput | EngagementLeadCalculationCreateOrConnectWithoutLeadInput[]
+    createMany?: EngagementLeadCalculationCreateManyLeadInputEnvelope
+    connect?: EngagementLeadCalculationWhereUniqueInput | EngagementLeadCalculationWhereUniqueInput[]
+  }
+
   export type EngagementLeadNoteUncheckedCreateNestedManyWithoutLeadInput = {
     create?: XOR<EngagementLeadNoteCreateWithoutLeadInput, EngagementLeadNoteUncheckedCreateWithoutLeadInput> | EngagementLeadNoteCreateWithoutLeadInput[] | EngagementLeadNoteUncheckedCreateWithoutLeadInput[]
     connectOrCreate?: EngagementLeadNoteCreateOrConnectWithoutLeadInput | EngagementLeadNoteCreateOrConnectWithoutLeadInput[]
     createMany?: EngagementLeadNoteCreateManyLeadInputEnvelope
     connect?: EngagementLeadNoteWhereUniqueInput | EngagementLeadNoteWhereUniqueInput[]
+  }
+
+  export type EngagementLeadCalculationUncheckedCreateNestedManyWithoutLeadInput = {
+    create?: XOR<EngagementLeadCalculationCreateWithoutLeadInput, EngagementLeadCalculationUncheckedCreateWithoutLeadInput> | EngagementLeadCalculationCreateWithoutLeadInput[] | EngagementLeadCalculationUncheckedCreateWithoutLeadInput[]
+    connectOrCreate?: EngagementLeadCalculationCreateOrConnectWithoutLeadInput | EngagementLeadCalculationCreateOrConnectWithoutLeadInput[]
+    createMany?: EngagementLeadCalculationCreateManyLeadInputEnvelope
+    connect?: EngagementLeadCalculationWhereUniqueInput | EngagementLeadCalculationWhereUniqueInput[]
   }
 
   export type EnumEngagementLeadTypeFieldUpdateOperationsInput = {
@@ -19563,6 +23180,20 @@ export namespace Prisma {
     deleteMany?: EngagementLeadNoteScalarWhereInput | EngagementLeadNoteScalarWhereInput[]
   }
 
+  export type EngagementLeadCalculationUpdateManyWithoutLeadNestedInput = {
+    create?: XOR<EngagementLeadCalculationCreateWithoutLeadInput, EngagementLeadCalculationUncheckedCreateWithoutLeadInput> | EngagementLeadCalculationCreateWithoutLeadInput[] | EngagementLeadCalculationUncheckedCreateWithoutLeadInput[]
+    connectOrCreate?: EngagementLeadCalculationCreateOrConnectWithoutLeadInput | EngagementLeadCalculationCreateOrConnectWithoutLeadInput[]
+    upsert?: EngagementLeadCalculationUpsertWithWhereUniqueWithoutLeadInput | EngagementLeadCalculationUpsertWithWhereUniqueWithoutLeadInput[]
+    createMany?: EngagementLeadCalculationCreateManyLeadInputEnvelope
+    set?: EngagementLeadCalculationWhereUniqueInput | EngagementLeadCalculationWhereUniqueInput[]
+    disconnect?: EngagementLeadCalculationWhereUniqueInput | EngagementLeadCalculationWhereUniqueInput[]
+    delete?: EngagementLeadCalculationWhereUniqueInput | EngagementLeadCalculationWhereUniqueInput[]
+    connect?: EngagementLeadCalculationWhereUniqueInput | EngagementLeadCalculationWhereUniqueInput[]
+    update?: EngagementLeadCalculationUpdateWithWhereUniqueWithoutLeadInput | EngagementLeadCalculationUpdateWithWhereUniqueWithoutLeadInput[]
+    updateMany?: EngagementLeadCalculationUpdateManyWithWhereWithoutLeadInput | EngagementLeadCalculationUpdateManyWithWhereWithoutLeadInput[]
+    deleteMany?: EngagementLeadCalculationScalarWhereInput | EngagementLeadCalculationScalarWhereInput[]
+  }
+
   export type EngagementLeadNoteUncheckedUpdateManyWithoutLeadNestedInput = {
     create?: XOR<EngagementLeadNoteCreateWithoutLeadInput, EngagementLeadNoteUncheckedCreateWithoutLeadInput> | EngagementLeadNoteCreateWithoutLeadInput[] | EngagementLeadNoteUncheckedCreateWithoutLeadInput[]
     connectOrCreate?: EngagementLeadNoteCreateOrConnectWithoutLeadInput | EngagementLeadNoteCreateOrConnectWithoutLeadInput[]
@@ -19577,6 +23208,20 @@ export namespace Prisma {
     deleteMany?: EngagementLeadNoteScalarWhereInput | EngagementLeadNoteScalarWhereInput[]
   }
 
+  export type EngagementLeadCalculationUncheckedUpdateManyWithoutLeadNestedInput = {
+    create?: XOR<EngagementLeadCalculationCreateWithoutLeadInput, EngagementLeadCalculationUncheckedCreateWithoutLeadInput> | EngagementLeadCalculationCreateWithoutLeadInput[] | EngagementLeadCalculationUncheckedCreateWithoutLeadInput[]
+    connectOrCreate?: EngagementLeadCalculationCreateOrConnectWithoutLeadInput | EngagementLeadCalculationCreateOrConnectWithoutLeadInput[]
+    upsert?: EngagementLeadCalculationUpsertWithWhereUniqueWithoutLeadInput | EngagementLeadCalculationUpsertWithWhereUniqueWithoutLeadInput[]
+    createMany?: EngagementLeadCalculationCreateManyLeadInputEnvelope
+    set?: EngagementLeadCalculationWhereUniqueInput | EngagementLeadCalculationWhereUniqueInput[]
+    disconnect?: EngagementLeadCalculationWhereUniqueInput | EngagementLeadCalculationWhereUniqueInput[]
+    delete?: EngagementLeadCalculationWhereUniqueInput | EngagementLeadCalculationWhereUniqueInput[]
+    connect?: EngagementLeadCalculationWhereUniqueInput | EngagementLeadCalculationWhereUniqueInput[]
+    update?: EngagementLeadCalculationUpdateWithWhereUniqueWithoutLeadInput | EngagementLeadCalculationUpdateWithWhereUniqueWithoutLeadInput[]
+    updateMany?: EngagementLeadCalculationUpdateManyWithWhereWithoutLeadInput | EngagementLeadCalculationUpdateManyWithWhereWithoutLeadInput[]
+    deleteMany?: EngagementLeadCalculationScalarWhereInput | EngagementLeadCalculationScalarWhereInput[]
+  }
+
   export type EngagementLeadCreateNestedOneWithoutNotesInput = {
     create?: XOR<EngagementLeadCreateWithoutNotesInput, EngagementLeadUncheckedCreateWithoutNotesInput>
     connectOrCreate?: EngagementLeadCreateOrConnectWithoutNotesInput
@@ -19589,6 +23234,38 @@ export namespace Prisma {
     upsert?: EngagementLeadUpsertWithoutNotesInput
     connect?: EngagementLeadWhereUniqueInput
     update?: XOR<XOR<EngagementLeadUpdateToOneWithWhereWithoutNotesInput, EngagementLeadUpdateWithoutNotesInput>, EngagementLeadUncheckedUpdateWithoutNotesInput>
+  }
+
+  export type EngagementLeadCreateNestedOneWithoutCalculationsInput = {
+    create?: XOR<EngagementLeadCreateWithoutCalculationsInput, EngagementLeadUncheckedCreateWithoutCalculationsInput>
+    connectOrCreate?: EngagementLeadCreateOrConnectWithoutCalculationsInput
+    connect?: EngagementLeadWhereUniqueInput
+  }
+
+  export type NullableDecimalFieldUpdateOperationsInput = {
+    set?: Decimal | DecimalJsLike | number | string | null
+    increment?: Decimal | DecimalJsLike | number | string
+    decrement?: Decimal | DecimalJsLike | number | string
+    multiply?: Decimal | DecimalJsLike | number | string
+    divide?: Decimal | DecimalJsLike | number | string
+  }
+
+  export type NullableEnumLeadCalculationMemberInputFieldUpdateOperationsInput = {
+    set?: $Enums.LeadCalculationMemberInput | null
+  }
+
+  export type NullableEnumLeadCalculationCommercialInputFieldUpdateOperationsInput = {
+    set?: $Enums.LeadCalculationCommercialInput | null
+  }
+
+  export type EngagementLeadUpdateOneWithoutCalculationsNestedInput = {
+    create?: XOR<EngagementLeadCreateWithoutCalculationsInput, EngagementLeadUncheckedCreateWithoutCalculationsInput>
+    connectOrCreate?: EngagementLeadCreateOrConnectWithoutCalculationsInput
+    upsert?: EngagementLeadUpsertWithoutCalculationsInput
+    disconnect?: EngagementLeadWhereInput | boolean
+    delete?: EngagementLeadWhereInput | boolean
+    connect?: EngagementLeadWhereUniqueInput
+    update?: XOR<XOR<EngagementLeadUpdateToOneWithWhereWithoutCalculationsInput, EngagementLeadUpdateWithoutCalculationsInput>, EngagementLeadUncheckedUpdateWithoutCalculationsInput>
   }
 
   export type EngagementAssignmentCreateNestedOneWithoutTimesheetEntriesInput = {
@@ -19707,6 +23384,24 @@ export namespace Prisma {
     upsert?: EngagementUpsertWithoutManagersInput
     connect?: EngagementWhereUniqueInput
     update?: XOR<XOR<EngagementUpdateToOneWithWhereWithoutManagersInput, EngagementUpdateWithoutManagersInput>, EngagementUncheckedUpdateWithoutManagersInput>
+  }
+
+  export type EngagementAssignmentCreateNestedOneWithoutTimesheetRemindersInput = {
+    create?: XOR<EngagementAssignmentCreateWithoutTimesheetRemindersInput, EngagementAssignmentUncheckedCreateWithoutTimesheetRemindersInput>
+    connectOrCreate?: EngagementAssignmentCreateOrConnectWithoutTimesheetRemindersInput
+    connect?: EngagementAssignmentWhereUniqueInput
+  }
+
+  export type EnumTimesheetReminderTypeFieldUpdateOperationsInput = {
+    set?: $Enums.TimesheetReminderType
+  }
+
+  export type EngagementAssignmentUpdateOneRequiredWithoutTimesheetRemindersNestedInput = {
+    create?: XOR<EngagementAssignmentCreateWithoutTimesheetRemindersInput, EngagementAssignmentUncheckedCreateWithoutTimesheetRemindersInput>
+    connectOrCreate?: EngagementAssignmentCreateOrConnectWithoutTimesheetRemindersInput
+    upsert?: EngagementAssignmentUpsertWithoutTimesheetRemindersInput
+    connect?: EngagementAssignmentWhereUniqueInput
+    update?: XOR<XOR<EngagementAssignmentUpdateToOneWithWhereWithoutTimesheetRemindersInput, EngagementAssignmentUpdateWithoutTimesheetRemindersInput>, EngagementAssignmentUncheckedUpdateWithoutTimesheetRemindersInput>
   }
 
   export type NestedStringFilter<$PrismaModel = never> = {
@@ -20180,6 +23875,67 @@ export namespace Prisma {
     _max?: NestedEnumEngagementLeadStatusFilter<$PrismaModel>
   }
 
+  export type NestedDecimalNullableFilter<$PrismaModel = never> = {
+    equals?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel> | null
+    in?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel> | null
+    notIn?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel> | null
+    lt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    lte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    gt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    gte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    not?: NestedDecimalNullableFilter<$PrismaModel> | Decimal | DecimalJsLike | number | string | null
+  }
+
+  export type NestedEnumLeadCalculationMemberInputNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.LeadCalculationMemberInput | EnumLeadCalculationMemberInputFieldRefInput<$PrismaModel> | null
+    in?: $Enums.LeadCalculationMemberInput[] | ListEnumLeadCalculationMemberInputFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.LeadCalculationMemberInput[] | ListEnumLeadCalculationMemberInputFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumLeadCalculationMemberInputNullableFilter<$PrismaModel> | $Enums.LeadCalculationMemberInput | null
+  }
+
+  export type NestedEnumLeadCalculationCommercialInputNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.LeadCalculationCommercialInput | EnumLeadCalculationCommercialInputFieldRefInput<$PrismaModel> | null
+    in?: $Enums.LeadCalculationCommercialInput[] | ListEnumLeadCalculationCommercialInputFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.LeadCalculationCommercialInput[] | ListEnumLeadCalculationCommercialInputFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumLeadCalculationCommercialInputNullableFilter<$PrismaModel> | $Enums.LeadCalculationCommercialInput | null
+  }
+
+  export type NestedDecimalNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel> | null
+    in?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel> | null
+    notIn?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel> | null
+    lt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    lte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    gt?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    gte?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
+    not?: NestedDecimalNullableWithAggregatesFilter<$PrismaModel> | Decimal | DecimalJsLike | number | string | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _avg?: NestedDecimalNullableFilter<$PrismaModel>
+    _sum?: NestedDecimalNullableFilter<$PrismaModel>
+    _min?: NestedDecimalNullableFilter<$PrismaModel>
+    _max?: NestedDecimalNullableFilter<$PrismaModel>
+  }
+
+  export type NestedEnumLeadCalculationMemberInputNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.LeadCalculationMemberInput | EnumLeadCalculationMemberInputFieldRefInput<$PrismaModel> | null
+    in?: $Enums.LeadCalculationMemberInput[] | ListEnumLeadCalculationMemberInputFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.LeadCalculationMemberInput[] | ListEnumLeadCalculationMemberInputFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumLeadCalculationMemberInputNullableWithAggregatesFilter<$PrismaModel> | $Enums.LeadCalculationMemberInput | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedEnumLeadCalculationMemberInputNullableFilter<$PrismaModel>
+    _max?: NestedEnumLeadCalculationMemberInputNullableFilter<$PrismaModel>
+  }
+
+  export type NestedEnumLeadCalculationCommercialInputNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.LeadCalculationCommercialInput | EnumLeadCalculationCommercialInputFieldRefInput<$PrismaModel> | null
+    in?: $Enums.LeadCalculationCommercialInput[] | ListEnumLeadCalculationCommercialInputFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.LeadCalculationCommercialInput[] | ListEnumLeadCalculationCommercialInputFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumLeadCalculationCommercialInputNullableWithAggregatesFilter<$PrismaModel> | $Enums.LeadCalculationCommercialInput | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedEnumLeadCalculationCommercialInputNullableFilter<$PrismaModel>
+    _max?: NestedEnumLeadCalculationCommercialInputNullableFilter<$PrismaModel>
+  }
+
   export type NestedDecimalFilter<$PrismaModel = never> = {
     equals?: Decimal | DecimalJsLike | number | string | DecimalFieldRefInput<$PrismaModel>
     in?: Decimal[] | DecimalJsLike[] | number[] | string[] | ListDecimalFieldRefInput<$PrismaModel>
@@ -20264,6 +24020,23 @@ export namespace Prisma {
     not?: InputJsonValue | JsonFieldRefInput<$PrismaModel> | JsonNullValueFilter
   }
 
+  export type NestedEnumTimesheetReminderTypeFilter<$PrismaModel = never> = {
+    equals?: $Enums.TimesheetReminderType | EnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumTimesheetReminderTypeFilter<$PrismaModel> | $Enums.TimesheetReminderType
+  }
+
+  export type NestedEnumTimesheetReminderTypeWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.TimesheetReminderType | EnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    in?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    notIn?: $Enums.TimesheetReminderType[] | ListEnumTimesheetReminderTypeFieldRefInput<$PrismaModel>
+    not?: NestedEnumTimesheetReminderTypeWithAggregatesFilter<$PrismaModel> | $Enums.TimesheetReminderType
+    _count?: NestedIntFilter<$PrismaModel>
+    _min?: NestedEnumTimesheetReminderTypeFilter<$PrismaModel>
+    _max?: NestedEnumTimesheetReminderTypeFilter<$PrismaModel>
+  }
+
   export type EngagementApplicationCreateWithoutEngagementInput = {
     id?: string
     userId: string
@@ -20343,6 +24116,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackCreateNestedManyWithoutAssignmentInput
     memberExperiences?: MemberExperienceCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentUncheckedCreateWithoutEngagementInput = {
@@ -20370,6 +24144,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackUncheckedCreateNestedManyWithoutAssignmentInput
     memberExperiences?: MemberExperienceUncheckedCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentCreateOrConnectWithoutEngagementInput = {
@@ -20892,6 +24667,10 @@ export namespace Prisma {
     approvedByHandle?: string | null
     approvalComment?: string | null
     reopenedAt?: Date | string | null
+    returnedAt?: Date | string | null
+    returnedBy?: string | null
+    returnedByHandle?: string | null
+    returnComment?: string | null
     paidPaymentReference?: string | null
     paidAt?: Date | string | null
     createdAt?: Date | string
@@ -20914,6 +24693,10 @@ export namespace Prisma {
     approvedByHandle?: string | null
     approvalComment?: string | null
     reopenedAt?: Date | string | null
+    returnedAt?: Date | string | null
+    returnedBy?: string | null
+    returnedByHandle?: string | null
+    returnComment?: string | null
     paidPaymentReference?: string | null
     paidAt?: Date | string | null
     createdAt?: Date | string
@@ -20930,6 +24713,34 @@ export namespace Prisma {
 
   export type EngagementTimesheetEntryCreateManyAssignmentInputEnvelope = {
     data: EngagementTimesheetEntryCreateManyAssignmentInput | EngagementTimesheetEntryCreateManyAssignmentInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type EngagementTimesheetReminderCreateWithoutAssignmentInput = {
+    id?: string
+    type: $Enums.TimesheetReminderType
+    fromDate?: Date | string | null
+    toDate?: Date | string | null
+    sentAt?: Date | string
+    sentBy?: string | null
+  }
+
+  export type EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput = {
+    id?: string
+    type: $Enums.TimesheetReminderType
+    fromDate?: Date | string | null
+    toDate?: Date | string | null
+    sentAt?: Date | string
+    sentBy?: string | null
+  }
+
+  export type EngagementTimesheetReminderCreateOrConnectWithoutAssignmentInput = {
+    where: EngagementTimesheetReminderWhereUniqueInput
+    create: XOR<EngagementTimesheetReminderCreateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput>
+  }
+
+  export type EngagementTimesheetReminderCreateManyAssignmentInputEnvelope = {
+    data: EngagementTimesheetReminderCreateManyAssignmentInput | EngagementTimesheetReminderCreateManyAssignmentInput[]
     skipDuplicates?: boolean
   }
 
@@ -21103,12 +24914,45 @@ export namespace Prisma {
     approvedByHandle?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
     approvalComment?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
     reopenedAt?: DateTimeNullableFilter<"EngagementTimesheetEntry"> | Date | string | null
+    returnedAt?: DateTimeNullableFilter<"EngagementTimesheetEntry"> | Date | string | null
+    returnedBy?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
+    returnedByHandle?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
+    returnComment?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
     paidPaymentReference?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
     paidAt?: DateTimeNullableFilter<"EngagementTimesheetEntry"> | Date | string | null
     createdAt?: DateTimeFilter<"EngagementTimesheetEntry"> | Date | string
     createdBy?: StringFilter<"EngagementTimesheetEntry"> | string
     updatedAt?: DateTimeFilter<"EngagementTimesheetEntry"> | Date | string
     updatedBy?: StringNullableFilter<"EngagementTimesheetEntry"> | string | null
+  }
+
+  export type EngagementTimesheetReminderUpsertWithWhereUniqueWithoutAssignmentInput = {
+    where: EngagementTimesheetReminderWhereUniqueInput
+    update: XOR<EngagementTimesheetReminderUpdateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedUpdateWithoutAssignmentInput>
+    create: XOR<EngagementTimesheetReminderCreateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedCreateWithoutAssignmentInput>
+  }
+
+  export type EngagementTimesheetReminderUpdateWithWhereUniqueWithoutAssignmentInput = {
+    where: EngagementTimesheetReminderWhereUniqueInput
+    data: XOR<EngagementTimesheetReminderUpdateWithoutAssignmentInput, EngagementTimesheetReminderUncheckedUpdateWithoutAssignmentInput>
+  }
+
+  export type EngagementTimesheetReminderUpdateManyWithWhereWithoutAssignmentInput = {
+    where: EngagementTimesheetReminderScalarWhereInput
+    data: XOR<EngagementTimesheetReminderUpdateManyMutationInput, EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentInput>
+  }
+
+  export type EngagementTimesheetReminderScalarWhereInput = {
+    AND?: EngagementTimesheetReminderScalarWhereInput | EngagementTimesheetReminderScalarWhereInput[]
+    OR?: EngagementTimesheetReminderScalarWhereInput[]
+    NOT?: EngagementTimesheetReminderScalarWhereInput | EngagementTimesheetReminderScalarWhereInput[]
+    id?: StringFilter<"EngagementTimesheetReminder"> | string
+    engagementAssignmentId?: StringFilter<"EngagementTimesheetReminder"> | string
+    type?: EnumTimesheetReminderTypeFilter<"EngagementTimesheetReminder"> | $Enums.TimesheetReminderType
+    fromDate?: DateTimeNullableFilter<"EngagementTimesheetReminder"> | Date | string | null
+    toDate?: DateTimeNullableFilter<"EngagementTimesheetReminder"> | Date | string | null
+    sentAt?: DateTimeFilter<"EngagementTimesheetReminder"> | Date | string
+    sentBy?: StringNullableFilter<"EngagementTimesheetReminder"> | string | null
   }
 
   export type EngagementAssignmentCreateWithoutFeedbackInput = {
@@ -21136,6 +24980,7 @@ export namespace Prisma {
     engagement: EngagementCreateNestedOneWithoutAssignmentsInput
     memberExperiences?: MemberExperienceCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentUncheckedCreateWithoutFeedbackInput = {
@@ -21163,6 +25008,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     memberExperiences?: MemberExperienceUncheckedCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentCreateOrConnectWithoutFeedbackInput = {
@@ -21206,6 +25052,7 @@ export namespace Prisma {
     engagement?: EngagementUpdateOneRequiredWithoutAssignmentsNestedInput
     memberExperiences?: MemberExperienceUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentUncheckedUpdateWithoutFeedbackInput = {
@@ -21233,6 +25080,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     memberExperiences?: MemberExperienceUncheckedUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentCreateWithoutMemberExperiencesInput = {
@@ -21260,6 +25108,7 @@ export namespace Prisma {
     engagement: EngagementCreateNestedOneWithoutAssignmentsInput
     feedback?: EngagementFeedbackCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentUncheckedCreateWithoutMemberExperiencesInput = {
@@ -21287,6 +25136,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     feedback?: EngagementFeedbackUncheckedCreateNestedManyWithoutAssignmentInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentCreateOrConnectWithoutMemberExperiencesInput = {
@@ -21330,6 +25180,7 @@ export namespace Prisma {
     engagement?: EngagementUpdateOneRequiredWithoutAssignmentsNestedInput
     feedback?: EngagementFeedbackUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentUncheckedUpdateWithoutMemberExperiencesInput = {
@@ -21357,6 +25208,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     feedback?: EngagementFeedbackUncheckedUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementLeadNoteCreateWithoutLeadInput = {
@@ -21380,6 +25232,54 @@ export namespace Prisma {
 
   export type EngagementLeadNoteCreateManyLeadInputEnvelope = {
     data: EngagementLeadNoteCreateManyLeadInput | EngagementLeadNoteCreateManyLeadInput[]
+    skipDuplicates?: boolean
+  }
+
+  export type EngagementLeadCalculationCreateWithoutLeadInput = {
+    id?: string
+    memberName?: string | null
+    accountName?: string | null
+    smu?: string | null
+    costTransferPercent?: Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: Decimal | DecimalJsLike | number | string | null
+    referral?: boolean
+    memberInputField?: $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: Decimal | DecimalJsLike | number | string | null
+    createdAt?: Date | string
+    createdBy?: string | null
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
+  export type EngagementLeadCalculationUncheckedCreateWithoutLeadInput = {
+    id?: string
+    memberName?: string | null
+    accountName?: string | null
+    smu?: string | null
+    costTransferPercent?: Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: Decimal | DecimalJsLike | number | string | null
+    referral?: boolean
+    memberInputField?: $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: Decimal | DecimalJsLike | number | string | null
+    createdAt?: Date | string
+    createdBy?: string | null
+    updatedAt?: Date | string
+    updatedBy?: string | null
+  }
+
+  export type EngagementLeadCalculationCreateOrConnectWithoutLeadInput = {
+    where: EngagementLeadCalculationWhereUniqueInput
+    create: XOR<EngagementLeadCalculationCreateWithoutLeadInput, EngagementLeadCalculationUncheckedCreateWithoutLeadInput>
+  }
+
+  export type EngagementLeadCalculationCreateManyLeadInputEnvelope = {
+    data: EngagementLeadCalculationCreateManyLeadInput | EngagementLeadCalculationCreateManyLeadInput[]
     skipDuplicates?: boolean
   }
 
@@ -21410,6 +25310,45 @@ export namespace Prisma {
     createdBy?: StringNullableFilter<"EngagementLeadNote"> | string | null
   }
 
+  export type EngagementLeadCalculationUpsertWithWhereUniqueWithoutLeadInput = {
+    where: EngagementLeadCalculationWhereUniqueInput
+    update: XOR<EngagementLeadCalculationUpdateWithoutLeadInput, EngagementLeadCalculationUncheckedUpdateWithoutLeadInput>
+    create: XOR<EngagementLeadCalculationCreateWithoutLeadInput, EngagementLeadCalculationUncheckedCreateWithoutLeadInput>
+  }
+
+  export type EngagementLeadCalculationUpdateWithWhereUniqueWithoutLeadInput = {
+    where: EngagementLeadCalculationWhereUniqueInput
+    data: XOR<EngagementLeadCalculationUpdateWithoutLeadInput, EngagementLeadCalculationUncheckedUpdateWithoutLeadInput>
+  }
+
+  export type EngagementLeadCalculationUpdateManyWithWhereWithoutLeadInput = {
+    where: EngagementLeadCalculationScalarWhereInput
+    data: XOR<EngagementLeadCalculationUpdateManyMutationInput, EngagementLeadCalculationUncheckedUpdateManyWithoutLeadInput>
+  }
+
+  export type EngagementLeadCalculationScalarWhereInput = {
+    AND?: EngagementLeadCalculationScalarWhereInput | EngagementLeadCalculationScalarWhereInput[]
+    OR?: EngagementLeadCalculationScalarWhereInput[]
+    NOT?: EngagementLeadCalculationScalarWhereInput | EngagementLeadCalculationScalarWhereInput[]
+    id?: StringFilter<"EngagementLeadCalculation"> | string
+    engagementLeadId?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    memberName?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    accountName?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    smu?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    costTransferPercent?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    referral?: BoolFilter<"EngagementLeadCalculation"> | boolean
+    memberInputField?: EnumLeadCalculationMemberInputNullableFilter<"EngagementLeadCalculation"> | $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: EnumLeadCalculationCommercialInputNullableFilter<"EngagementLeadCalculation"> | $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: DecimalNullableFilter<"EngagementLeadCalculation"> | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFilter<"EngagementLeadCalculation"> | Date | string
+    createdBy?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+    updatedAt?: DateTimeFilter<"EngagementLeadCalculation"> | Date | string
+    updatedBy?: StringNullableFilter<"EngagementLeadCalculation"> | string | null
+  }
+
   export type EngagementLeadCreateWithoutNotesInput = {
     id?: string
     leadType?: $Enums.EngagementLeadType
@@ -21436,10 +25375,12 @@ export namespace Prisma {
     priority?: $Enums.LeadPriority | null
     additionalRequirements?: string | null
     status?: $Enums.EngagementLeadStatus
+    rejectionReason?: string | null
     convertedEngagementId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     updatedBy?: string | null
+    calculations?: EngagementLeadCalculationCreateNestedManyWithoutLeadInput
   }
 
   export type EngagementLeadUncheckedCreateWithoutNotesInput = {
@@ -21468,10 +25409,12 @@ export namespace Prisma {
     priority?: $Enums.LeadPriority | null
     additionalRequirements?: string | null
     status?: $Enums.EngagementLeadStatus
+    rejectionReason?: string | null
     convertedEngagementId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
     updatedBy?: string | null
+    calculations?: EngagementLeadCalculationUncheckedCreateNestedManyWithoutLeadInput
   }
 
   export type EngagementLeadCreateOrConnectWithoutNotesInput = {
@@ -21516,10 +25459,12 @@ export namespace Prisma {
     priority?: NullableEnumLeadPriorityFieldUpdateOperationsInput | $Enums.LeadPriority | null
     additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
+    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    calculations?: EngagementLeadCalculationUpdateManyWithoutLeadNestedInput
   }
 
   export type EngagementLeadUncheckedUpdateWithoutNotesInput = {
@@ -21548,10 +25493,164 @@ export namespace Prisma {
     priority?: NullableEnumLeadPriorityFieldUpdateOperationsInput | $Enums.LeadPriority | null
     additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
+    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
     convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    calculations?: EngagementLeadCalculationUncheckedUpdateManyWithoutLeadNestedInput
+  }
+
+  export type EngagementLeadCreateWithoutCalculationsInput = {
+    id?: string
+    leadType?: $Enums.EngagementLeadType
+    workEmail: string
+    accountName: string
+    smu: string
+    engagementModel?: $Enums.EngagementModel | null
+    roleTitle?: string | null
+    jobDescription: string
+    requiredSkills?: EngagementLeadCreaterequiredSkillsInput | string[]
+    experienceLevel?: $Enums.ExperienceLevel | null
+    minYearsExperience?: number | null
+    industryDomain?: string | null
+    resourcesRequired: number
+    preferredStartDate?: Date | string | null
+    engagementDuration: string
+    workingHoursPerDay: number
+    timeZoneRequirement: string
+    remoteWorkAccepted: boolean
+    workLocationRestrictions?: string | null
+    billRateCurrency?: string | null
+    billRateAmount?: string | null
+    maximumCost?: string | null
+    priority?: $Enums.LeadPriority | null
+    additionalRequirements?: string | null
+    status?: $Enums.EngagementLeadStatus
+    rejectionReason?: string | null
+    convertedEngagementId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+    notes?: EngagementLeadNoteCreateNestedManyWithoutLeadInput
+  }
+
+  export type EngagementLeadUncheckedCreateWithoutCalculationsInput = {
+    id?: string
+    leadType?: $Enums.EngagementLeadType
+    workEmail: string
+    accountName: string
+    smu: string
+    engagementModel?: $Enums.EngagementModel | null
+    roleTitle?: string | null
+    jobDescription: string
+    requiredSkills?: EngagementLeadCreaterequiredSkillsInput | string[]
+    experienceLevel?: $Enums.ExperienceLevel | null
+    minYearsExperience?: number | null
+    industryDomain?: string | null
+    resourcesRequired: number
+    preferredStartDate?: Date | string | null
+    engagementDuration: string
+    workingHoursPerDay: number
+    timeZoneRequirement: string
+    remoteWorkAccepted: boolean
+    workLocationRestrictions?: string | null
+    billRateCurrency?: string | null
+    billRateAmount?: string | null
+    maximumCost?: string | null
+    priority?: $Enums.LeadPriority | null
+    additionalRequirements?: string | null
+    status?: $Enums.EngagementLeadStatus
+    rejectionReason?: string | null
+    convertedEngagementId?: string | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    updatedBy?: string | null
+    notes?: EngagementLeadNoteUncheckedCreateNestedManyWithoutLeadInput
+  }
+
+  export type EngagementLeadCreateOrConnectWithoutCalculationsInput = {
+    where: EngagementLeadWhereUniqueInput
+    create: XOR<EngagementLeadCreateWithoutCalculationsInput, EngagementLeadUncheckedCreateWithoutCalculationsInput>
+  }
+
+  export type EngagementLeadUpsertWithoutCalculationsInput = {
+    update: XOR<EngagementLeadUpdateWithoutCalculationsInput, EngagementLeadUncheckedUpdateWithoutCalculationsInput>
+    create: XOR<EngagementLeadCreateWithoutCalculationsInput, EngagementLeadUncheckedCreateWithoutCalculationsInput>
+    where?: EngagementLeadWhereInput
+  }
+
+  export type EngagementLeadUpdateToOneWithWhereWithoutCalculationsInput = {
+    where?: EngagementLeadWhereInput
+    data: XOR<EngagementLeadUpdateWithoutCalculationsInput, EngagementLeadUncheckedUpdateWithoutCalculationsInput>
+  }
+
+  export type EngagementLeadUpdateWithoutCalculationsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    leadType?: EnumEngagementLeadTypeFieldUpdateOperationsInput | $Enums.EngagementLeadType
+    workEmail?: StringFieldUpdateOperationsInput | string
+    accountName?: StringFieldUpdateOperationsInput | string
+    smu?: StringFieldUpdateOperationsInput | string
+    engagementModel?: NullableEnumEngagementModelFieldUpdateOperationsInput | $Enums.EngagementModel | null
+    roleTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    jobDescription?: StringFieldUpdateOperationsInput | string
+    requiredSkills?: EngagementLeadUpdaterequiredSkillsInput | string[]
+    experienceLevel?: NullableEnumExperienceLevelFieldUpdateOperationsInput | $Enums.ExperienceLevel | null
+    minYearsExperience?: NullableIntFieldUpdateOperationsInput | number | null
+    industryDomain?: NullableStringFieldUpdateOperationsInput | string | null
+    resourcesRequired?: IntFieldUpdateOperationsInput | number
+    preferredStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    engagementDuration?: StringFieldUpdateOperationsInput | string
+    workingHoursPerDay?: FloatFieldUpdateOperationsInput | number
+    timeZoneRequirement?: StringFieldUpdateOperationsInput | string
+    remoteWorkAccepted?: BoolFieldUpdateOperationsInput | boolean
+    workLocationRestrictions?: NullableStringFieldUpdateOperationsInput | string | null
+    billRateCurrency?: NullableStringFieldUpdateOperationsInput | string | null
+    billRateAmount?: NullableStringFieldUpdateOperationsInput | string | null
+    maximumCost?: NullableStringFieldUpdateOperationsInput | string | null
+    priority?: NullableEnumLeadPriorityFieldUpdateOperationsInput | $Enums.LeadPriority | null
+    additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
+    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    notes?: EngagementLeadNoteUpdateManyWithoutLeadNestedInput
+  }
+
+  export type EngagementLeadUncheckedUpdateWithoutCalculationsInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    leadType?: EnumEngagementLeadTypeFieldUpdateOperationsInput | $Enums.EngagementLeadType
+    workEmail?: StringFieldUpdateOperationsInput | string
+    accountName?: StringFieldUpdateOperationsInput | string
+    smu?: StringFieldUpdateOperationsInput | string
+    engagementModel?: NullableEnumEngagementModelFieldUpdateOperationsInput | $Enums.EngagementModel | null
+    roleTitle?: NullableStringFieldUpdateOperationsInput | string | null
+    jobDescription?: StringFieldUpdateOperationsInput | string
+    requiredSkills?: EngagementLeadUpdaterequiredSkillsInput | string[]
+    experienceLevel?: NullableEnumExperienceLevelFieldUpdateOperationsInput | $Enums.ExperienceLevel | null
+    minYearsExperience?: NullableIntFieldUpdateOperationsInput | number | null
+    industryDomain?: NullableStringFieldUpdateOperationsInput | string | null
+    resourcesRequired?: IntFieldUpdateOperationsInput | number
+    preferredStartDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    engagementDuration?: StringFieldUpdateOperationsInput | string
+    workingHoursPerDay?: FloatFieldUpdateOperationsInput | number
+    timeZoneRequirement?: StringFieldUpdateOperationsInput | string
+    remoteWorkAccepted?: BoolFieldUpdateOperationsInput | boolean
+    workLocationRestrictions?: NullableStringFieldUpdateOperationsInput | string | null
+    billRateCurrency?: NullableStringFieldUpdateOperationsInput | string | null
+    billRateAmount?: NullableStringFieldUpdateOperationsInput | string | null
+    maximumCost?: NullableStringFieldUpdateOperationsInput | string | null
+    priority?: NullableEnumLeadPriorityFieldUpdateOperationsInput | $Enums.LeadPriority | null
+    additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
+    status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
+    rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    notes?: EngagementLeadNoteUncheckedUpdateManyWithoutLeadNestedInput
   }
 
   export type EngagementAssignmentCreateWithoutTimesheetEntriesInput = {
@@ -21579,6 +25678,7 @@ export namespace Prisma {
     engagement: EngagementCreateNestedOneWithoutAssignmentsInput
     feedback?: EngagementFeedbackCreateNestedManyWithoutAssignmentInput
     memberExperiences?: MemberExperienceCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentUncheckedCreateWithoutTimesheetEntriesInput = {
@@ -21606,6 +25706,7 @@ export namespace Prisma {
     updatedAt?: Date | string
     feedback?: EngagementFeedbackUncheckedCreateNestedManyWithoutAssignmentInput
     memberExperiences?: MemberExperienceUncheckedCreateNestedManyWithoutAssignmentInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedCreateNestedManyWithoutAssignmentInput
   }
 
   export type EngagementAssignmentCreateOrConnectWithoutTimesheetEntriesInput = {
@@ -21685,6 +25786,7 @@ export namespace Prisma {
     engagement?: EngagementUpdateOneRequiredWithoutAssignmentsNestedInput
     feedback?: EngagementFeedbackUpdateManyWithoutAssignmentNestedInput
     memberExperiences?: MemberExperienceUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentUncheckedUpdateWithoutTimesheetEntriesInput = {
@@ -21712,6 +25814,7 @@ export namespace Prisma {
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
     feedback?: EngagementFeedbackUncheckedUpdateManyWithoutAssignmentNestedInput
     memberExperiences?: MemberExperienceUncheckedUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementTimesheetAuditUpsertWithWhereUniqueWithoutEntryInput = {
@@ -21743,6 +25846,10 @@ export namespace Prisma {
     approvedByHandle?: string | null
     approvalComment?: string | null
     reopenedAt?: Date | string | null
+    returnedAt?: Date | string | null
+    returnedBy?: string | null
+    returnedByHandle?: string | null
+    returnComment?: string | null
     paidPaymentReference?: string | null
     paidAt?: Date | string | null
     createdAt?: Date | string
@@ -21766,6 +25873,10 @@ export namespace Prisma {
     approvedByHandle?: string | null
     approvalComment?: string | null
     reopenedAt?: Date | string | null
+    returnedAt?: Date | string | null
+    returnedBy?: string | null
+    returnedByHandle?: string | null
+    returnComment?: string | null
     paidPaymentReference?: string | null
     paidAt?: Date | string | null
     createdAt?: Date | string
@@ -21874,6 +25985,10 @@ export namespace Prisma {
     approvedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
     approvalComment?: NullableStringFieldUpdateOperationsInput | string | null
     reopenedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    returnedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
+    returnComment?: NullableStringFieldUpdateOperationsInput | string | null
     paidPaymentReference?: NullableStringFieldUpdateOperationsInput | string | null
     paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -21897,6 +26012,10 @@ export namespace Prisma {
     approvedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
     approvalComment?: NullableStringFieldUpdateOperationsInput | string | null
     reopenedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    returnedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
+    returnComment?: NullableStringFieldUpdateOperationsInput | string | null
     paidPaymentReference?: NullableStringFieldUpdateOperationsInput | string | null
     paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -22130,6 +26249,134 @@ export namespace Prisma {
     timesheetAudit?: EngagementTimesheetAuditUncheckedUpdateManyWithoutEngagementNestedInput
   }
 
+  export type EngagementAssignmentCreateWithoutTimesheetRemindersInput = {
+    id?: string
+    memberId: string
+    memberHandle: string
+    status?: $Enums.AssignmentStatus
+    acceptedAt?: Date | string | null
+    agreementRate?: string | null
+    ratePerHour?: string | null
+    paymentCycle?: $Enums.PaymentCycle
+    standardHoursPerDay?: number | null
+    totalHours?: number | null
+    standardHoursPerWeek?: number | null
+    durationMonths?: number | null
+    otherRemarks?: string | null
+    terminationReason?: string | null
+    startDate?: Date | string | null
+    endDate?: Date | string | null
+    wiproIdEndDate?: Date | string | null
+    candidateWiproId?: string | null
+    source?: $Enums.AssignmentSource | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    engagement: EngagementCreateNestedOneWithoutAssignmentsInput
+    feedback?: EngagementFeedbackCreateNestedManyWithoutAssignmentInput
+    memberExperiences?: MemberExperienceCreateNestedManyWithoutAssignmentInput
+    timesheetEntries?: EngagementTimesheetEntryCreateNestedManyWithoutAssignmentInput
+  }
+
+  export type EngagementAssignmentUncheckedCreateWithoutTimesheetRemindersInput = {
+    id?: string
+    engagementId: string
+    memberId: string
+    memberHandle: string
+    status?: $Enums.AssignmentStatus
+    acceptedAt?: Date | string | null
+    agreementRate?: string | null
+    ratePerHour?: string | null
+    paymentCycle?: $Enums.PaymentCycle
+    standardHoursPerDay?: number | null
+    totalHours?: number | null
+    standardHoursPerWeek?: number | null
+    durationMonths?: number | null
+    otherRemarks?: string | null
+    terminationReason?: string | null
+    startDate?: Date | string | null
+    endDate?: Date | string | null
+    wiproIdEndDate?: Date | string | null
+    candidateWiproId?: string | null
+    source?: $Enums.AssignmentSource | null
+    createdAt?: Date | string
+    updatedAt?: Date | string
+    feedback?: EngagementFeedbackUncheckedCreateNestedManyWithoutAssignmentInput
+    memberExperiences?: MemberExperienceUncheckedCreateNestedManyWithoutAssignmentInput
+    timesheetEntries?: EngagementTimesheetEntryUncheckedCreateNestedManyWithoutAssignmentInput
+  }
+
+  export type EngagementAssignmentCreateOrConnectWithoutTimesheetRemindersInput = {
+    where: EngagementAssignmentWhereUniqueInput
+    create: XOR<EngagementAssignmentCreateWithoutTimesheetRemindersInput, EngagementAssignmentUncheckedCreateWithoutTimesheetRemindersInput>
+  }
+
+  export type EngagementAssignmentUpsertWithoutTimesheetRemindersInput = {
+    update: XOR<EngagementAssignmentUpdateWithoutTimesheetRemindersInput, EngagementAssignmentUncheckedUpdateWithoutTimesheetRemindersInput>
+    create: XOR<EngagementAssignmentCreateWithoutTimesheetRemindersInput, EngagementAssignmentUncheckedCreateWithoutTimesheetRemindersInput>
+    where?: EngagementAssignmentWhereInput
+  }
+
+  export type EngagementAssignmentUpdateToOneWithWhereWithoutTimesheetRemindersInput = {
+    where?: EngagementAssignmentWhereInput
+    data: XOR<EngagementAssignmentUpdateWithoutTimesheetRemindersInput, EngagementAssignmentUncheckedUpdateWithoutTimesheetRemindersInput>
+  }
+
+  export type EngagementAssignmentUpdateWithoutTimesheetRemindersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    memberId?: StringFieldUpdateOperationsInput | string
+    memberHandle?: StringFieldUpdateOperationsInput | string
+    status?: EnumAssignmentStatusFieldUpdateOperationsInput | $Enums.AssignmentStatus
+    acceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    agreementRate?: NullableStringFieldUpdateOperationsInput | string | null
+    ratePerHour?: NullableStringFieldUpdateOperationsInput | string | null
+    paymentCycle?: EnumPaymentCycleFieldUpdateOperationsInput | $Enums.PaymentCycle
+    standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
+    totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
+    standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
+    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    wiproIdEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    candidateWiproId?: NullableStringFieldUpdateOperationsInput | string | null
+    source?: NullableEnumAssignmentSourceFieldUpdateOperationsInput | $Enums.AssignmentSource | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    engagement?: EngagementUpdateOneRequiredWithoutAssignmentsNestedInput
+    feedback?: EngagementFeedbackUpdateManyWithoutAssignmentNestedInput
+    memberExperiences?: MemberExperienceUpdateManyWithoutAssignmentNestedInput
+    timesheetEntries?: EngagementTimesheetEntryUpdateManyWithoutAssignmentNestedInput
+  }
+
+  export type EngagementAssignmentUncheckedUpdateWithoutTimesheetRemindersInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    engagementId?: StringFieldUpdateOperationsInput | string
+    memberId?: StringFieldUpdateOperationsInput | string
+    memberHandle?: StringFieldUpdateOperationsInput | string
+    status?: EnumAssignmentStatusFieldUpdateOperationsInput | $Enums.AssignmentStatus
+    acceptedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    agreementRate?: NullableStringFieldUpdateOperationsInput | string | null
+    ratePerHour?: NullableStringFieldUpdateOperationsInput | string | null
+    paymentCycle?: EnumPaymentCycleFieldUpdateOperationsInput | $Enums.PaymentCycle
+    standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
+    totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
+    standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
+    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
+    terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
+    startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    endDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    wiproIdEndDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    candidateWiproId?: NullableStringFieldUpdateOperationsInput | string | null
+    source?: NullableEnumAssignmentSourceFieldUpdateOperationsInput | $Enums.AssignmentSource | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    feedback?: EngagementFeedbackUncheckedUpdateManyWithoutAssignmentNestedInput
+    memberExperiences?: MemberExperienceUncheckedUpdateManyWithoutAssignmentNestedInput
+    timesheetEntries?: EngagementTimesheetEntryUncheckedUpdateManyWithoutAssignmentNestedInput
+  }
+
   export type EngagementApplicationCreateManyEngagementInput = {
     id?: string
     userId: string
@@ -22291,6 +26538,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackUpdateManyWithoutAssignmentNestedInput
     memberExperiences?: MemberExperienceUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentUncheckedUpdateWithoutEngagementInput = {
@@ -22318,6 +26566,7 @@ export namespace Prisma {
     feedback?: EngagementFeedbackUncheckedUpdateManyWithoutAssignmentNestedInput
     memberExperiences?: MemberExperienceUncheckedUpdateManyWithoutAssignmentNestedInput
     timesheetEntries?: EngagementTimesheetEntryUncheckedUpdateManyWithoutAssignmentNestedInput
+    timesheetReminders?: EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentNestedInput
   }
 
   export type EngagementAssignmentUncheckedUpdateManyWithoutEngagementInput = {
@@ -22449,12 +26698,25 @@ export namespace Prisma {
     approvedByHandle?: string | null
     approvalComment?: string | null
     reopenedAt?: Date | string | null
+    returnedAt?: Date | string | null
+    returnedBy?: string | null
+    returnedByHandle?: string | null
+    returnComment?: string | null
     paidPaymentReference?: string | null
     paidAt?: Date | string | null
     createdAt?: Date | string
     createdBy: string
     updatedAt?: Date | string
     updatedBy?: string | null
+  }
+
+  export type EngagementTimesheetReminderCreateManyAssignmentInput = {
+    id?: string
+    type: $Enums.TimesheetReminderType
+    fromDate?: Date | string | null
+    toDate?: Date | string | null
+    sentAt?: Date | string
+    sentBy?: string | null
   }
 
   export type EngagementFeedbackUpdateWithoutAssignmentInput = {
@@ -22530,6 +26792,10 @@ export namespace Prisma {
     approvedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
     approvalComment?: NullableStringFieldUpdateOperationsInput | string | null
     reopenedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    returnedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
+    returnComment?: NullableStringFieldUpdateOperationsInput | string | null
     paidPaymentReference?: NullableStringFieldUpdateOperationsInput | string | null
     paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -22552,6 +26818,10 @@ export namespace Prisma {
     approvedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
     approvalComment?: NullableStringFieldUpdateOperationsInput | string | null
     reopenedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    returnedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
+    returnComment?: NullableStringFieldUpdateOperationsInput | string | null
     paidPaymentReference?: NullableStringFieldUpdateOperationsInput | string | null
     paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -22574,6 +26844,10 @@ export namespace Prisma {
     approvedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
     approvalComment?: NullableStringFieldUpdateOperationsInput | string | null
     reopenedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    returnedBy?: NullableStringFieldUpdateOperationsInput | string | null
+    returnedByHandle?: NullableStringFieldUpdateOperationsInput | string | null
+    returnComment?: NullableStringFieldUpdateOperationsInput | string | null
     paidPaymentReference?: NullableStringFieldUpdateOperationsInput | string | null
     paidAt?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -22582,11 +26856,57 @@ export namespace Prisma {
     updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
+  export type EngagementTimesheetReminderUpdateWithoutAssignmentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumTimesheetReminderTypeFieldUpdateOperationsInput | $Enums.TimesheetReminderType
+    fromDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    toDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sentBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementTimesheetReminderUncheckedUpdateWithoutAssignmentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumTimesheetReminderTypeFieldUpdateOperationsInput | $Enums.TimesheetReminderType
+    fromDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    toDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sentBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementTimesheetReminderUncheckedUpdateManyWithoutAssignmentInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    type?: EnumTimesheetReminderTypeFieldUpdateOperationsInput | $Enums.TimesheetReminderType
+    fromDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    toDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+    sentAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    sentBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
   export type EngagementLeadNoteCreateManyLeadInput = {
     id?: string
     content: string
     createdAt?: Date | string
     createdBy?: string | null
+  }
+
+  export type EngagementLeadCalculationCreateManyLeadInput = {
+    id?: string
+    memberName?: string | null
+    accountName?: string | null
+    smu?: string | null
+    costTransferPercent?: Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: Decimal | DecimalJsLike | number | string | null
+    referral?: boolean
+    memberInputField?: $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: Decimal | DecimalJsLike | number | string | null
+    createdAt?: Date | string
+    createdBy?: string | null
+    updatedAt?: Date | string
+    updatedBy?: string | null
   }
 
   export type EngagementLeadNoteUpdateWithoutLeadInput = {
@@ -22608,6 +26928,63 @@ export namespace Prisma {
     content?: StringFieldUpdateOperationsInput | string
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementLeadCalculationUpdateWithoutLeadInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    memberName?: NullableStringFieldUpdateOperationsInput | string | null
+    accountName?: NullableStringFieldUpdateOperationsInput | string | null
+    smu?: NullableStringFieldUpdateOperationsInput | string | null
+    costTransferPercent?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    referral?: BoolFieldUpdateOperationsInput | boolean
+    memberInputField?: NullableEnumLeadCalculationMemberInputFieldUpdateOperationsInput | $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: NullableEnumLeadCalculationCommercialInputFieldUpdateOperationsInput | $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementLeadCalculationUncheckedUpdateWithoutLeadInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    memberName?: NullableStringFieldUpdateOperationsInput | string | null
+    accountName?: NullableStringFieldUpdateOperationsInput | string | null
+    smu?: NullableStringFieldUpdateOperationsInput | string | null
+    costTransferPercent?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    referral?: BoolFieldUpdateOperationsInput | boolean
+    memberInputField?: NullableEnumLeadCalculationMemberInputFieldUpdateOperationsInput | $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: NullableEnumLeadCalculationCommercialInputFieldUpdateOperationsInput | $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
+  }
+
+  export type EngagementLeadCalculationUncheckedUpdateManyWithoutLeadInput = {
+    id?: StringFieldUpdateOperationsInput | string
+    memberName?: NullableStringFieldUpdateOperationsInput | string | null
+    accountName?: NullableStringFieldUpdateOperationsInput | string | null
+    smu?: NullableStringFieldUpdateOperationsInput | string | null
+    costTransferPercent?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    durationWeeks?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    hoursPerDay?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    referral?: BoolFieldUpdateOperationsInput | boolean
+    memberInputField?: NullableEnumLeadCalculationMemberInputFieldUpdateOperationsInput | $Enums.LeadCalculationMemberInput | null
+    memberInputValue?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    commercialInputField?: NullableEnumLeadCalculationCommercialInputFieldUpdateOperationsInput | $Enums.LeadCalculationCommercialInput | null
+    commercialInputValue?: NullableDecimalFieldUpdateOperationsInput | Decimal | DecimalJsLike | number | string | null
+    createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    createdBy?: NullableStringFieldUpdateOperationsInput | string | null
+    updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
+    updatedBy?: NullableStringFieldUpdateOperationsInput | string | null
   }
 
   export type EngagementTimesheetAuditCreateManyEntryInput = {
