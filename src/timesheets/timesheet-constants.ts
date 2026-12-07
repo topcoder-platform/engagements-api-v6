@@ -6,11 +6,12 @@
 export const TIMESHEET_MAX_RANGE_DAYS = 31;
 
 /**
- * The longest work period the pending submission list and its reminders take. Longer than a save,
- * so an administrator can chase a month and a half of missing timesheets in one go; the reminder
- * link still opens on a range the member's timesheet page can save.
+ * The longest work period the Work app's work period lists filter on: pending submissions and their
+ * reminders, pending approvals, the work period summary and paid work periods. Longer than a save,
+ * so a month and a half can be reviewed in one go; a submission reminder's link still opens on a
+ * range the member's timesheet page can save.
  */
-export const PENDING_SUBMISSION_MAX_RANGE_DAYS = 45;
+export const WORK_PERIOD_MAX_RANGE_DAYS = 45;
 
 /**
  * Hard ceiling on hours for one calendar day. A soft warning above the assignment's
