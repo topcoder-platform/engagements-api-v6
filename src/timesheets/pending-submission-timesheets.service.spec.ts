@@ -259,7 +259,7 @@ describe("PendingSubmissionTimesheetsService", () => {
 
     it.each([
       [{ fromDate: "2026-11-13", toDate: "2026-11-09" }],
-      [{ fromDate: "2026-10-01", toDate: "2026-11-01" }],
+      [{ fromDate: "2026-10-01", toDate: "2026-11-15" }],
       [{ fromDate: "not-a-date", toDate: "2026-11-01" }],
     ])("rejects the work period %p", async (range) => {
       await expect(
@@ -271,12 +271,12 @@ describe("PendingSubmissionTimesheetsService", () => {
       expect(db.engagementAssignment.findMany).not.toHaveBeenCalled();
     });
 
-    it("accepts a 31-day work period", async () => {
+    it("accepts a 45-day work period", async () => {
       await expect(
         service.findPendingSubmissions(
           {
             fromDate: "2026-10-01",
-            toDate: "2026-10-31",
+            toDate: "2026-11-14",
             page: 1,
             perPage: 20,
           },
