@@ -48,6 +48,7 @@ const pendingAssignmentSelect = {
   candidateWiproId: true,
   startDate: true,
   endDate: true,
+  paymentCycle: true,
   engagement: { select: { title: true, projectId: true } },
 } satisfies Prisma.EngagementAssignmentSelect;
 
@@ -398,6 +399,7 @@ export class PendingSubmissionTimesheetsService {
         assignmentId: assignment.id,
         assigneeId: assignment.memberId,
         assigneeHandle: assignment.memberHandle,
+        paymentCycle: assignment.paymentCycle,
         workPeriodStart: toWorkDateString(workPeriod.fromDate),
         workPeriodEnd: toWorkDateString(workPeriod.toDate),
         approvers: managersByEngagement.get(assignment.engagementId) ?? [],

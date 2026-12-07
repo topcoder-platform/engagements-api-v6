@@ -3,7 +3,11 @@ import {
   ForbiddenException,
   ServiceUnavailableException,
 } from "@nestjs/common";
-import { AssignmentStatus, TimesheetEntryStatus } from "@prisma/client";
+import {
+  AssignmentStatus,
+  PaymentCycle,
+  TimesheetEntryStatus,
+} from "@prisma/client";
 import { UserRoles } from "../app-constants";
 import { PendingSubmissionTimesheetsService } from "./pending-submission-timesheets.service";
 import { TimesheetAccessService } from "./timesheet-access.service";
@@ -39,6 +43,7 @@ describe("PendingSubmissionTimesheetsService", () => {
     candidateWiproId: "john.smith@wipro.com",
     startDate: new Date("2026-09-01T10:00:00.000Z"),
     endDate: null,
+    paymentCycle: PaymentCycle.WEEKLY,
     engagement: { title: "Senior Frontend Engineer", projectId: "100" },
     ...overrides,
   });
@@ -125,6 +130,7 @@ describe("PendingSubmissionTimesheetsService", () => {
             assignmentId: "asg1",
             assigneeId: "1001",
             assigneeHandle: "johnsmith",
+            paymentCycle: PaymentCycle.WEEKLY,
             workPeriodStart: "2026-11-09",
             workPeriodEnd: "2026-11-13",
             approvers: managers.get("eng1"),

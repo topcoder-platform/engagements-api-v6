@@ -3,6 +3,7 @@ import {
   ApiPropertyOptional,
   IntersectionType,
 } from "@nestjs/swagger";
+import { PaymentCycle } from "@prisma/client";
 import { Transform } from "class-transformer";
 import {
   ArrayMaxSize,
@@ -118,6 +119,13 @@ export class PendingSubmissionTimesheetRowDto {
     example: "johnsmith",
   })
   assigneeHandle: string;
+
+  @ApiProperty({
+    description: "Assignment payment cycle",
+    enum: PaymentCycle,
+    example: PaymentCycle.WEEKLY,
+  })
+  paymentCycle: PaymentCycle;
 
   @ApiProperty({
     description:
