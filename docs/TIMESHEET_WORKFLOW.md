@@ -186,9 +186,11 @@ Entry-scoped rows carry `timesheetEntryId`; manager assignment and removal are e
 
 ## Lifecycle events
 
-Emitted on the bus as each mutation commits, and each one sends an email (`TimesheetEmailService`, published as
-`external.action.email`). One action sends one email per recipient, covering every entry it touched. An event or
-email failure is logged and never fails the mutation; an email whose template ID is not configured is skipped.
+Each mutation, once it commits, sends its email (`TimesheetEmailService`, published as `external.action.email`). One
+action sends one email per recipient, covering every entry it touched. The topic itself is published on the bus only
+when `TIMESHEET_LIFECYCLE_EVENTS_ENABLED=true` (off by default: nothing consumes these topics), and always after the
+emails, so a lifecycle publish the bus rejects cannot take the emails down with it. An event or email failure is logged
+and never fails the mutation; an email whose template ID is not configured is skipped.
 
 | Topic | When | Emailed to | Template env var |
 | --- | --- | --- | --- |
