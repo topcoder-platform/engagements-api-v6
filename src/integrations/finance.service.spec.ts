@@ -2,7 +2,9 @@ import { of, throwError } from "rxjs";
 import { FinanceService } from "./finance.service";
 
 jest.mock("tc-core-library-js", () => ({
-  createM2MClient: () => ({ getMachineToken: jest.fn().mockResolvedValue("m2m-token") }),
+  createM2MClient: () => ({
+    getMachineToken: jest.fn().mockResolvedValue("m2m-token"),
+  }),
 }));
 
 describe("FinanceService", () => {
@@ -153,6 +155,85 @@ describe("FinanceService", () => {
 
       await expect(
         service.getLastPaidAtByAssignmentIds(["asg-1"]),
+      ).resolves.toBeNull();
+    });
+  });
+
+  describe("getProcessedPaymentsByAssignmentIds", () => {
+    it("returns processed payments with the member amount, challenge fee and paid entries", async () => {
+      httpService.post.mockReturnValue(
+        of({
+          data: {
+            data: [
+              {
+                id: "win-1",
+                externalId: "asg-1",
+                createdAt: "2026-11-10T09:00:00.000Z",
+                createdBy: "2002",
+                hoursWorked: "16",
+                attributes: { timesheetEntryIds: ["e1", "e2"] },
+                details: [
+                  {
+                    status: "ON_HOLD_ADMIN",
+                    grossAmount: 800,
+                    totalAmount: 920,
+                    challengeFee: "120.5",
+                  },
+                ],
+              },
+              {
+                id: "win-2",
+                externalId: "asg-1",
+                createdAt: "2026-11-12T09:00:00.000Z",
+                details: [
+                  { status: "PAID", grossAmount: 400, totalAmount: 460 },
+                ],
+              },
+              {
+                id: "win-3",
+                externalId: "asg-1",
+                createdAt: "2026-11-13T09:00:00.000Z",
+                details: [{ status: "CANCELLED", grossAmount: 100 }],
+              },
+            ],
+          },
+        }),
+      );
+
+      const result = await service.getProcessedPaymentsByAssignmentIds([
+        "asg-1",
+      ]);
+
+      expect(result).toEqual([
+        {
+          id: "win-1",
+          assignmentId: "asg-1",
+          createdAt: new Date("2026-11-10T09:00:00.000Z"),
+          createdBy: "2002",
+          hoursWorked: 16,
+          memberAmount: 800,
+          challengeFee: 120.5,
+          timesheetEntryIds: ["e1", "e2"],
+        },
+        {
+          id: "win-2",
+          assignmentId: "asg-1",
+          createdAt: new Date("2026-11-12T09:00:00.000Z"),
+          createdBy: null,
+          hoursWorked: null,
+          memberAmount: 400,
+          // No stored fee: the markup is total minus gross.
+          challengeFee: 60,
+          timesheetEntryIds: [],
+        },
+      ]);
+    });
+
+    it("returns null when finance cannot be read", async () => {
+      httpService.post.mockReturnValue(throwError(() => new Error("503")));
+
+      await expect(
+        service.getProcessedPaymentsByAssignmentIds(["asg-1"]),
       ).resolves.toBeNull();
     });
   });

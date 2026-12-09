@@ -101,6 +101,10 @@ export const ERROR_MESSAGES = {
     "Timesheet entries saved at once cannot span more than 31 days.",
   UnauthorizedTimesheetList:
     "You do not have permission to list timesheet engagements.",
+  WorkPeriodSummaryRangeRequired:
+    "Select the work period (from and to dates) to see its summary.",
+  UnauthorizedWorkPeriodList:
+    "Only administrators and talent managers can view work periods.",
   UnauthorizedApprovedTimesheetList:
     "Only administrators and talent managers can list approved timesheets.",
   UnauthorizedPendingApprovalTimesheets:
@@ -111,8 +115,7 @@ export const ERROR_MESSAGES = {
     "Only administrators can view pending timesheet submissions or send submission reminders.",
   PendingSubmissionRemindersNotConfigured:
     "Timesheet submission reminder emails are not configured.",
-  PendingSubmissionRangeTooLong:
-    "The work period cannot span more than 31 days.",
+  WorkPeriodRangeTooLong: "The work period cannot span more than 45 days.",
   EngagementNotFound: "Engagement not found",
   ManagerUserIdRequired: "A Topcoder user id is required.",
   ManagerHandleUnresolved:

@@ -8,9 +8,16 @@ import {
   TimesheetAccessService,
 } from "./timesheet-access.service";
 import {
+  TIMESHEET_MAX_RANGE_DAYS,
   TIMESHEET_SYSTEM_ACTOR,
   TimesheetEventTopics,
 } from "./timesheet-constants";
+import {
+  addWorkDays,
+  countWorkDays,
+  parseWorkDateFilter,
+  toWorkDateString,
+} from "./timesheet-dates.util";
 import type { TimesheetEventPayload } from "./timesheet-events.service";
 
 /** Who a lifecycle email goes to: the assignee, or every current manager of the engagement. */
@@ -430,10 +437,9 @@ export class TimesheetEmailService {
 
       const fromDate = formatWorkDate(params.fromDate);
       const toDate = formatWorkDate(params.toDate);
-      const query = new URLSearchParams({
-        fromDate: params.fromDate,
-        toDate: params.toDate,
-      });
+      const query = new URLSearchParams(
+        toSaveableTimesheetRange(params.fromDate, params.toDate),
+      );
 
       return await this.publish(
         templateId,
@@ -755,4 +761,26 @@ function withHandle(name: string | null | undefined, handle: string): string {
 function formatWorkDate(value: string): string {
   const [year, month, day] = value.split("-");
   return year && month && day ? `${day}-${month}-${year}` : value;
+}
+
+/**
+ * The range a reminder link opens the member's timesheet on. The member's timesheet page cannot
+ * save more than {@link TIMESHEET_MAX_RANGE_DAYS} days, so a longer work period opens on its first
+ * days; the email still names the whole period.
+ */
+function toSaveableTimesheetRange(
+  fromDate: string,
+  toDate: string,
+): { fromDate: string; toDate: string } {
+  const from = parseWorkDateFilter(fromDate, "fromDate");
+  const to = parseWorkDateFilter(toDate, "toDate");
+
+  if (countWorkDays(from, to) <= TIMESHEET_MAX_RANGE_DAYS) {
+    return { fromDate, toDate };
+  }
+
+  return {
+    fromDate,
+    toDate: toWorkDateString(addWorkDays(from, TIMESHEET_MAX_RANGE_DAYS - 1)),
+  };
 }
