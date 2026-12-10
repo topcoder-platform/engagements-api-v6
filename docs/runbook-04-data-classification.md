@@ -1,5 +1,11 @@
 # engagements-api-v6 — Data flow and classification
 
+## Personally identifiable information (PII)
+
+**Applications and CVs.** Application rows store name, handle, user ID, email and, when supplied, address, mobile number, cover letter, portfolio links, requested pay rate and work experience. The `resumeUrl` and `cvFileUrl` fields point to a résumé, professional profile or uploaded CV. The application stores a reference to the document, whose contents can contain further PII. [schema.prisma](../prisma/schema.prisma) · [applications.service.ts](../src/applications/applications.service.ts)
+
+**Employment records.** Assignments, feedback and timesheets link members, managers or approvers to work and approval history. Restrict applications, CV links and exports to the people authorized for the corresponding engagement. [schema.prisma](../prisma/schema.prisma) · [timesheet-access.service.ts](../src/timesheets/timesheet-access.service.ts)
+
 ## Data in motion
 
 Apply the caller's project or engagement permissions to the selected record before changing an application or assignment. Persist the state transition and dispatch the configured notification. Timesheet submission and approval have a separate audit and reminder lifecycle.
