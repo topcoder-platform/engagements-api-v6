@@ -5154,14 +5154,14 @@ export namespace Prisma {
     standardHoursPerDay: number | null
     totalHours: number | null
     standardHoursPerWeek: number | null
-    durationMonths: number | null
+    durationWeeks: number | null
   }
 
   export type EngagementAssignmentSumAggregateOutputType = {
     standardHoursPerDay: number | null
     totalHours: number | null
     standardHoursPerWeek: number | null
-    durationMonths: number | null
+    durationWeeks: number | null
   }
 
   export type EngagementAssignmentMinAggregateOutputType = {
@@ -5177,7 +5177,7 @@ export namespace Prisma {
     standardHoursPerDay: number | null
     totalHours: number | null
     standardHoursPerWeek: number | null
-    durationMonths: number | null
+    durationWeeks: number | null
     otherRemarks: string | null
     terminationReason: string | null
     startDate: Date | null
@@ -5202,7 +5202,7 @@ export namespace Prisma {
     standardHoursPerDay: number | null
     totalHours: number | null
     standardHoursPerWeek: number | null
-    durationMonths: number | null
+    durationWeeks: number | null
     otherRemarks: string | null
     terminationReason: string | null
     startDate: Date | null
@@ -5227,7 +5227,7 @@ export namespace Prisma {
     standardHoursPerDay: number
     totalHours: number
     standardHoursPerWeek: number
-    durationMonths: number
+    durationWeeks: number
     otherRemarks: number
     terminationReason: number
     startDate: number
@@ -5245,14 +5245,14 @@ export namespace Prisma {
     standardHoursPerDay?: true
     totalHours?: true
     standardHoursPerWeek?: true
-    durationMonths?: true
+    durationWeeks?: true
   }
 
   export type EngagementAssignmentSumAggregateInputType = {
     standardHoursPerDay?: true
     totalHours?: true
     standardHoursPerWeek?: true
-    durationMonths?: true
+    durationWeeks?: true
   }
 
   export type EngagementAssignmentMinAggregateInputType = {
@@ -5268,7 +5268,7 @@ export namespace Prisma {
     standardHoursPerDay?: true
     totalHours?: true
     standardHoursPerWeek?: true
-    durationMonths?: true
+    durationWeeks?: true
     otherRemarks?: true
     terminationReason?: true
     startDate?: true
@@ -5293,7 +5293,7 @@ export namespace Prisma {
     standardHoursPerDay?: true
     totalHours?: true
     standardHoursPerWeek?: true
-    durationMonths?: true
+    durationWeeks?: true
     otherRemarks?: true
     terminationReason?: true
     startDate?: true
@@ -5318,7 +5318,7 @@ export namespace Prisma {
     standardHoursPerDay?: true
     totalHours?: true
     standardHoursPerWeek?: true
-    durationMonths?: true
+    durationWeeks?: true
     otherRemarks?: true
     terminationReason?: true
     startDate?: true
@@ -5430,7 +5430,7 @@ export namespace Prisma {
     standardHoursPerDay: number | null
     totalHours: number | null
     standardHoursPerWeek: number | null
-    durationMonths: number | null
+    durationWeeks: number | null
     otherRemarks: string | null
     terminationReason: string | null
     startDate: Date | null
@@ -5474,7 +5474,7 @@ export namespace Prisma {
     standardHoursPerDay?: boolean
     totalHours?: boolean
     standardHoursPerWeek?: boolean
-    durationMonths?: boolean
+    durationWeeks?: boolean
     otherRemarks?: boolean
     terminationReason?: boolean
     startDate?: boolean
@@ -5505,7 +5505,7 @@ export namespace Prisma {
     standardHoursPerDay?: boolean
     totalHours?: boolean
     standardHoursPerWeek?: boolean
-    durationMonths?: boolean
+    durationWeeks?: boolean
     otherRemarks?: boolean
     terminationReason?: boolean
     startDate?: boolean
@@ -5531,7 +5531,7 @@ export namespace Prisma {
     standardHoursPerDay?: boolean
     totalHours?: boolean
     standardHoursPerWeek?: boolean
-    durationMonths?: boolean
+    durationWeeks?: boolean
     otherRemarks?: boolean
     terminationReason?: boolean
     startDate?: boolean
@@ -5557,7 +5557,7 @@ export namespace Prisma {
     standardHoursPerDay?: boolean
     totalHours?: boolean
     standardHoursPerWeek?: boolean
-    durationMonths?: boolean
+    durationWeeks?: boolean
     otherRemarks?: boolean
     terminationReason?: boolean
     startDate?: boolean
@@ -5569,7 +5569,7 @@ export namespace Prisma {
     updatedAt?: boolean
   }
 
-  export type EngagementAssignmentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "engagementId" | "memberId" | "memberHandle" | "status" | "acceptedAt" | "agreementRate" | "ratePerHour" | "paymentCycle" | "standardHoursPerDay" | "totalHours" | "standardHoursPerWeek" | "durationMonths" | "otherRemarks" | "terminationReason" | "startDate" | "endDate" | "wiproIdEndDate" | "candidateWiproId" | "source" | "createdAt" | "updatedAt", ExtArgs["result"]["engagementAssignment"]>
+  export type EngagementAssignmentOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "engagementId" | "memberId" | "memberHandle" | "status" | "acceptedAt" | "agreementRate" | "ratePerHour" | "paymentCycle" | "standardHoursPerDay" | "totalHours" | "standardHoursPerWeek" | "durationWeeks" | "otherRemarks" | "terminationReason" | "startDate" | "endDate" | "wiproIdEndDate" | "candidateWiproId" | "source" | "createdAt" | "updatedAt", ExtArgs["result"]["engagementAssignment"]>
   export type EngagementAssignmentInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     engagement?: boolean | EngagementDefaultArgs<ExtArgs>
     feedback?: boolean | EngagementAssignment$feedbackArgs<ExtArgs>
@@ -5616,7 +5616,7 @@ export namespace Prisma {
        * @deprecated Use standardHoursPerDay instead.
        */
       standardHoursPerWeek: number | null
-      durationMonths: number | null
+      durationWeeks: number | null
       otherRemarks: string | null
       terminationReason: string | null
       startDate: Date | null
@@ -6066,7 +6066,7 @@ export namespace Prisma {
     readonly standardHoursPerDay: FieldRef<"EngagementAssignment", 'Float'>
     readonly totalHours: FieldRef<"EngagementAssignment", 'Float'>
     readonly standardHoursPerWeek: FieldRef<"EngagementAssignment", 'Float'>
-    readonly durationMonths: FieldRef<"EngagementAssignment", 'Int'>
+    readonly durationWeeks: FieldRef<"EngagementAssignment", 'Float'>
     readonly otherRemarks: FieldRef<"EngagementAssignment", 'String'>
     readonly terminationReason: FieldRef<"EngagementAssignment", 'String'>
     readonly startDate: FieldRef<"EngagementAssignment", 'DateTime'>
@@ -17510,7 +17510,7 @@ export namespace Prisma {
     standardHoursPerDay: 'standardHoursPerDay',
     totalHours: 'totalHours',
     standardHoursPerWeek: 'standardHoursPerWeek',
-    durationMonths: 'durationMonths',
+    durationWeeks: 'durationWeeks',
     otherRemarks: 'otherRemarks',
     terminationReason: 'terminationReason',
     startDate: 'startDate',
@@ -18428,7 +18428,7 @@ export namespace Prisma {
     standardHoursPerDay?: FloatNullableFilter<"EngagementAssignment"> | number | null
     totalHours?: FloatNullableFilter<"EngagementAssignment"> | number | null
     standardHoursPerWeek?: FloatNullableFilter<"EngagementAssignment"> | number | null
-    durationMonths?: IntNullableFilter<"EngagementAssignment"> | number | null
+    durationWeeks?: FloatNullableFilter<"EngagementAssignment"> | number | null
     otherRemarks?: StringNullableFilter<"EngagementAssignment"> | string | null
     terminationReason?: StringNullableFilter<"EngagementAssignment"> | string | null
     startDate?: DateTimeNullableFilter<"EngagementAssignment"> | Date | string | null
@@ -18458,7 +18458,7 @@ export namespace Prisma {
     standardHoursPerDay?: SortOrderInput | SortOrder
     totalHours?: SortOrderInput | SortOrder
     standardHoursPerWeek?: SortOrderInput | SortOrder
-    durationMonths?: SortOrderInput | SortOrder
+    durationWeeks?: SortOrderInput | SortOrder
     otherRemarks?: SortOrderInput | SortOrder
     terminationReason?: SortOrderInput | SortOrder
     startDate?: SortOrderInput | SortOrder
@@ -18491,7 +18491,7 @@ export namespace Prisma {
     standardHoursPerDay?: FloatNullableFilter<"EngagementAssignment"> | number | null
     totalHours?: FloatNullableFilter<"EngagementAssignment"> | number | null
     standardHoursPerWeek?: FloatNullableFilter<"EngagementAssignment"> | number | null
-    durationMonths?: IntNullableFilter<"EngagementAssignment"> | number | null
+    durationWeeks?: FloatNullableFilter<"EngagementAssignment"> | number | null
     otherRemarks?: StringNullableFilter<"EngagementAssignment"> | string | null
     terminationReason?: StringNullableFilter<"EngagementAssignment"> | string | null
     startDate?: DateTimeNullableFilter<"EngagementAssignment"> | Date | string | null
@@ -18521,7 +18521,7 @@ export namespace Prisma {
     standardHoursPerDay?: SortOrderInput | SortOrder
     totalHours?: SortOrderInput | SortOrder
     standardHoursPerWeek?: SortOrderInput | SortOrder
-    durationMonths?: SortOrderInput | SortOrder
+    durationWeeks?: SortOrderInput | SortOrder
     otherRemarks?: SortOrderInput | SortOrder
     terminationReason?: SortOrderInput | SortOrder
     startDate?: SortOrderInput | SortOrder
@@ -18554,7 +18554,7 @@ export namespace Prisma {
     standardHoursPerDay?: FloatNullableWithAggregatesFilter<"EngagementAssignment"> | number | null
     totalHours?: FloatNullableWithAggregatesFilter<"EngagementAssignment"> | number | null
     standardHoursPerWeek?: FloatNullableWithAggregatesFilter<"EngagementAssignment"> | number | null
-    durationMonths?: IntNullableWithAggregatesFilter<"EngagementAssignment"> | number | null
+    durationWeeks?: FloatNullableWithAggregatesFilter<"EngagementAssignment"> | number | null
     otherRemarks?: StringNullableWithAggregatesFilter<"EngagementAssignment"> | string | null
     terminationReason?: StringNullableWithAggregatesFilter<"EngagementAssignment"> | string | null
     startDate?: DateTimeNullableWithAggregatesFilter<"EngagementAssignment"> | Date | string | null
@@ -19843,7 +19843,7 @@ export namespace Prisma {
     standardHoursPerDay?: number | null
     totalHours?: number | null
     standardHoursPerWeek?: number | null
-    durationMonths?: number | null
+    durationWeeks?: number | null
     otherRemarks?: string | null
     terminationReason?: string | null
     startDate?: Date | string | null
@@ -19873,7 +19873,7 @@ export namespace Prisma {
     standardHoursPerDay?: number | null
     totalHours?: number | null
     standardHoursPerWeek?: number | null
-    durationMonths?: number | null
+    durationWeeks?: number | null
     otherRemarks?: string | null
     terminationReason?: string | null
     startDate?: Date | string | null
@@ -19901,7 +19901,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -19931,7 +19931,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -19960,7 +19960,7 @@ export namespace Prisma {
     standardHoursPerDay?: number | null
     totalHours?: number | null
     standardHoursPerWeek?: number | null
-    durationMonths?: number | null
+    durationWeeks?: number | null
     otherRemarks?: string | null
     terminationReason?: string | null
     startDate?: Date | string | null
@@ -19984,7 +19984,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -20009,7 +20009,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -21616,7 +21616,7 @@ export namespace Prisma {
     standardHoursPerDay?: SortOrder
     totalHours?: SortOrder
     standardHoursPerWeek?: SortOrder
-    durationMonths?: SortOrder
+    durationWeeks?: SortOrder
     otherRemarks?: SortOrder
     terminationReason?: SortOrder
     startDate?: SortOrder
@@ -21632,7 +21632,7 @@ export namespace Prisma {
     standardHoursPerDay?: SortOrder
     totalHours?: SortOrder
     standardHoursPerWeek?: SortOrder
-    durationMonths?: SortOrder
+    durationWeeks?: SortOrder
   }
 
   export type EngagementAssignmentMaxOrderByAggregateInput = {
@@ -21648,7 +21648,7 @@ export namespace Prisma {
     standardHoursPerDay?: SortOrder
     totalHours?: SortOrder
     standardHoursPerWeek?: SortOrder
-    durationMonths?: SortOrder
+    durationWeeks?: SortOrder
     otherRemarks?: SortOrder
     terminationReason?: SortOrder
     startDate?: SortOrder
@@ -21673,7 +21673,7 @@ export namespace Prisma {
     standardHoursPerDay?: SortOrder
     totalHours?: SortOrder
     standardHoursPerWeek?: SortOrder
-    durationMonths?: SortOrder
+    durationWeeks?: SortOrder
     otherRemarks?: SortOrder
     terminationReason?: SortOrder
     startDate?: SortOrder
@@ -21689,7 +21689,7 @@ export namespace Prisma {
     standardHoursPerDay?: SortOrder
     totalHours?: SortOrder
     standardHoursPerWeek?: SortOrder
-    durationMonths?: SortOrder
+    durationWeeks?: SortOrder
   }
 
   export type EnumAssignmentStatusWithAggregatesFilter<$PrismaModel = never> = {
@@ -24103,7 +24103,7 @@ export namespace Prisma {
     standardHoursPerDay?: number | null
     totalHours?: number | null
     standardHoursPerWeek?: number | null
-    durationMonths?: number | null
+    durationWeeks?: number | null
     otherRemarks?: string | null
     terminationReason?: string | null
     startDate?: Date | string | null
@@ -24131,7 +24131,7 @@ export namespace Prisma {
     standardHoursPerDay?: number | null
     totalHours?: number | null
     standardHoursPerWeek?: number | null
-    durationMonths?: number | null
+    durationWeeks?: number | null
     otherRemarks?: string | null
     terminationReason?: string | null
     startDate?: Date | string | null
@@ -24299,7 +24299,7 @@ export namespace Prisma {
     standardHoursPerDay?: FloatNullableFilter<"EngagementAssignment"> | number | null
     totalHours?: FloatNullableFilter<"EngagementAssignment"> | number | null
     standardHoursPerWeek?: FloatNullableFilter<"EngagementAssignment"> | number | null
-    durationMonths?: IntNullableFilter<"EngagementAssignment"> | number | null
+    durationWeeks?: FloatNullableFilter<"EngagementAssignment"> | number | null
     otherRemarks?: StringNullableFilter<"EngagementAssignment"> | string | null
     terminationReason?: StringNullableFilter<"EngagementAssignment"> | string | null
     startDate?: DateTimeNullableFilter<"EngagementAssignment"> | Date | string | null
@@ -24967,7 +24967,7 @@ export namespace Prisma {
     standardHoursPerDay?: number | null
     totalHours?: number | null
     standardHoursPerWeek?: number | null
-    durationMonths?: number | null
+    durationWeeks?: number | null
     otherRemarks?: string | null
     terminationReason?: string | null
     startDate?: Date | string | null
@@ -24996,7 +24996,7 @@ export namespace Prisma {
     standardHoursPerDay?: number | null
     totalHours?: number | null
     standardHoursPerWeek?: number | null
-    durationMonths?: number | null
+    durationWeeks?: number | null
     otherRemarks?: string | null
     terminationReason?: string | null
     startDate?: Date | string | null
@@ -25039,7 +25039,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -25068,7 +25068,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -25095,7 +25095,7 @@ export namespace Prisma {
     standardHoursPerDay?: number | null
     totalHours?: number | null
     standardHoursPerWeek?: number | null
-    durationMonths?: number | null
+    durationWeeks?: number | null
     otherRemarks?: string | null
     terminationReason?: string | null
     startDate?: Date | string | null
@@ -25124,7 +25124,7 @@ export namespace Prisma {
     standardHoursPerDay?: number | null
     totalHours?: number | null
     standardHoursPerWeek?: number | null
-    durationMonths?: number | null
+    durationWeeks?: number | null
     otherRemarks?: string | null
     terminationReason?: string | null
     startDate?: Date | string | null
@@ -25167,7 +25167,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -25196,7 +25196,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -25665,7 +25665,7 @@ export namespace Prisma {
     standardHoursPerDay?: number | null
     totalHours?: number | null
     standardHoursPerWeek?: number | null
-    durationMonths?: number | null
+    durationWeeks?: number | null
     otherRemarks?: string | null
     terminationReason?: string | null
     startDate?: Date | string | null
@@ -25694,7 +25694,7 @@ export namespace Prisma {
     standardHoursPerDay?: number | null
     totalHours?: number | null
     standardHoursPerWeek?: number | null
-    durationMonths?: number | null
+    durationWeeks?: number | null
     otherRemarks?: string | null
     terminationReason?: string | null
     startDate?: Date | string | null
@@ -25773,7 +25773,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -25802,7 +25802,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -26261,7 +26261,7 @@ export namespace Prisma {
     standardHoursPerDay?: number | null
     totalHours?: number | null
     standardHoursPerWeek?: number | null
-    durationMonths?: number | null
+    durationWeeks?: number | null
     otherRemarks?: string | null
     terminationReason?: string | null
     startDate?: Date | string | null
@@ -26290,7 +26290,7 @@ export namespace Prisma {
     standardHoursPerDay?: number | null
     totalHours?: number | null
     standardHoursPerWeek?: number | null
-    durationMonths?: number | null
+    durationWeeks?: number | null
     otherRemarks?: string | null
     terminationReason?: string | null
     startDate?: Date | string | null
@@ -26333,7 +26333,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -26362,7 +26362,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -26411,7 +26411,7 @@ export namespace Prisma {
     standardHoursPerDay?: number | null
     totalHours?: number | null
     standardHoursPerWeek?: number | null
-    durationMonths?: number | null
+    durationWeeks?: number | null
     otherRemarks?: string | null
     terminationReason?: string | null
     startDate?: Date | string | null
@@ -26525,7 +26525,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -26553,7 +26553,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
@@ -26581,7 +26581,7 @@ export namespace Prisma {
     standardHoursPerDay?: NullableFloatFieldUpdateOperationsInput | number | null
     totalHours?: NullableFloatFieldUpdateOperationsInput | number | null
     standardHoursPerWeek?: NullableFloatFieldUpdateOperationsInput | number | null
-    durationMonths?: NullableIntFieldUpdateOperationsInput | number | null
+    durationWeeks?: NullableFloatFieldUpdateOperationsInput | number | null
     otherRemarks?: NullableStringFieldUpdateOperationsInput | string | null
     terminationReason?: NullableStringFieldUpdateOperationsInput | string | null
     startDate?: NullableDateTimeFieldUpdateOperationsInput | Date | string | null
