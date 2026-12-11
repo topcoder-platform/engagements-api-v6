@@ -2330,7 +2330,7 @@ export class EngagementsService {
     // Read before the transaction: finance is a remote call and must not hold a database transaction open.
     const lastPaidAt =
       status === AssignmentStatus.COMPLETED
-        ? await this.resolveLastPaidAt(assignmentId)
+        ? await this.resolveLastPaidAt(engagementId, assignmentId)
         : undefined;
 
     return this.db.$transaction(async (tx) => {
@@ -2403,10 +2403,22 @@ export class EngagementsService {
    * The assignment's last paid date, as the Assignments view shows it. Undefined when it was never
    * paid or finance could not be read: completing the assignment must not depend on finance, so its
    * duration is then left as it was.
+   *
+   * Finance is not asked when the duration could not be set anyway: an assignment that does not exist,
+   * belongs to another engagement (the transaction rejects both) or has no start date.
    */
   private async resolveLastPaidAt(
+    engagementId: string,
     assignmentId: string,
   ): Promise<Date | undefined> {
+    const assignment = await this.db.engagementAssignment.findUnique({
+      where: { id: assignmentId },
+      select: { engagementId: true, startDate: true },
+    });
+    if (assignment?.engagementId !== engagementId || !assignment.startDate) {
+      return undefined;
+    }
+
     const lastPaidAtById =
       await this.financeService.getLastPaidAtByAssignmentIds([assignmentId]);
 

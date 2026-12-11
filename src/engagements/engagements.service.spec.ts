@@ -2375,6 +2375,11 @@ describe("EngagementsService", () => {
 
   describe("completing an assignment", () => {
     const completeAssignment = async (assignment: Record<string, unknown>) => {
+      db.engagementAssignment.findUnique.mockResolvedValue({
+        engagementId: "eng-1",
+        startDate: null,
+        ...assignment,
+      });
       const tx = {
         engagement: {
           findUnique: jest.fn().mockResolvedValue({
@@ -2456,6 +2461,35 @@ describe("EngagementsService", () => {
           startDate: new Date("2026-11-02T00:00:00.000Z"),
         }),
       ).not.toHaveProperty("durationWeeks");
+    });
+
+    it("does not read finance without a start date or for an assignment of another engagement", async () => {
+      financeService.getLastPaidAtByAssignmentIds.mockResolvedValue(
+        new Map([["assign-1", new Date("2026-12-20T15:30:00.000Z")]]),
+      );
+
+      await completeAssignment({ startDate: null });
+      db.engagementAssignment.findUnique.mockResolvedValue(null);
+      await expect(
+        service.updateAssignmentStatus(
+          "eng-1",
+          "assign-1",
+          AssignmentStatus.COMPLETED,
+        ),
+      ).resolves.toBeDefined();
+      db.engagementAssignment.findUnique.mockResolvedValue({
+        engagementId: "eng-2",
+        startDate: new Date("2026-11-02T00:00:00.000Z"),
+      });
+      await service.updateAssignmentStatus(
+        "eng-1",
+        "assign-1",
+        AssignmentStatus.COMPLETED,
+      );
+
+      expect(
+        financeService.getLastPaidAtByAssignmentIds,
+      ).not.toHaveBeenCalled();
     });
 
     it("does not read finance for other statuses", async () => {
