@@ -16,7 +16,7 @@ import {
 } from "./dto";
 
 /**
- * The approved-but-unpaid timesheets Admins and TMs pay from.
+ * The approved timesheets Admins and TMs pay from: unpaid by default, with paid ones on request.
  */
 @ApiTags("Timesheets")
 @Controller("timesheets/approved")
@@ -29,11 +29,12 @@ export class ApprovedTimesheetsController {
 
   @Get()
   @ApiOperation({
-    summary: "List approved, unpaid timesheets",
+    summary: "List approved timesheets, unpaid by default",
     description:
       "One row per approval: the unpaid entries one approver approved together on one assignment, \
       with the work period they cover, their hours, the approver, and the approval comment. Paid \
-      entries drop off the list, and so does an approval whose hours add up to zero. An administrator sees every engagement; a TM sees only engagements \
+      entries drop off the list unless includePaid is set, which lists them as their own rows, one \
+      per payment, flagged as paid. An approval whose hours add up to zero is left off. An administrator sees every engagement; a TM sees only engagements \
       on projects they are a member of.",
   })
   @ApiResponse({

@@ -38,6 +38,16 @@ export class ApprovedTimesheetQueryDto extends PaginationDto {
   @IsBoolean()
   @Transform(transformBoolean)
   excludeTestProjects?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      "When true, also list approvals that were already paid. They are flagged with paid: true and cannot be paid again.",
+    default: false,
+  })
+  @IsOptional()
+  @IsBoolean()
+  @Transform(transformBoolean)
+  includePaid?: boolean;
 }
 
 export class ApprovedTimesheetRowDto {
@@ -130,17 +140,41 @@ export class ApprovedTimesheetRowDto {
   workPeriodEnd: string;
 
   @ApiProperty({
-    description: "Approved, unpaid hours in this approval",
+    description:
+      "Approved hours in this row: still to pay, or, for a paid row, the hours that were paid",
     example: 40,
   })
   hours: number;
 
   @ApiProperty({
-    description: "The approved, unpaid entry ids this row pays for",
+    description:
+      "The approved entry ids this row pays for, or, for a paid row, the entries that were paid",
     type: String,
     isArray: true,
   })
   entryIds: string[];
+
+  @ApiProperty({
+    description:
+      "True when these entries were already paid. Only listed with includePaid; such a row must not be paid again.",
+    example: false,
+  })
+  paid: boolean;
+
+  @ApiPropertyOptional({
+    description: "When the entries were paid. Null for an unpaid row.",
+    nullable: true,
+    type: Date,
+  })
+  paidAt: Date | null;
+
+  @ApiPropertyOptional({
+    description:
+      "Finance payment (winning) id the entries were paid with. Null for an unpaid row.",
+    nullable: true,
+    type: String,
+  })
+  paymentReference: string | null;
 
   @ApiProperty({ description: "When the entries were approved" })
   approvedAt: Date;

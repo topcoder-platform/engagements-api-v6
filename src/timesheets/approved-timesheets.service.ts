@@ -21,6 +21,8 @@ const approvedEntrySelect = {
   approvedBy: true,
   approvedByHandle: true,
   approvalComment: true,
+  paidPaymentReference: true,
+  paidAt: true,
   assignment: {
     select: {
       id: true,
@@ -44,10 +46,38 @@ type ApprovedEntry = Prisma.EngagementTimesheetEntryGetPayload<{
 
 type ApprovedEntryAssignment = ApprovedEntry["assignment"];
 
+interface ApprovalKeyFields {
+  assignmentId: string;
+  approvedAt: Date | null;
+  approvedBy: string | null;
+  paidPaymentReference: string | null;
+}
+
+interface ApprovalKey extends ApprovalKeyFields {
+  id: string;
+  engagementTitle: string;
+  memberHandle: string;
+  firstWorkDate: number;
+}
+
 interface ApprovalGroup {
   id: string;
   assignment: ApprovedEntryAssignment;
   entries: ApprovedEntry[];
+}
+
+/**
+ * Entries approved in one action share an `approvedAt`, so that, with the approver, identifies an
+ * approval. Its paid entries form a row per payment. An unpaid row keeps the id it always had, so a
+ * selection in the client survives a refresh.
+ */
+function approvalId(key: ApprovalKeyFields): string {
+  return [
+    key.assignmentId,
+    key.approvedAt?.toISOString() ?? "",
+    key.approvedBy ?? "",
+    ...(key.paidPaymentReference ? ["paid", key.paidPaymentReference] : []),
+  ].join(":");
 }
 
 /** Formats a stored date column back to the YYYY-MM-DD the API speaks. */
@@ -55,10 +85,6 @@ function toDateString(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
 
-/**
- * The approved-but-unpaid timesheet list behind the Work App's Approved Timesheets tab, which is
- * where Admins and TMs pick timesheets to pay across engagements.
- */
 /** Summed in hundredths so float drift cannot leak into an hours figure. */
 function totalHundredths(entries: ApprovedEntry[]): number {
   return entries.reduce(
@@ -68,6 +94,10 @@ function totalHundredths(entries: ApprovedEntry[]): number {
   );
 }
 
+/**
+ * The approved timesheet list behind the Work App's Approved Timesheets tab, which is where Admins and
+ * TMs pick timesheets to pay across engagements. Unpaid by default; paid ones can be listed alongside.
+ */
 @Injectable()
 export class ApprovedTimesheetsService {
   private readonly logger = new Logger(ApprovedTimesheetsService.name);
@@ -82,7 +112,8 @@ export class ApprovedTimesheetsService {
 
   /**
    * One row per approval: the unpaid entries an approver approved together on one assignment. Entries
-   * approved in one action share an `approvedAt`, so that is what groups them.
+   * approved in one action share an `approvedAt`, so that is what groups them. With `includePaid`, the
+   * paid entries of an approval are listed too, as one row per payment, flagged as paid.
    *
    * An administrator sees every engagement. A TM sees only engagements on projects they are a member
    * of, resolved with their own token so the projects API applies its own membership rules.
@@ -141,60 +172,139 @@ export class ApprovedTimesheetsService {
       assignmentFilters.engagement = engagementFilters;
     }
 
-    // Unpaid approved entries are a short-lived backlog - they leave this list once paid - so the
-    // whole filtered set is grouped in memory; rows cannot be paginated before they are grouped.
+    const where: Prisma.EngagementTimesheetEntryWhereInput = {
+      status: TimesheetEntryStatus.APPROVED,
+      ...(query.includePaid ? {} : { paidPaymentReference: null }),
+      ...(Object.keys(assignmentFilters).length
+        ? { assignment: assignmentFilters }
+        : {}),
+    };
+
+    // Rows cannot be paginated before they are sorted, and they sort on assignment fields, so every
+    // approval is listed first - as one aggregate per approval, not its entries, which keeps the paid
+    // history cheap to read. Only the page's entries are then loaded.
+    const approvals = await this.findSortedApprovals(where);
+    const pageApprovals = approvals.slice((page - 1) * perPage, page * perPage);
+    const data = await this.toRows(await this.loadGroups(pageApprovals));
+
+    return this.toResponse(data, approvals.length, page, perPage);
+  }
+
+  /** Every matching approval with worked hours, in list order. */
+  private async findSortedApprovals(
+    where: Prisma.EngagementTimesheetEntryWhereInput,
+  ): Promise<ApprovalKey[]> {
+    const aggregates = await this.db.engagementTimesheetEntry.groupBy({
+      by: [
+        "engagementAssignmentId",
+        "approvedAt",
+        "approvedBy",
+        "paidPaymentReference",
+      ],
+      where,
+      _sum: { hoursWorked: true },
+      _min: { workDate: true },
+    });
+
+    // An approval that adds up to no hours has nothing to pay, so it is left off the list.
+    const withHours = aggregates.filter(
+      (aggregate) => Number(aggregate._sum.hoursWorked?.toString() ?? 0) > 0,
+    );
+    if (!withHours.length) {
+      return [];
+    }
+
+    const assignments = await this.db.engagementAssignment.findMany({
+      where: {
+        id: {
+          in: Array.from(
+            new Set(withHours.map((item) => item.engagementAssignmentId)),
+          ),
+        },
+      },
+      select: {
+        id: true,
+        memberHandle: true,
+        engagement: { select: { title: true } },
+      },
+    });
+    const assignmentsById = new Map(
+      assignments.map((assignment) => [assignment.id, assignment]),
+    );
+
+    return withHours
+      .map((aggregate) => {
+        const assignment = assignmentsById.get(
+          aggregate.engagementAssignmentId,
+        );
+        const key = {
+          assignmentId: aggregate.engagementAssignmentId,
+          approvedAt: aggregate.approvedAt,
+          approvedBy: aggregate.approvedBy,
+          paidPaymentReference: aggregate.paidPaymentReference,
+        };
+
+        return {
+          ...key,
+          id: approvalId(key),
+          engagementTitle: assignment?.engagement.title ?? "",
+          memberHandle: assignment?.memberHandle ?? "",
+          firstWorkDate: aggregate._min.workDate?.getTime() ?? 0,
+        };
+      })
+      .sort(
+        (left, right) =>
+          left.engagementTitle.localeCompare(right.engagementTitle) ||
+          left.memberHandle.localeCompare(right.memberHandle) ||
+          left.firstWorkDate - right.firstWorkDate ||
+          left.id.localeCompare(right.id),
+      );
+  }
+
+  /** The entries of the given approvals, grouped and kept in the approvals' order. */
+  private async loadGroups(approvals: ApprovalKey[]): Promise<ApprovalGroup[]> {
+    if (!approvals.length) {
+      return [];
+    }
+
     const entries = await this.db.engagementTimesheetEntry.findMany({
       where: {
         status: TimesheetEntryStatus.APPROVED,
-        paidPaymentReference: null,
-        ...(Object.keys(assignmentFilters).length
-          ? { assignment: assignmentFilters }
-          : {}),
+        OR: approvals.map((approval) => ({
+          engagementAssignmentId: approval.assignmentId,
+          approvedAt: approval.approvedAt,
+          approvedBy: approval.approvedBy,
+          paidPaymentReference: approval.paidPaymentReference,
+        })),
       },
       select: approvedEntrySelect,
       orderBy: { workDate: "asc" },
     });
 
-    // An approval that adds up to no hours has nothing to pay, so it is left off the list.
-    const groups = this.groupByApproval(entries).filter(
-      (group) => totalHundredths(group.entries) > 0,
-    );
-    const pageGroups = groups.slice((page - 1) * perPage, page * perPage);
-    const data = await this.toRows(pageGroups);
-
-    return this.toResponse(data, groups.length, page, perPage);
-  }
-
-  private groupByApproval(entries: ApprovedEntry[]): ApprovalGroup[] {
     const groupsById = new Map<string, ApprovalGroup>();
-
     entries.forEach((entry) => {
-      const assignment = entry.assignment;
-      const id = [
-        assignment.id,
-        entry.approvedAt?.toISOString() ?? "",
-        entry.approvedBy ?? "",
-      ].join(":");
+      const id = approvalId({
+        assignmentId: entry.assignment.id,
+        approvedAt: entry.approvedAt,
+        approvedBy: entry.approvedBy,
+        paidPaymentReference: entry.paidPaymentReference,
+      });
       const group = groupsById.get(id);
 
       if (group) {
         group.entries.push(entry);
       } else {
-        groupsById.set(id, { id, assignment, entries: [entry] });
+        groupsById.set(id, {
+          id,
+          assignment: entry.assignment,
+          entries: [entry],
+        });
       }
     });
 
-    return Array.from(groupsById.values()).sort(
-      (left, right) =>
-        left.assignment.engagement.title.localeCompare(
-          right.assignment.engagement.title,
-        ) ||
-        left.assignment.memberHandle.localeCompare(
-          right.assignment.memberHandle,
-        ) ||
-        left.entries[0].workDate.getTime() -
-          right.entries[0].workDate.getTime(),
-    );
+    return approvals
+      .map((approval) => groupsById.get(approval.id))
+      .filter((group): group is ApprovalGroup => Boolean(group));
   }
 
   private async toRows(
@@ -245,6 +355,11 @@ export class ApprovedTimesheetsService {
         workPeriodEnd: toDateString(entries[entries.length - 1].workDate),
         hours: hundredths / 100,
         entryIds: entries.map((entry) => entry.id),
+        paid: Boolean(approval.paidPaymentReference),
+        paidAt: approval.paidPaymentReference
+          ? (approval.paidAt ?? null)
+          : null,
+        paymentReference: approval.paidPaymentReference ?? null,
         approvedAt: approval.approvedAt as Date,
         approvedBy: approval.approvedBy ?? null,
         approvedByHandle: approval.approvedByHandle ?? null,

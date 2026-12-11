@@ -62,9 +62,76 @@ describe("ApprovedTimesheetsService", () => {
     ...overrides,
   });
 
+  type Entry = ReturnType<typeof entry>;
+  const keyOf = (item: Record<string, any>) =>
+    [
+      item.engagementAssignmentId,
+      item.approvedAt?.toISOString(),
+      item.approvedBy ?? null,
+      item.paidPaymentReference ?? null,
+    ].join("|");
+  const asStored = (item: Entry) => ({
+    ...item,
+    engagementAssignmentId: item.assignment.id,
+    paidPaymentReference: (item as any).paidPaymentReference ?? null,
+  });
+
+  /** Stands in for the database: aggregates, assignments and page entries all come from `entries`. */
+  const useEntries = (entries: Entry[]) => {
+    const stored = entries.map(asStored);
+
+    db.engagementTimesheetEntry.groupBy.mockImplementation(() => {
+      const aggregates = new Map<string, any>();
+      stored.forEach((item) => {
+        const aggregate = aggregates.get(keyOf(item)) ?? {
+          engagementAssignmentId: item.engagementAssignmentId,
+          approvedAt: item.approvedAt,
+          approvedBy: item.approvedBy,
+          paidPaymentReference: item.paidPaymentReference,
+          _sum: { hoursWorked: decimal(0) },
+          _min: { workDate: item.workDate },
+        };
+        aggregate._sum.hoursWorked = aggregate._sum.hoursWorked.plus(
+          item.hoursWorked,
+        );
+        if (item.workDate < aggregate._min.workDate) {
+          aggregate._min.workDate = item.workDate;
+        }
+        aggregates.set(keyOf(item), aggregate);
+      });
+      return Promise.resolve(Array.from(aggregates.values()));
+    });
+    db.engagementAssignment.findMany.mockImplementation(({ where }: any) =>
+      Promise.resolve(
+        Array.from(
+          new Map(
+            stored.map((item) => [item.assignment.id, item.assignment]),
+          ).values(),
+        ).filter((item) => where.id.in.includes(item.id)),
+      ),
+    );
+    db.engagementTimesheetEntry.findMany.mockImplementation(
+      ({ where }: any) => {
+        const keys = new Set(where.OR.map(keyOf));
+        return Promise.resolve(
+          stored
+            .filter((item) => keys.has(keyOf(item)))
+            .sort(
+              (left, right) =>
+                left.workDate.getTime() - right.workDate.getTime(),
+            ),
+        );
+      },
+    );
+  };
+
   beforeEach(() => {
     db = {
-      engagementTimesheetEntry: { findMany: jest.fn().mockResolvedValue([]) },
+      engagementTimesheetEntry: {
+        groupBy: jest.fn().mockResolvedValue([]),
+        findMany: jest.fn().mockResolvedValue([]),
+      },
+      engagementAssignment: { findMany: jest.fn().mockResolvedValue([]) },
       engagementManager: { findFirst: jest.fn().mockResolvedValue(null) },
     };
     memberService = {
@@ -95,18 +162,78 @@ describe("ApprovedTimesheetsService", () => {
     await expect(
       service.findApprovedTimesheets({ page: 1, perPage: 20 }, member),
     ).rejects.toBeInstanceOf(ForbiddenException);
-    expect(db.engagementTimesheetEntry.findMany).not.toHaveBeenCalled();
+    expect(db.engagementTimesheetEntry.groupBy).not.toHaveBeenCalled();
   });
 
   it("lists only approved, unpaid entries and does not scope an administrator", async () => {
     await service.findApprovedTimesheets({ page: 1, perPage: 20 }, admin);
 
-    const { where } = db.engagementTimesheetEntry.findMany.mock.calls[0][0];
+    const { where } = db.engagementTimesheetEntry.groupBy.mock.calls[0][0];
     expect(where).toEqual({
       status: TimesheetEntryStatus.APPROVED,
       paidPaymentReference: null,
     });
     expect(projectService.getMemberProjectIdsForUser).not.toHaveBeenCalled();
+  });
+
+  it("also reads paid entries when asked to include them", async () => {
+    await service.findApprovedTimesheets(
+      { page: 1, perPage: 20, includePaid: true },
+      admin,
+    );
+
+    const { where } = db.engagementTimesheetEntry.groupBy.mock.calls[0][0];
+    expect(where).toEqual({ status: TimesheetEntryStatus.APPROVED });
+  });
+
+  it("lists paid entries as their own rows, one per payment, flagged as paid", async () => {
+    const paidAt = new Date("2026-10-20T10:00:00.000Z");
+    useEntries([
+      entry({ paidPaymentReference: "win-1", paidAt }),
+      entry({
+        id: "entry2",
+        workDate: utcDate("2026-10-06"),
+        paidPaymentReference: "win-1",
+        paidAt,
+      }),
+      // Same approval, not paid yet.
+      entry({
+        id: "entry3",
+        workDate: utcDate("2026-10-07"),
+        paidPaymentReference: null,
+        paidAt: null,
+      }),
+    ]);
+
+    const result = await service.findApprovedTimesheets(
+      { page: 1, perPage: 20, includePaid: true },
+      admin,
+    );
+
+    expect(result.meta.totalCount).toBe(2);
+    const paidRow = result.data.find((row) => row.paid);
+    const unpaidRow = result.data.find((row) => !row.paid);
+    expect(paidRow).toEqual(
+      expect.objectContaining({
+        entryIds: ["entry1", "entry2"],
+        hours: 16,
+        paid: true,
+        paidAt,
+        paymentReference: "win-1",
+      }),
+    );
+    expect(paidRow?.id).toBe(
+      `asg1:${firstApproval.toISOString()}:2002:paid:win-1`,
+    );
+    expect(unpaidRow).toEqual(
+      expect.objectContaining({
+        id: `asg1:${firstApproval.toISOString()}:2002`,
+        entryIds: ["entry3"],
+        paid: false,
+        paidAt: null,
+        paymentReference: null,
+      }),
+    );
   });
 
   it("scopes a TM to the projects they are a member of", async () => {
@@ -119,7 +246,7 @@ describe("ApprovedTimesheetsService", () => {
     expect(projectService.getMemberProjectIdsForUser).toHaveBeenCalledWith(
       "Bearer tm-token",
     );
-    const { where } = db.engagementTimesheetEntry.findMany.mock.calls[0][0];
+    const { where } = db.engagementTimesheetEntry.groupBy.mock.calls[0][0];
     expect(where.assignment).toEqual({
       memberHandle: { contains: "john", mode: "insensitive" },
       engagement: {
@@ -150,7 +277,7 @@ describe("ApprovedTimesheetsService", () => {
         admin,
       );
 
-      const { where } = db.engagementTimesheetEntry.findMany.mock.calls[0][0];
+      const { where } = db.engagementTimesheetEntry.groupBy.mock.calls[0][0];
       expect(where.assignment).toEqual({
         engagement: { projectId: { notIn: ["900", "901"] } },
       });
@@ -163,7 +290,7 @@ describe("ApprovedTimesheetsService", () => {
         "Bearer tm-token",
       );
 
-      const { where } = db.engagementTimesheetEntry.findMany.mock.calls[0][0];
+      const { where } = db.engagementTimesheetEntry.groupBy.mock.calls[0][0];
       expect(where.assignment.engagement.projectId).toEqual({
         in: ["100"],
         notIn: ["900", "901"],
@@ -173,7 +300,7 @@ describe("ApprovedTimesheetsService", () => {
     it("lists test projects unless asked to hide them", async () => {
       await service.findApprovedTimesheets({ page: 1, perPage: 20 }, admin);
 
-      const { where } = db.engagementTimesheetEntry.findMany.mock.calls[0][0];
+      const { where } = db.engagementTimesheetEntry.groupBy.mock.calls[0][0];
       expect(where.assignment).toBeUndefined();
     });
   });
@@ -189,11 +316,11 @@ describe("ApprovedTimesheetsService", () => {
 
     expect(result.data).toEqual([]);
     expect(result.meta.totalCount).toBe(0);
-    expect(db.engagementTimesheetEntry.findMany).not.toHaveBeenCalled();
+    expect(db.engagementTimesheetEntry.groupBy).not.toHaveBeenCalled();
   });
 
   it("groups entries into one row per approval with the period, hours, and approver", async () => {
-    db.engagementTimesheetEntry.findMany.mockResolvedValue([
+    useEntries([
       entry(),
       entry({
         id: "entry2",
@@ -249,7 +376,7 @@ describe("ApprovedTimesheetsService", () => {
   });
 
   it("sorts by engagement and assignee and paginates the grouped rows", async () => {
-    db.engagementTimesheetEntry.findMany.mockResolvedValue([
+    useEntries([
       entry({
         id: "z",
         assignment: assignment({
@@ -269,8 +396,36 @@ describe("ApprovedTimesheetsService", () => {
     expect(result.data.map((row) => row.engagementTitle)).toEqual(["Zeta"]);
   });
 
+  it("loads the entries of the page's approvals only", async () => {
+    useEntries([
+      entry({
+        id: "z",
+        assignment: assignment({
+          id: "asg2",
+          engagement: { title: "Zeta", projectId: "100" },
+        }),
+      }),
+      entry({ id: "a" }),
+    ]);
+
+    await service.findApprovedTimesheets({ page: 1, perPage: 1 }, admin);
+
+    const { where } = db.engagementTimesheetEntry.findMany.mock.calls[0][0];
+    expect(where).toEqual({
+      status: TimesheetEntryStatus.APPROVED,
+      OR: [
+        {
+          engagementAssignmentId: "asg1",
+          approvedAt: firstApproval,
+          approvedBy: "2002",
+          paidPaymentReference: null,
+        },
+      ],
+    });
+  });
+
   it("leaves out an approval whose hours add up to zero, from the rows and the count", async () => {
-    db.engagementTimesheetEntry.findMany.mockResolvedValue([
+    useEntries([
       entry({ id: "worked" }),
       entry({
         id: "day-off-1",
@@ -296,7 +451,7 @@ describe("ApprovedTimesheetsService", () => {
 
   it("leaves hours left empty without a total or when finance is unavailable", async () => {
     financeService.getProcessedPaymentHours.mockResolvedValue(null);
-    db.engagementTimesheetEntry.findMany.mockResolvedValue([
+    useEntries([
       entry(),
       entry({
         id: "entry2",
@@ -315,7 +470,7 @@ describe("ApprovedTimesheetsService", () => {
 
   it("falls back to the handle when approver names cannot be read", async () => {
     memberService.getMemberNamesByUserIds.mockRejectedValue(new Error("down"));
-    db.engagementTimesheetEntry.findMany.mockResolvedValue([entry()]);
+    useEntries([entry()]);
 
     const result = await service.findApprovedTimesheets(
       { page: 1, perPage: 20 },
