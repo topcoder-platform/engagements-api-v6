@@ -46,9 +46,10 @@ function toAmount(value: unknown): number | null {
 }
 
 /**
- * Finance statuses of payments that have not been paid out, or were taken back. Every other status -
- * paid, processing, owed, on hold - is a payment made. Used for the last paid date and the paid work
- * periods; hours left uses {@link HOURS_RELEASING_PAYMENT_STATUSES}.
+ * Finance statuses of payments that did not go through: cancelled, credited, or failed or returned
+ * and waiting for a retry. Every other status is a payment that was created and is paid out or on
+ * its way to the member: paid, or still in flight (processing, owed, on hold). Used for the last
+ * paid date and the paid work periods; hours left uses {@link HOURS_RELEASING_PAYMENT_STATUSES}.
  */
 const UNPROCESSED_PAYMENT_STATUSES = new Set([
   "CANCELLED",
