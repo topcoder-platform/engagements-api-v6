@@ -2373,6 +2373,124 @@ describe("EngagementsService", () => {
     expect(updateArgs.data.endDate.toISOString()).toBe(now.toISOString());
   });
 
+  describe("completing an assignment", () => {
+    const completeAssignment = async (assignment: Record<string, unknown>) => {
+      const tx = {
+        engagement: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: "eng-1",
+            isPrivate: false,
+            assignments: [],
+          }),
+        },
+        engagementAssignment: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: "assign-1",
+            engagementId: "eng-1",
+            status: AssignmentStatus.ASSIGNED,
+            ...assignment,
+          }),
+          update: jest.fn().mockResolvedValue({ id: "assign-1" }),
+        },
+      };
+      db.$transaction.mockImplementation((callback: any) => callback(tx));
+
+      await service.updateAssignmentStatus(
+        "eng-1",
+        "assign-1",
+        AssignmentStatus.COMPLETED,
+      );
+
+      return tx.engagementAssignment.update.mock.calls[0][0].data;
+    };
+
+    it("sets the duration from the billing start date to the last paid date", async () => {
+      financeService.getLastPaidAtByAssignmentIds.mockResolvedValue(
+        new Map([["assign-1", new Date("2026-12-20T15:30:00.000Z")]]),
+      );
+
+      const data = await completeAssignment({
+        startDate: new Date("2026-11-02T00:00:00.000Z"),
+        durationWeeks: 26,
+      });
+
+      expect(financeService.getLastPaidAtByAssignmentIds).toHaveBeenCalledWith([
+        "assign-1",
+      ]);
+      // Nov 2 to Dec 20 is 48 days.
+      expect(data.durationWeeks).toBe(6.86);
+    });
+
+    it("keeps the duration when the assignment was never paid", async () => {
+      const data = await completeAssignment({
+        startDate: new Date("2026-11-02T00:00:00.000Z"),
+        durationWeeks: 26,
+      });
+
+      expect(data).not.toHaveProperty("durationWeeks");
+      expect(data.status).toBe(AssignmentStatus.COMPLETED);
+    });
+
+    it("keeps the duration and still completes when finance cannot be read", async () => {
+      financeService.getLastPaidAtByAssignmentIds.mockResolvedValue(null);
+
+      const data = await completeAssignment({
+        startDate: new Date("2026-11-02T00:00:00.000Z"),
+        durationWeeks: 26,
+      });
+
+      expect(data).not.toHaveProperty("durationWeeks");
+      expect(data.status).toBe(AssignmentStatus.COMPLETED);
+    });
+
+    it("keeps the duration without a start date, or when the last payment is not after it", async () => {
+      financeService.getLastPaidAtByAssignmentIds.mockResolvedValue(
+        new Map([["assign-1", new Date("2026-11-02T18:00:00.000Z")]]),
+      );
+
+      expect(await completeAssignment({ startDate: null })).not.toHaveProperty(
+        "durationWeeks",
+      );
+      expect(
+        await completeAssignment({
+          startDate: new Date("2026-11-02T00:00:00.000Z"),
+        }),
+      ).not.toHaveProperty("durationWeeks");
+    });
+
+    it("does not read finance for other statuses", async () => {
+      const tx = {
+        engagement: {
+          findUnique: jest
+            .fn()
+            .mockResolvedValue({ id: "eng-1", assignments: [] }),
+        },
+        engagementAssignment: {
+          findUnique: jest.fn().mockResolvedValue({
+            id: "assign-1",
+            engagementId: "eng-1",
+            status: AssignmentStatus.ASSIGNED,
+          }),
+          update: jest.fn().mockResolvedValue({ id: "assign-1" }),
+        },
+      };
+      db.$transaction.mockImplementation((callback: any) => callback(tx));
+
+      await service.updateAssignmentStatus(
+        "eng-1",
+        "assign-1",
+        AssignmentStatus.TERMINATED,
+      );
+
+      expect(
+        financeService.getLastPaidAtByAssignmentIds,
+      ).not.toHaveBeenCalled();
+      expect(
+        tx.engagementAssignment.update.mock.calls[0][0].data,
+      ).not.toHaveProperty("durationWeeks");
+    });
+  });
+
   it("does not set assignment endDate when status is neither completed nor terminated", async () => {
     const tx = {
       engagement: {

@@ -2308,11 +2308,13 @@ export class EngagementsService {
    * @param status Requested assignment status.
    * @param terminationReason Optional reason for termination.
    * @param otherRemarks Optional assignment remarks.
+   * Completing an assignment also resets its duration to run from its billing start date to its last
+   * paid date, so the duration reflects the work that was actually paid for.
    * @returns Updated assignment, with acceptedAt set only on its first transition to ASSIGNED.
    * @throws NotFoundException for missing records, BadRequestException for mismatched
    * engagement ownership, or database errors.
    */
-  updateAssignmentStatus(
+  async updateAssignmentStatus(
     engagementId: string,
     assignmentId: string,
     status: AssignmentStatus,
@@ -2324,6 +2326,12 @@ export class EngagementsService {
       assignmentId,
       status,
     });
+
+    // Read before the transaction: finance is a remote call and must not hold a database transaction open.
+    const lastPaidAt =
+      status === AssignmentStatus.COMPLETED
+        ? await this.resolveLastPaidAt(assignmentId)
+        : undefined;
 
     return this.db.$transaction(async (tx) => {
       const engagement = await tx.engagement.findUnique({
@@ -2369,6 +2377,15 @@ export class EngagementsService {
       ) {
         data.endDate = new Date();
       }
+      if (lastPaidAt) {
+        const durationWeeks = this.getDurationWeeksUntil(
+          assignment.startDate,
+          lastPaidAt,
+        );
+        if (durationWeeks !== undefined) {
+          data.durationWeeks = durationWeeks;
+        }
+      }
       if (terminationReason !== undefined) {
         data.terminationReason = normalizedReason || null;
       }
@@ -2380,6 +2397,48 @@ export class EngagementsService {
         data,
       });
     });
+  }
+
+  /**
+   * The assignment's last paid date, as the Assignments view shows it. Undefined when it was never
+   * paid or finance could not be read: completing the assignment must not depend on finance, so its
+   * duration is then left as it was.
+   */
+  private async resolveLastPaidAt(
+    assignmentId: string,
+  ): Promise<Date | undefined> {
+    const lastPaidAtById =
+      await this.financeService.getLastPaidAtByAssignmentIds([assignmentId]);
+
+    if (!lastPaidAtById) {
+      this.logger.warn(
+        `Finance could not be read; keeping the duration of completed assignment ${assignmentId}.`,
+      );
+      return undefined;
+    }
+
+    return lastPaidAtById.get(assignmentId);
+  }
+
+  /**
+   * Weeks, to 2 decimals, from the start date to the end date, counted in whole calendar days.
+   * Undefined without a start date or when the end date is not after it.
+   */
+  private getDurationWeeksUntil(
+    startDate: Date | null,
+    endDate: Date,
+  ): number | undefined {
+    if (!startDate) {
+      return undefined;
+    }
+
+    const toUtcDay = (date: Date) =>
+      Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+    const days = Math.round(
+      (toUtcDay(endDate) - toUtcDay(startDate)) / (24 * 60 * 60 * 1000),
+    );
+
+    return days > 0 ? Math.round((days / 7) * 100) / 100 : undefined;
   }
 
   async acceptAssignmentOffer(
