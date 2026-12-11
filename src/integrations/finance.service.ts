@@ -46,9 +46,9 @@ function toAmount(value: unknown): number | null {
 }
 
 /**
- * Finance statuses whose hours were never paid out, or were taken back. Every other status - paid,
- * processing, owed, on hold - has committed those hours to a payment. The Work App applies the same
- * rule to its Assignments view, so both show the same hours left.
+ * Finance statuses of payments that have not been paid out, or were taken back. Every other status -
+ * paid, processing, owed, on hold - is a payment made. Used for the last paid date and the paid work
+ * periods; hours left uses {@link HOURS_RELEASING_PAYMENT_STATUSES}.
  */
 const UNPROCESSED_PAYMENT_STATUSES = new Set([
   "CANCELLED",
@@ -57,13 +57,26 @@ const UNPROCESSED_PAYMENT_STATUSES = new Set([
   "RETURNED",
 ]);
 
-function isProcessedPayment(payment: FinancePayment): boolean {
+/**
+ * Finance statuses that give a payment's hours back to the assignment. A failed or returned payment
+ * keeps its hours: finance retries it until it completes, so the hours stay paid.
+ */
+const HOURS_RELEASING_PAYMENT_STATUSES = new Set(["CANCELLED", "CREDITED"]);
+
+function getPaymentStatus(payment: FinancePayment): string {
   // Finance reports status per installment; an engagement payment has exactly one.
-  const status = String(payment.details?.[0]?.status ?? payment.status ?? "")
+  return String(payment.details?.[0]?.status ?? payment.status ?? "")
     .trim()
     .toUpperCase();
+}
 
-  return !UNPROCESSED_PAYMENT_STATUSES.has(status);
+function isProcessedPayment(payment: FinancePayment): boolean {
+  return !UNPROCESSED_PAYMENT_STATUSES.has(getPaymentStatus(payment));
+}
+
+/** Whether a payment's hours count as paid when working out an assignment's hours left. */
+function countsTowardPaidHours(payment: FinancePayment): boolean {
+  return !HOURS_RELEASING_PAYMENT_STATUSES.has(getPaymentStatus(payment));
 }
 
 /** External ids sent per finance search, which keeps each request body small. */
@@ -100,8 +113,8 @@ export class FinanceService {
   }
 
   /**
-   * Hours on an assignment's processed payments: every payment except cancelled, failed, returned,
-   * and credited ones.
+   * Hours on an assignment's processed payments: every payment except cancelled and credited ones.
+   * Failed and returned payments keep their hours, because finance retries them until they complete.
    *
    * @param assignmentId engagement assignment id, which finance stores as the winning's external id.
    * @returns processed hours rounded to 2 decimals, or `null` when finance could not be read - the
@@ -310,7 +323,7 @@ export class FinanceService {
   private sumProcessedHours(payments: FinancePayment[]): number {
     // Summed in hundredths so 0.1 + 0.2 style float drift cannot leak into an hours figure.
     const totalHundredths = payments
-      .filter(isProcessedPayment)
+      .filter(countsTowardPaidHours)
       .reduce((total, payment) => {
         const hours = Number(payment.hoursWorked);
 
