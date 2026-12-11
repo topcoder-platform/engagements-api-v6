@@ -109,6 +109,66 @@ describe("ApprovedTimesheetsService", () => {
     expect(projectService.getMemberProjectIdsForUser).not.toHaveBeenCalled();
   });
 
+  it("also reads paid entries when asked to include them", async () => {
+    await service.findApprovedTimesheets(
+      { page: 1, perPage: 20, includePaid: true },
+      admin,
+    );
+
+    const { where } = db.engagementTimesheetEntry.findMany.mock.calls[0][0];
+    expect(where).toEqual({ status: TimesheetEntryStatus.APPROVED });
+  });
+
+  it("lists paid entries as their own rows, one per payment, flagged as paid", async () => {
+    const paidAt = new Date("2026-10-20T10:00:00.000Z");
+    db.engagementTimesheetEntry.findMany.mockResolvedValue([
+      entry({ paidPaymentReference: "win-1", paidAt }),
+      entry({
+        id: "entry2",
+        workDate: utcDate("2026-10-06"),
+        paidPaymentReference: "win-1",
+        paidAt,
+      }),
+      // Same approval, not paid yet.
+      entry({
+        id: "entry3",
+        workDate: utcDate("2026-10-07"),
+        paidPaymentReference: null,
+        paidAt: null,
+      }),
+    ]);
+
+    const result = await service.findApprovedTimesheets(
+      { page: 1, perPage: 20, includePaid: true },
+      admin,
+    );
+
+    expect(result.meta.totalCount).toBe(2);
+    const paidRow = result.data.find((row) => row.paid);
+    const unpaidRow = result.data.find((row) => !row.paid);
+    expect(paidRow).toEqual(
+      expect.objectContaining({
+        entryIds: ["entry1", "entry2"],
+        hours: 16,
+        paid: true,
+        paidAt,
+        paymentReference: "win-1",
+      }),
+    );
+    expect(paidRow?.id).toBe(
+      `asg1:${firstApproval.toISOString()}:2002:paid:win-1`,
+    );
+    expect(unpaidRow).toEqual(
+      expect.objectContaining({
+        id: `asg1:${firstApproval.toISOString()}:2002`,
+        entryIds: ["entry3"],
+        paid: false,
+        paidAt: null,
+        paymentReference: null,
+      }),
+    );
+  });
+
   it("scopes a TM to the projects they are a member of", async () => {
     await service.findApprovedTimesheets(
       { page: 1, perPage: 20, engagement: "Frontend", assignee: "john" },

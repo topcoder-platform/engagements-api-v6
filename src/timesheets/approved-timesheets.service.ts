@@ -21,6 +21,8 @@ const approvedEntrySelect = {
   approvedBy: true,
   approvedByHandle: true,
   approvalComment: true,
+  paidPaymentReference: true,
+  paidAt: true,
   assignment: {
     select: {
       id: true,
@@ -55,10 +57,6 @@ function toDateString(value: Date): string {
   return value.toISOString().slice(0, 10);
 }
 
-/**
- * The approved-but-unpaid timesheet list behind the Work App's Approved Timesheets tab, which is
- * where Admins and TMs pick timesheets to pay across engagements.
- */
 /** Summed in hundredths so float drift cannot leak into an hours figure. */
 function totalHundredths(entries: ApprovedEntry[]): number {
   return entries.reduce(
@@ -68,6 +66,10 @@ function totalHundredths(entries: ApprovedEntry[]): number {
   );
 }
 
+/**
+ * The approved timesheet list behind the Work App's Approved Timesheets tab, which is where Admins and
+ * TMs pick timesheets to pay across engagements. Unpaid by default; paid ones can be listed alongside.
+ */
 @Injectable()
 export class ApprovedTimesheetsService {
   private readonly logger = new Logger(ApprovedTimesheetsService.name);
@@ -82,7 +84,8 @@ export class ApprovedTimesheetsService {
 
   /**
    * One row per approval: the unpaid entries an approver approved together on one assignment. Entries
-   * approved in one action share an `approvedAt`, so that is what groups them.
+   * approved in one action share an `approvedAt`, so that is what groups them. With `includePaid`, the
+   * paid entries of an approval are listed too, as one row per payment, flagged as paid.
    *
    * An administrator sees every engagement. A TM sees only engagements on projects they are a member
    * of, resolved with their own token so the projects API applies its own membership rules.
@@ -141,12 +144,12 @@ export class ApprovedTimesheetsService {
       assignmentFilters.engagement = engagementFilters;
     }
 
-    // Unpaid approved entries are a short-lived backlog - they leave this list once paid - so the
-    // whole filtered set is grouped in memory; rows cannot be paginated before they are grouped.
+    // Rows cannot be paginated before they are grouped, so the whole filtered set is grouped in
+    // memory. Unpaid approved entries are a short-lived backlog; paid ones are read only on request.
     const entries = await this.db.engagementTimesheetEntry.findMany({
       where: {
         status: TimesheetEntryStatus.APPROVED,
-        paidPaymentReference: null,
+        ...(query.includePaid ? {} : { paidPaymentReference: null }),
         ...(Object.keys(assignmentFilters).length
           ? { assignment: assignmentFilters }
           : {}),
@@ -170,10 +173,14 @@ export class ApprovedTimesheetsService {
 
     entries.forEach((entry) => {
       const assignment = entry.assignment;
+      // An unpaid row keeps the id it always had, so a selection in the client survives a refresh.
       const id = [
         assignment.id,
         entry.approvedAt?.toISOString() ?? "",
         entry.approvedBy ?? "",
+        ...(entry.paidPaymentReference
+          ? ["paid", entry.paidPaymentReference]
+          : []),
       ].join(":");
       const group = groupsById.get(id);
 
@@ -245,6 +252,11 @@ export class ApprovedTimesheetsService {
         workPeriodEnd: toDateString(entries[entries.length - 1].workDate),
         hours: hundredths / 100,
         entryIds: entries.map((entry) => entry.id),
+        paid: Boolean(approval.paidPaymentReference),
+        paidAt: approval.paidPaymentReference
+          ? (approval.paidAt ?? null)
+          : null,
+        paymentReference: approval.paidPaymentReference ?? null,
         approvedAt: approval.approvedAt as Date,
         approvedBy: approval.approvedBy ?? null,
         approvedByHandle: approval.approvedByHandle ?? null,
