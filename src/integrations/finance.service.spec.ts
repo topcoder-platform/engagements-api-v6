@@ -50,15 +50,13 @@ describe("FinanceService", () => {
     );
   });
 
-  it("leaves out cancelled, failed, returned, and credited payments", async () => {
+  it("leaves out cancelled and credited payments", async () => {
     httpService.get.mockReturnValue(
       of({
         data: {
           data: [
             payment(40, "PAID"),
             payment(8, "CANCELLED"),
-            payment(8, "FAILED"),
-            payment(8, "RETURNED"),
             payment(8, "CREDITED"),
           ],
         },
@@ -66,6 +64,23 @@ describe("FinanceService", () => {
     );
 
     await expect(service.getProcessedPaymentHours("asg-1")).resolves.toBe(40);
+  });
+
+  it("keeps the hours of failed and returned payments, which finance retries", async () => {
+    httpService.get.mockReturnValue(
+      of({
+        data: {
+          data: [
+            payment(40, "PAID"),
+            payment(8, "FAILED"),
+            payment(4.5, "RETURNED"),
+            payment(8, "CANCELLED"),
+          ],
+        },
+      }),
+    );
+
+    await expect(service.getProcessedPaymentHours("asg-1")).resolves.toBe(52.5);
   });
 
   it("returns null instead of a guess when finance cannot be read", async () => {
