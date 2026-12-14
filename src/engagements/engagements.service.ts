@@ -2327,9 +2327,11 @@ export class EngagementsService {
       status,
     });
 
-    // Read before the transaction: finance is a remote call and must not hold a database transaction open.
+    // An ended assignment lasted until its last payment. Read before the transaction: finance is a
+    // remote call and must not hold a database transaction open.
     const lastPaidAt =
-      status === AssignmentStatus.COMPLETED
+      status === AssignmentStatus.COMPLETED ||
+      status === AssignmentStatus.TERMINATED
         ? await this.resolveLastPaidAt(engagementId, assignmentId)
         : undefined;
 
@@ -2401,7 +2403,7 @@ export class EngagementsService {
 
   /**
    * The assignment's last paid date, as the Assignments view shows it. Undefined when it was never
-   * paid or finance could not be read: completing the assignment must not depend on finance, so its
+   * paid or finance could not be read: ending the assignment must not depend on finance, so its
    * duration is then left as it was.
    *
    * Finance is not asked when the duration could not be set anyway: an assignment that does not exist,
@@ -2424,7 +2426,7 @@ export class EngagementsService {
 
     if (!lastPaidAtById) {
       this.logger.warn(
-        `Finance could not be read; keeping the duration of completed assignment ${assignmentId}.`,
+        `Finance could not be read; keeping the duration of ended assignment ${assignmentId}.`,
       );
       return undefined;
     }
