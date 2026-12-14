@@ -2376,9 +2376,7 @@ describe("EngagementsService", () => {
   describe.each([AssignmentStatus.COMPLETED, AssignmentStatus.TERMINATED])(
     "ending an assignment as %s",
     (endStatus) => {
-      const completeAssignment = async (
-        assignment: Record<string, unknown>,
-      ) => {
+      const endAssignment = async (assignment: Record<string, unknown>) => {
         db.engagementAssignment.findUnique.mockResolvedValue({
           engagementId: "eng-1",
           startDate: null,
@@ -2414,7 +2412,7 @@ describe("EngagementsService", () => {
           new Map([["assign-1", new Date("2026-12-20T15:30:00.000Z")]]),
         );
 
-        const data = await completeAssignment({
+        const data = await endAssignment({
           startDate: new Date("2026-11-02T00:00:00.000Z"),
           durationWeeks: 26,
         });
@@ -2427,7 +2425,7 @@ describe("EngagementsService", () => {
       });
 
       it("keeps the duration when the assignment was never paid", async () => {
-        const data = await completeAssignment({
+        const data = await endAssignment({
           startDate: new Date("2026-11-02T00:00:00.000Z"),
           durationWeeks: 26,
         });
@@ -2439,7 +2437,7 @@ describe("EngagementsService", () => {
       it("keeps the duration and still completes when finance cannot be read", async () => {
         financeService.getLastPaidAtByAssignmentIds.mockResolvedValue(null);
 
-        const data = await completeAssignment({
+        const data = await endAssignment({
           startDate: new Date("2026-11-02T00:00:00.000Z"),
           durationWeeks: 26,
         });
@@ -2453,11 +2451,11 @@ describe("EngagementsService", () => {
           new Map([["assign-1", new Date("2026-11-02T18:00:00.000Z")]]),
         );
 
+        expect(await endAssignment({ startDate: null })).not.toHaveProperty(
+          "durationWeeks",
+        );
         expect(
-          await completeAssignment({ startDate: null }),
-        ).not.toHaveProperty("durationWeeks");
-        expect(
-          await completeAssignment({
+          await endAssignment({
             startDate: new Date("2026-11-02T00:00:00.000Z"),
           }),
         ).not.toHaveProperty("durationWeeks");
@@ -2468,7 +2466,7 @@ describe("EngagementsService", () => {
           new Map([["assign-1", new Date("2026-12-20T15:30:00.000Z")]]),
         );
 
-        await completeAssignment({ startDate: null });
+        await endAssignment({ startDate: null });
         db.engagementAssignment.findUnique.mockResolvedValue(null);
         await expect(
           service.updateAssignmentStatus("eng-1", "assign-1", endStatus),

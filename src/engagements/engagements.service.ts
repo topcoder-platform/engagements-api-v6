@@ -2327,8 +2327,8 @@ export class EngagementsService {
       status,
     });
 
-    // An ended assignment lasted until its last payment. Read before the transaction: finance is a
-    // remote call and must not hold a database transaction open.
+    // An ended assignment's duration runs to its last paid date; its end date is still set to now.
+    // Read before the transaction: finance is a remote call and must not hold a database transaction open.
     const lastPaidAt =
       status === AssignmentStatus.COMPLETED ||
       status === AssignmentStatus.TERMINATED
