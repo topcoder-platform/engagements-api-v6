@@ -2434,7 +2434,7 @@ describe("EngagementsService", () => {
         expect(data.status).toBe(endStatus);
       });
 
-      it("keeps the duration and still completes when finance cannot be read", async () => {
+      it("keeps the duration and still ends the assignment when finance cannot be read", async () => {
         financeService.getLastPaidAtByAssignmentIds.mockResolvedValue(null);
 
         const data = await endAssignment({
