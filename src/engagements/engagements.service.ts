@@ -2308,7 +2308,7 @@ export class EngagementsService {
    * @param status Requested assignment status.
    * @param terminationReason Optional reason for termination.
    * @param otherRemarks Optional assignment remarks.
-   * Completing an assignment also resets its duration to run from its billing start date to its last
+   * Completing or terminating an assignment also resets its duration to run from its billing start date to its last
    * paid date, so the duration reflects the work that was actually paid for.
    * @returns Updated assignment, with acceptedAt set only on its first transition to ASSIGNED.
    * @throws NotFoundException for missing records, BadRequestException for mismatched
