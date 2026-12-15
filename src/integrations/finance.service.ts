@@ -292,6 +292,61 @@ export class FinanceService {
     }
   }
 
+  /**
+   * The finance status of every payment on the given assignments, e.g. `PAID`, `OWED`, `CANCELLED` or
+   * `FAILED`, whatever it is.
+   *
+   * @param assignmentIds engagement assignment ids, which finance stores as winning external ids.
+   * @returns statuses keyed by finance payment (winning) id, or `null` when finance could not be read.
+   */
+  async getPaymentStatusesByAssignmentIds(
+    assignmentIds: string[],
+  ): Promise<Map<string, string> | null> {
+    const uniqueAssignmentIds = Array.from(
+      new Set(assignmentIds.map((id) => id.trim()).filter(Boolean)),
+    );
+    const statuses = new Map<string, string>();
+
+    if (!uniqueAssignmentIds.length) {
+      return statuses;
+    }
+
+    try {
+      const token = await this.getM2MToken();
+
+      for (
+        let batchStart = 0;
+        batchStart < uniqueAssignmentIds.length;
+        batchStart += LAST_PAID_LOOKUP_BATCH_SIZE
+      ) {
+        const payments = await this.searchPaymentsByExternalIds(
+          uniqueAssignmentIds.slice(
+            batchStart,
+            batchStart + LAST_PAID_LOOKUP_BATCH_SIZE,
+          ),
+          token,
+        );
+
+        payments.forEach((payment) => {
+          const id = String(payment.id ?? "").trim();
+          const status = getPaymentStatus(payment);
+          if (id && status) {
+            statuses.set(id, status);
+          }
+        });
+      }
+
+      return statuses;
+    } catch (error) {
+      this.logger.warn(
+        `Failed to read finance payment statuses for ${uniqueAssignmentIds.length} assignments: ${
+          error instanceof Error ? error.message : "unknown error"
+        }`,
+      );
+      return null;
+    }
+  }
+
   private async searchPaymentsByExternalIds(
     externalIds: string[],
     token: string,

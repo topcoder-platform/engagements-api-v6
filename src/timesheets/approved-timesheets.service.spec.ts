@@ -14,7 +14,10 @@ describe("ApprovedTimesheetsService", () => {
   let service: ApprovedTimesheetsService;
   let db: any;
   let memberService: { getMemberNamesByUserIds: jest.Mock };
-  let financeService: { getProcessedPaymentHours: jest.Mock };
+  let financeService: {
+    getProcessedPaymentHours: jest.Mock;
+    getPaymentStatusesByAssignmentIds: jest.Mock;
+  };
   let projectService: {
     getMemberProjectIdsForUser: jest.Mock;
     getProjectNamesByIds: jest.Mock;
@@ -141,6 +144,7 @@ describe("ApprovedTimesheetsService", () => {
     };
     financeService = {
       getProcessedPaymentHours: jest.fn().mockResolvedValue(40),
+      getPaymentStatusesByAssignmentIds: jest.fn().mockResolvedValue(new Map()),
     };
     projectService = {
       getMemberProjectIdsForUser: jest.fn().mockResolvedValue(["100"]),
@@ -232,8 +236,75 @@ describe("ApprovedTimesheetsService", () => {
         paid: false,
         paidAt: null,
         paymentReference: null,
+        paymentStatus: null,
       }),
     );
+  });
+
+  it("reports the finance status of each paid row's payment, cancelled and failed ones included", async () => {
+    const paidAt = new Date("2026-10-20T10:00:00.000Z");
+    financeService.getPaymentStatusesByAssignmentIds.mockResolvedValue(
+      new Map([
+        ["win-1", "CANCELLED"],
+        ["win-2", "FAILED"],
+      ]),
+    );
+    useEntries([
+      entry({ paidPaymentReference: "win-1", paidAt }),
+      entry({
+        id: "entry2",
+        approvedAt: secondApproval,
+        paidPaymentReference: "win-2",
+        paidAt,
+      }),
+      entry({
+        id: "entry3",
+        workDate: utcDate("2026-10-12"),
+        approvedAt: secondApproval,
+        paidPaymentReference: null,
+        paidAt: null,
+      }),
+    ]);
+
+    const result = await service.findApprovedTimesheets(
+      { page: 1, perPage: 20, includePaid: true },
+      admin,
+    );
+
+    expect(
+      result.data.map((row) => [row.entryIds, row.paid, row.paymentStatus]),
+    ).toEqual([
+      [["entry1"], true, "CANCELLED"],
+      [["entry2"], true, "FAILED"],
+      [["entry3"], false, null],
+    ]);
+    expect(
+      financeService.getPaymentStatusesByAssignmentIds,
+    ).toHaveBeenCalledWith(["asg1"]);
+  });
+
+  it("still lists paid rows, without a status, when finance cannot be read", async () => {
+    financeService.getPaymentStatusesByAssignmentIds.mockResolvedValue(null);
+    useEntries([entry({ paidPaymentReference: "win-1", paidAt: new Date() })]);
+
+    const result = await service.findApprovedTimesheets(
+      { page: 1, perPage: 20, includePaid: true },
+      admin,
+    );
+
+    expect(result.data[0]).toEqual(
+      expect.objectContaining({ paid: true, paymentStatus: null }),
+    );
+  });
+
+  it("does not ask finance for payment statuses when no row is paid", async () => {
+    useEntries([entry()]);
+
+    await service.findApprovedTimesheets({ page: 1, perPage: 20 }, admin);
+
+    expect(
+      financeService.getPaymentStatusesByAssignmentIds,
+    ).not.toHaveBeenCalled();
   });
 
   it("scopes a TM to the projects they are a member of", async () => {
