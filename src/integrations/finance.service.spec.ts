@@ -174,6 +174,59 @@ describe("FinanceService", () => {
     });
   });
 
+  describe("getPaymentStatusesByAssignmentIds", () => {
+    it("returns every payment's status by payment id, cancelled and failed ones included", async () => {
+      httpService.post.mockReturnValue(
+        of({
+          data: {
+            data: [
+              {
+                id: "win-1",
+                externalId: "asg-1",
+                details: [{ status: "PAID" }],
+              },
+              {
+                id: "win-2",
+                externalId: "asg-1",
+                details: [{ status: "cancelled" }],
+              },
+              { id: "win-3", externalId: "asg-2", status: "FAILED" },
+              { externalId: "asg-2", details: [{ status: "OWED" }] },
+            ],
+          },
+        }),
+      );
+
+      const result = await service.getPaymentStatusesByAssignmentIds([
+        "asg-1",
+        "asg-2",
+      ]);
+
+      expect(result).toEqual(
+        new Map([
+          ["win-1", "PAID"],
+          ["win-2", "CANCELLED"],
+          ["win-3", "FAILED"],
+        ]),
+      );
+    });
+
+    it("does not call finance without assignments", async () => {
+      await expect(
+        service.getPaymentStatusesByAssignmentIds([]),
+      ).resolves.toEqual(new Map());
+      expect(httpService.post).not.toHaveBeenCalled();
+    });
+
+    it("returns null when finance cannot be read", async () => {
+      httpService.post.mockReturnValue(throwError(() => new Error("503")));
+
+      await expect(
+        service.getPaymentStatusesByAssignmentIds(["asg-1"]),
+      ).resolves.toBeNull();
+    });
+  });
+
   describe("getProcessedPaymentsByAssignmentIds", () => {
     it("returns processed payments with the member amount, challenge fee and paid entries", async () => {
       httpService.post.mockReturnValue(

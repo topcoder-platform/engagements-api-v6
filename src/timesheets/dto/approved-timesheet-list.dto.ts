@@ -176,6 +176,16 @@ export class ApprovedTimesheetRowDto {
   })
   paymentReference: string | null;
 
+  @ApiPropertyOptional({
+    description:
+      "Finance status of the payment, e.g. PAID, OWED, CANCELLED or FAILED. Null for an unpaid row, or " +
+      "when finance could not be read. A paid row stays paid whatever this says: it cannot be paid again.",
+    nullable: true,
+    type: String,
+    example: "PAID",
+  })
+  paymentStatus: string | null;
+
   @ApiProperty({ description: "When the entries were approved" })
   approvedAt: Date;
 

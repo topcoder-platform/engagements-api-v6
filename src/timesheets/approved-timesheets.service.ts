@@ -320,16 +320,28 @@ export class ApprovedTimesheetsService {
     const approverIds = groups
       .map((group) => group.entries[0].approvedBy)
       .filter((userId): userId is string => Boolean(userId));
-    const [approverNames, projectNames, hoursLeftByAssignment] =
-      await Promise.all([
-        this.resolveMemberNames(approverIds),
-        this.resolveProjectNames(
-          Array.from(assignments.values()).map(
-            (assignment) => assignment.engagement.projectId,
-          ),
+    const paidAssignmentIds = Array.from(
+      new Set(
+        groups
+          .filter((group) => group.entries[0].paidPaymentReference)
+          .map((group) => group.assignment.id),
+      ),
+    );
+    const [
+      approverNames,
+      projectNames,
+      hoursLeftByAssignment,
+      paymentStatuses,
+    ] = await Promise.all([
+      this.resolveMemberNames(approverIds),
+      this.resolveProjectNames(
+        Array.from(assignments.values()).map(
+          (assignment) => assignment.engagement.projectId,
         ),
-        this.resolveHoursLeft(Array.from(assignments.values())),
-      ]);
+      ),
+      this.resolveHoursLeft(Array.from(assignments.values())),
+      this.resolvePaymentStatuses(paidAssignmentIds),
+    ]);
 
     return groups.map((group) => {
       const { assignment, entries } = group;
@@ -360,6 +372,9 @@ export class ApprovedTimesheetsService {
           ? (approval.paidAt ?? null)
           : null,
         paymentReference: approval.paidPaymentReference ?? null,
+        paymentStatus: approval.paidPaymentReference
+          ? (paymentStatuses.get(approval.paidPaymentReference) ?? null)
+          : null,
         approvedAt: approval.approvedAt as Date,
         approvedBy: approval.approvedBy ?? null,
         approvedByHandle: approval.approvedByHandle ?? null,
@@ -399,6 +414,24 @@ export class ApprovedTimesheetsService {
     );
 
     return hoursLeft;
+  }
+
+  /**
+   * The finance status of each paid row's payment, so the list can tell a cancelled or failed payment
+   * from a paid one. Empty when finance could not be read; the rows then show as plainly paid.
+   */
+  private async resolvePaymentStatuses(
+    assignmentIds: string[],
+  ): Promise<Map<string, string>> {
+    if (!assignmentIds.length) {
+      return new Map();
+    }
+
+    return (
+      (await this.financeService.getPaymentStatusesByAssignmentIds(
+        assignmentIds,
+      )) ?? new Map()
+    );
   }
 
   private async resolveMemberNames(
