@@ -17,6 +17,7 @@ import {
   EngagementLeadQueryDto,
   EngagementLeadSortField,
   EngagementLeadStatusGroup,
+  EngagementLeadStatusUpdate,
   UpdateEngagementLeadStatusDto,
 } from "./dto";
 
@@ -165,11 +166,12 @@ describe("EngagementLeadsService", () => {
     });
 
     it.each([
+      EngagementLeadStatusGroup.SOURCING,
       EngagementLeadStatusGroup.UNDER_REVIEW,
       EngagementLeadStatusGroup.IN_PROGRESS,
       EngagementLeadStatusGroup.CONVERTED,
     ])(
-      "applies statusGroup %s filter to leads under review, including retired statuses",
+      "applies statusGroup %s filter to leads in Sourcing, including retired statuses",
       async (statusGroup) => {
         await service.findAll({
           page: 1,
@@ -182,7 +184,7 @@ describe("EngagementLeadsService", () => {
             where: {
               status: {
                 in: [
-                  EngagementLeadStatus.UNDER_REVIEW,
+                  EngagementLeadStatus.SOURCING,
                   EngagementLeadStatus.QUALIFIED,
                   EngagementLeadStatus.CONVERTED,
                 ],
@@ -194,14 +196,28 @@ describe("EngagementLeadsService", () => {
     );
 
     it.each([
+      [EngagementLeadStatusGroup.SCREENING, EngagementLeadStatus.SCREENING],
       [EngagementLeadStatusGroup.FULFILLED, EngagementLeadStatus.FULFILLED],
-      [EngagementLeadStatusGroup.LOST, EngagementLeadStatus.REJECTED],
-      [EngagementLeadStatusGroup.DECLINED, EngagementLeadStatus.REJECTED],
       [
         EngagementLeadStatusGroup.PARTIALLY_FULFILLED,
         EngagementLeadStatus.PARTIALLY_FULFILLED,
       ],
-      [EngagementLeadStatusGroup.ON_HOLD, EngagementLeadStatus.ON_HOLD],
+      [
+        EngagementLeadStatusGroup.ON_HOLD_SOURCING,
+        EngagementLeadStatus.ON_HOLD_SOURCING,
+      ],
+      [
+        EngagementLeadStatusGroup.ON_HOLD_SCREENING,
+        EngagementLeadStatus.ON_HOLD_SCREENING,
+      ],
+      [
+        EngagementLeadStatusGroup.LOST_SOURCING,
+        EngagementLeadStatus.LOST_SOURCING,
+      ],
+      [
+        EngagementLeadStatusGroup.LOST_SCREENING,
+        EngagementLeadStatus.LOST_SCREENING,
+      ],
     ])(
       "applies statusGroup %s filter to %s leads",
       async (statusGroup, status) => {
@@ -217,13 +233,51 @@ describe("EngagementLeadsService", () => {
       },
     );
 
+    it.each([
+      [
+        EngagementLeadStatusGroup.ON_HOLD,
+        [
+          EngagementLeadStatus.ON_HOLD_SOURCING,
+          EngagementLeadStatus.ON_HOLD_SCREENING,
+        ],
+      ],
+      [
+        EngagementLeadStatusGroup.LOST,
+        [
+          EngagementLeadStatus.LOST_SOURCING,
+          EngagementLeadStatus.LOST_SCREENING,
+        ],
+      ],
+      [
+        EngagementLeadStatusGroup.DECLINED,
+        [
+          EngagementLeadStatus.LOST_SOURCING,
+          EngagementLeadStatus.LOST_SCREENING,
+        ],
+      ],
+    ])(
+      "applies statusGroup %s filter to both stages",
+      async (statusGroup, statuses) => {
+        await service.findAll({
+          page: 1,
+          perPage: 10,
+          statusGroup: [statusGroup],
+        });
+
+        expect(db.engagementLead.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { status: { in: statuses } } }),
+        );
+      },
+    );
+
     it("ORs the statuses of several status groups", async () => {
       await service.findAll({
         page: 1,
         perPage: 10,
         statusGroup: [
           EngagementLeadStatusGroup.NEW,
-          EngagementLeadStatusGroup.UNDER_REVIEW,
+          EngagementLeadStatusGroup.SOURCING,
+          EngagementLeadStatusGroup.LOST_SCREENING,
         ],
       });
 
@@ -233,9 +287,10 @@ describe("EngagementLeadsService", () => {
             status: {
               in: [
                 EngagementLeadStatus.SUBMITTED,
-                EngagementLeadStatus.UNDER_REVIEW,
+                EngagementLeadStatus.SOURCING,
                 EngagementLeadStatus.QUALIFIED,
                 EngagementLeadStatus.CONVERTED,
+                EngagementLeadStatus.LOST_SCREENING,
               ],
             },
           },
@@ -398,165 +453,177 @@ describe("EngagementLeadsService", () => {
 
   describe("updateStatus", () => {
     const REASON = "Customer chose another vendor.";
+    const S = EngagementLeadStatus;
+    const U = EngagementLeadStatusUpdate;
+
+    function mockLead(status: EngagementLeadStatus) {
+      db.engagementLead.findUnique.mockResolvedValue({ id: "lead-1", status });
+    }
 
     it.each([
-      [EngagementLeadStatus.SUBMITTED, EngagementLeadStatus.UNDER_REVIEW],
-      [EngagementLeadStatus.SUBMITTED, EngagementLeadStatus.FULFILLED],
-      [EngagementLeadStatus.SUBMITTED, EngagementLeadStatus.REJECTED],
-      [EngagementLeadStatus.REJECTED, EngagementLeadStatus.UNDER_REVIEW],
-      [EngagementLeadStatus.REJECTED, EngagementLeadStatus.FULFILLED],
-      [EngagementLeadStatus.UNDER_REVIEW, EngagementLeadStatus.FULFILLED],
-      [EngagementLeadStatus.UNDER_REVIEW, EngagementLeadStatus.REJECTED],
-      [EngagementLeadStatus.CONVERTED, EngagementLeadStatus.FULFILLED],
-      [EngagementLeadStatus.FULFILLED, EngagementLeadStatus.UNDER_REVIEW],
-      [
-        EngagementLeadStatus.SUBMITTED,
-        EngagementLeadStatus.PARTIALLY_FULFILLED,
-      ],
-      [EngagementLeadStatus.SUBMITTED, EngagementLeadStatus.ON_HOLD],
-      [EngagementLeadStatus.UNDER_REVIEW, EngagementLeadStatus.ON_HOLD],
-      [EngagementLeadStatus.REJECTED, EngagementLeadStatus.PARTIALLY_FULFILLED],
-      [
-        EngagementLeadStatus.FULFILLED,
-        EngagementLeadStatus.PARTIALLY_FULFILLED,
-      ],
-      [EngagementLeadStatus.FULFILLED, EngagementLeadStatus.ON_HOLD],
-      [
-        EngagementLeadStatus.PARTIALLY_FULFILLED,
-        EngagementLeadStatus.FULFILLED,
-      ],
-      [EngagementLeadStatus.PARTIALLY_FULFILLED, EngagementLeadStatus.ON_HOLD],
-      [EngagementLeadStatus.ON_HOLD, EngagementLeadStatus.UNDER_REVIEW],
-      [EngagementLeadStatus.ON_HOLD, EngagementLeadStatus.PARTIALLY_FULFILLED],
-      [EngagementLeadStatus.ON_HOLD, EngagementLeadStatus.REJECTED],
-    ])("moves a %s lead to %s", async (current, next) => {
-      db.engagementLead.findUnique.mockResolvedValue({
-        id: "lead-1",
-        status: current,
-      });
-      const isRejection = next === EngagementLeadStatus.REJECTED;
+      [S.SUBMITTED, U.SOURCING, S.SOURCING],
+      [S.SUBMITTED, U.SCREENING, S.SCREENING],
+      [S.SOURCING, U.SCREENING, S.SCREENING],
+      [S.SCREENING, U.SOURCING, S.SOURCING],
+      [S.SCREENING, U.FULFILLED, S.FULFILLED],
+      [S.FULFILLED, U.NEW, S.SUBMITTED],
+      [S.LOST_SCREENING, U.PARTIALLY_FULFILLED, S.PARTIALLY_FULFILLED],
+      [S.PARTIALLY_FULFILLED, U.SCREENING, S.SCREENING],
+      [S.ON_HOLD_SCREENING, U.SOURCING, S.SOURCING],
+      [S.CONVERTED, U.FULFILLED, S.FULFILLED],
+      // On Hold and Lost keep the stage the lead is in.
+      [S.SOURCING, U.ON_HOLD, S.ON_HOLD_SOURCING],
+      [S.SCREENING, U.ON_HOLD, S.ON_HOLD_SCREENING],
+      [S.LOST_SCREENING, U.ON_HOLD, S.ON_HOLD_SCREENING],
+      [S.LOST_SOURCING, U.ON_HOLD, S.ON_HOLD_SOURCING],
+      // Leads outside both stages default to Sourcing.
+      [S.SUBMITTED, U.ON_HOLD, S.ON_HOLD_SOURCING],
+      [S.FULFILLED, U.ON_HOLD, S.ON_HOLD_SOURCING],
+      [S.PARTIALLY_FULFILLED, U.ON_HOLD, S.ON_HOLD_SOURCING],
+      [S.QUALIFIED, U.ON_HOLD, S.ON_HOLD_SOURCING],
+    ])("moves a %s lead to %s as %s", async (current, requested, saved) => {
+      mockLead(current);
 
       const result = await service.updateStatus(
         "lead-1",
-        { status: next, reason: isRejection ? REASON : undefined },
+        { status: requested },
         "tm-1",
       );
 
       expect(db.engagementLead.update).toHaveBeenCalledWith(
         expect.objectContaining({
           where: { id: "lead-1" },
-          data: {
-            status: next,
-            rejectionReason: isRejection ? REASON : null,
-            updatedBy: "tm-1",
-          },
+          data: { status: saved, rejectionReason: null, updatedBy: "tm-1" },
         }),
       );
-      expect(result.status).toBe(next);
+      expect(result.status).toBe(saved);
     });
 
     it.each([
-      [EngagementLeadStatus.UNDER_REVIEW, EngagementLeadStatus.UNDER_REVIEW],
-      [EngagementLeadStatus.FULFILLED, EngagementLeadStatus.REJECTED],
-      [EngagementLeadStatus.FULFILLED, EngagementLeadStatus.FULFILLED],
-      [EngagementLeadStatus.REJECTED, EngagementLeadStatus.REJECTED],
-      [
-        EngagementLeadStatus.PARTIALLY_FULFILLED,
-        EngagementLeadStatus.PARTIALLY_FULFILLED,
-      ],
-      [EngagementLeadStatus.ON_HOLD, EngagementLeadStatus.ON_HOLD],
-    ])("does not move a %s lead to %s", async (current, next) => {
-      db.engagementLead.findUnique.mockResolvedValue({
-        id: "lead-1",
-        status: current,
-      });
+      [S.SOURCING, U.LOST, S.LOST_SOURCING],
+      [S.SCREENING, U.LOST, S.LOST_SCREENING],
+      [S.ON_HOLD_SCREENING, U.LOST, S.LOST_SCREENING],
+      [S.ON_HOLD_SOURCING, U.LOST, S.LOST_SOURCING],
+      [S.SUBMITTED, U.LOST, S.LOST_SOURCING],
+      [S.FULFILLED, U.LOST, S.LOST_SOURCING],
+      [S.SCREENING, U.REJECTED, S.LOST_SCREENING],
+    ])(
+      "marks a %s lead %s as %s with the reason",
+      async (current, requested, saved) => {
+        mockLead(current);
 
-      await expect(
-        service.updateStatus("lead-1", { status: next, reason: REASON }),
-      ).rejects.toBeInstanceOf(BadRequestException);
-      expect(db.engagementLead.update).not.toHaveBeenCalled();
-    });
-
-    describe("rejection reason", () => {
-      beforeEach(() => {
-        db.engagementLead.findUnique.mockResolvedValue({
-          id: "lead-1",
-          status: EngagementLeadStatus.UNDER_REVIEW,
-        });
-      });
-
-      it("stores the trimmed reason when a lead is rejected", async () => {
-        const result = await service.updateStatus(
+        await service.updateStatus(
           "lead-1",
-          { status: EngagementLeadStatus.REJECTED, reason: `  ${REASON}  ` },
+          { status: requested, reason: `  ${REASON}  ` },
           "tm-1",
         );
 
         expect(db.engagementLead.update).toHaveBeenCalledWith(
           expect.objectContaining({
-            data: expect.objectContaining({ rejectionReason: REASON }),
+            data: { status: saved, rejectionReason: REASON, updatedBy: "tm-1" },
           }),
         );
-        expect(result.rejectionReason).toBe(REASON);
-      });
+      },
+    );
 
-      it.each([undefined, "   "])(
-        "does not reject a lead without a reason (%p)",
-        async (reason) => {
-          await expect(
-            service.updateStatus("lead-1", {
-              status: EngagementLeadStatus.REJECTED,
-              reason,
-            }),
-          ).rejects.toBeInstanceOf(BadRequestException);
-          expect(db.engagementLead.update).not.toHaveBeenCalled();
-        },
+    it("still accepts the deprecated UNDER_REVIEW as Sourcing", async () => {
+      mockLead(S.SUBMITTED);
+
+      await service.updateStatus("lead-1", { status: U.UNDER_REVIEW });
+
+      expect(db.engagementLead.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ status: S.SOURCING }),
+        }),
       );
+    });
 
-      it("clears the rejection reason on any other status", async () => {
-        await service.updateStatus("lead-1", {
-          status: EngagementLeadStatus.FULFILLED,
-          reason: "ignored",
-        });
+    it.each([
+      [S.SUBMITTED, U.NEW],
+      [S.SOURCING, U.SOURCING],
+      [S.SCREENING, U.SCREENING],
+      [S.FULFILLED, U.FULFILLED],
+      [S.PARTIALLY_FULFILLED, U.PARTIALLY_FULFILLED],
+      [S.ON_HOLD_SOURCING, U.ON_HOLD],
+      [S.ON_HOLD_SCREENING, U.ON_HOLD],
+      [S.LOST_SOURCING, U.LOST],
+      [S.LOST_SCREENING, U.LOST],
+    ])(
+      "does not move a %s lead to %s, the status it is already in",
+      async (current, requested) => {
+        mockLead(current);
 
-        expect(db.engagementLead.update).toHaveBeenCalledWith(
-          expect.objectContaining({
-            data: expect.objectContaining({
-              status: EngagementLeadStatus.FULFILLED,
-              rejectionReason: null,
-            }),
-          }),
-        );
+        await expect(
+          service.updateStatus("lead-1", { status: requested, reason: REASON }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(db.engagementLead.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each([undefined, "   "])(
+      "does not mark a lead lost without a reason (%p)",
+      async (reason) => {
+        mockLead(S.SOURCING);
+
+        await expect(
+          service.updateStatus("lead-1", { status: U.LOST, reason }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        expect(db.engagementLead.update).not.toHaveBeenCalled();
+      },
+    );
+
+    it("clears the lost reason on any other status", async () => {
+      mockLead(S.LOST_SOURCING);
+
+      await service.updateStatus("lead-1", {
+        status: U.FULFILLED,
+        reason: "ignored",
       });
+
+      expect(db.engagementLead.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            status: S.FULFILLED,
+            rejectionReason: null,
+          }),
+        }),
+      );
     });
   });
 
   describe("markConverted", () => {
-    it("links the engagement and keeps the lead under review", async () => {
-      db.engagementLead.findUnique.mockResolvedValue({
-        id: "lead-1",
-        status: EngagementLeadStatus.SUBMITTED,
-        convertedEngagementId: null,
-      });
+    it.each([
+      [EngagementLeadStatus.SUBMITTED, EngagementLeadStatus.SOURCING],
+      [EngagementLeadStatus.SOURCING, EngagementLeadStatus.SOURCING],
+      [EngagementLeadStatus.SCREENING, EngagementLeadStatus.SCREENING],
+    ])(
+      "links the engagement and moves a %s lead to %s",
+      async (current, saved) => {
+        db.engagementLead.findUnique.mockResolvedValue({
+          id: "lead-1",
+          status: current,
+          convertedEngagementId: null,
+        });
 
-      const result = await service.markConverted("lead-1", "eng-1", "tm-1");
+        const result = await service.markConverted("lead-1", "eng-1", "tm-1");
 
-      expect(db.engagementLead.update).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: {
-            status: EngagementLeadStatus.UNDER_REVIEW,
-            convertedEngagementId: "eng-1",
-            updatedBy: "tm-1",
-          },
-        }),
-      );
-      expect(result.status).toBe(EngagementLeadStatus.UNDER_REVIEW);
-    });
+        expect(db.engagementLead.update).toHaveBeenCalledWith(
+          expect.objectContaining({
+            data: {
+              status: saved,
+              convertedEngagementId: "eng-1",
+              updatedBy: "tm-1",
+            },
+          }),
+        );
+        expect(result.status).toBe(saved);
+      },
+    );
 
     it("rejects a lead that already has an engagement", async () => {
       db.engagementLead.findUnique.mockResolvedValue({
         id: "lead-1",
-        status: EngagementLeadStatus.UNDER_REVIEW,
+        status: EngagementLeadStatus.SOURCING,
         convertedEngagementId: "eng-1",
       });
 
@@ -583,11 +650,11 @@ describe("EngagementLeadsService", () => {
       };
       db.engagementLead.findUnique.mockResolvedValue({
         id: "lead-1",
-        status: EngagementLeadStatus.UNDER_REVIEW,
+        status: EngagementLeadStatus.SOURCING,
       });
       db.engagementLead.update.mockResolvedValue({
         id: "lead-1",
-        status: EngagementLeadStatus.UNDER_REVIEW,
+        status: EngagementLeadStatus.SOURCING,
         notes: [earlier, added],
       });
 
@@ -626,32 +693,32 @@ describe("EngagementLeadsService", () => {
       expect(db.engagementLead.update).not.toHaveBeenCalled();
     });
 
-    it.each([EngagementLeadStatus.CONVERTED, EngagementLeadStatus.REJECTED])(
-      "adds notes to a %s lead",
-      async (status) => {
-        db.engagementLead.findUnique.mockResolvedValue({
-          id: "lead-1",
-          status,
-        });
+    it.each([
+      EngagementLeadStatus.CONVERTED,
+      EngagementLeadStatus.LOST_SOURCING,
+    ])("adds notes to a %s lead", async (status) => {
+      db.engagementLead.findUnique.mockResolvedValue({
+        id: "lead-1",
+        status,
+      });
 
-        await service.addNote("lead-1", "Follow up with the account.", "tm");
+      await service.addNote("lead-1", "Follow up with the account.", "tm");
 
-        expect(db.engagementLead.update).toHaveBeenCalledWith(
-          expect.objectContaining({
-            data: {
-              updatedAt: expect.any(Date),
-              updatedBy: "tm",
-              notes: {
-                create: {
-                  content: "Follow up with the account.",
-                  createdBy: "tm",
-                },
+      expect(db.engagementLead.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: {
+            updatedAt: expect.any(Date),
+            updatedBy: "tm",
+            notes: {
+              create: {
+                content: "Follow up with the account.",
+                createdBy: "tm",
               },
             },
-          }),
-        );
-      },
-    );
+          },
+        }),
+      );
+    });
 
     it("throws when the lead does not exist", async () => {
       db.engagementLead.findUnique.mockResolvedValue(null);
@@ -882,13 +949,13 @@ describe("EngagementLeadQueryDto validation", () => {
   });
   it("parses a comma-separated statusGroup list", async () => {
     const query = await pipe.transform(
-      { statusGroup: "NEW,UNDER_REVIEW" },
+      { statusGroup: "NEW,SCREENING" },
       { type: "query", metatype: EngagementLeadQueryDto },
     );
 
     expect(query.statusGroup).toEqual([
       EngagementLeadStatusGroup.NEW,
-      EngagementLeadStatusGroup.UNDER_REVIEW,
+      EngagementLeadStatusGroup.SCREENING,
     ]);
   });
 
@@ -910,29 +977,39 @@ describe("UpdateEngagementLeadStatusDto validation", () => {
       metatype: UpdateEngagementLeadStatusDto,
     });
 
-  it.each(["UNDER_REVIEW", "FULFILLED", "PARTIALLY_FULFILLED", "ON_HOLD"])(
-    "accepts %s",
-    async (status) => {
-      await expect(validate({ status })).resolves.toMatchObject({ status });
-    },
-  );
+  it.each([
+    "SUBMITTED",
+    "SOURCING",
+    "SCREENING",
+    "FULFILLED",
+    "PARTIALLY_FULFILLED",
+    "ON_HOLD",
+    "UNDER_REVIEW",
+  ])("accepts %s", async (status) => {
+    await expect(validate({ status })).resolves.toMatchObject({ status });
+  });
 
-  it.each(["SUBMITTED", "QUALIFIED", "CONVERTED"])(
-    "rejects the %s status",
+  it.each([
+    "QUALIFIED",
+    "CONVERTED",
+    "ON_HOLD_SOURCING",
+    "ON_HOLD_SCREENING",
+    "LOST_SOURCING",
+    "LOST_SCREENING",
+  ])("rejects the %s status, which the API sets itself", async (status) => {
+    await expect(validate({ status })).rejects.toBeDefined();
+  });
+
+  it.each(["LOST", "REJECTED"])(
+    "requires a reason to mark a lead %s",
     async (status) => {
       await expect(validate({ status })).rejects.toBeDefined();
+      await expect(validate({ status, reason: "  " })).rejects.toBeDefined();
+      await expect(
+        validate({ status, reason: "Budget cut." }),
+      ).resolves.toMatchObject({ status, reason: "Budget cut." });
     },
   );
-
-  it("requires a reason to reject a lead", async () => {
-    await expect(validate({ status: "REJECTED" })).rejects.toBeDefined();
-    await expect(
-      validate({ status: "REJECTED", reason: "  " }),
-    ).rejects.toBeDefined();
-    await expect(
-      validate({ status: "REJECTED", reason: "Budget cut." }),
-    ).resolves.toMatchObject({ status: "REJECTED", reason: "Budget cut." });
-  });
 });
 
 describe("CreateEngagementLeadIntakeDto validation", () => {

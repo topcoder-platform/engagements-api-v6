@@ -25,6 +25,8 @@ import {
   EngagementLeadResponseDto,
   EngagementLeadSortField,
   EngagementLeadStatusGroup,
+  EngagementLeadStatusUpdate,
+  isLostStatusUpdate,
   UpdateEngagementLeadStatusDto,
 } from "./dto";
 
@@ -33,11 +35,21 @@ const LEAD_INCLUDE = {
   notes: { orderBy: { createdAt: "asc" } },
 } satisfies Prisma.EngagementLeadInclude;
 
-// Leads that were qualified or converted before those statuses were retired count as under review.
-const UNDER_REVIEW_STATUSES: EngagementLeadStatus[] = [
-  EngagementLeadStatus.UNDER_REVIEW,
+// Leads that were qualified or converted before those statuses were retired count as in Sourcing.
+const SOURCING_STATUSES: EngagementLeadStatus[] = [
+  EngagementLeadStatus.SOURCING,
   EngagementLeadStatus.QUALIFIED,
   EngagementLeadStatus.CONVERTED,
+];
+
+const ON_HOLD_STATUSES: EngagementLeadStatus[] = [
+  EngagementLeadStatus.ON_HOLD_SOURCING,
+  EngagementLeadStatus.ON_HOLD_SCREENING,
+];
+
+const LOST_STATUSES: EngagementLeadStatus[] = [
+  EngagementLeadStatus.LOST_SOURCING,
+  EngagementLeadStatus.LOST_SCREENING,
 ];
 
 /** Lead statuses each status group of the Leads page filter covers. */
@@ -46,73 +58,76 @@ const STATUS_GROUP_STATUSES: Record<
   EngagementLeadStatus[]
 > = {
   [EngagementLeadStatusGroup.NEW]: [EngagementLeadStatus.SUBMITTED],
-  [EngagementLeadStatusGroup.UNDER_REVIEW]: UNDER_REVIEW_STATUSES,
+  [EngagementLeadStatusGroup.SOURCING]: SOURCING_STATUSES,
+  [EngagementLeadStatusGroup.SCREENING]: [EngagementLeadStatus.SCREENING],
   [EngagementLeadStatusGroup.FULFILLED]: [EngagementLeadStatus.FULFILLED],
-  [EngagementLeadStatusGroup.LOST]: [EngagementLeadStatus.REJECTED],
   [EngagementLeadStatusGroup.PARTIALLY_FULFILLED]: [
     EngagementLeadStatus.PARTIALLY_FULFILLED,
   ],
-  [EngagementLeadStatusGroup.ON_HOLD]: [EngagementLeadStatus.ON_HOLD],
-  [EngagementLeadStatusGroup.IN_PROGRESS]: UNDER_REVIEW_STATUSES,
-  [EngagementLeadStatusGroup.CONVERTED]: UNDER_REVIEW_STATUSES,
-  [EngagementLeadStatusGroup.DECLINED]: [EngagementLeadStatus.REJECTED],
+  [EngagementLeadStatusGroup.ON_HOLD_SOURCING]: [
+    EngagementLeadStatus.ON_HOLD_SOURCING,
+  ],
+  [EngagementLeadStatusGroup.ON_HOLD_SCREENING]: [
+    EngagementLeadStatus.ON_HOLD_SCREENING,
+  ],
+  [EngagementLeadStatusGroup.LOST_SOURCING]: [
+    EngagementLeadStatus.LOST_SOURCING,
+  ],
+  [EngagementLeadStatusGroup.LOST_SCREENING]: [
+    EngagementLeadStatus.LOST_SCREENING,
+  ],
+  [EngagementLeadStatusGroup.ON_HOLD]: ON_HOLD_STATUSES,
+  [EngagementLeadStatusGroup.LOST]: LOST_STATUSES,
+  [EngagementLeadStatusGroup.UNDER_REVIEW]: SOURCING_STATUSES,
+  [EngagementLeadStatusGroup.IN_PROGRESS]: SOURCING_STATUSES,
+  [EngagementLeadStatusGroup.CONVERTED]: SOURCING_STATUSES,
+  [EngagementLeadStatusGroup.DECLINED]: LOST_STATUSES,
 };
 
-// Partially fulfilled and on hold can be set on a lead in any status, so they are offered on every
-// lead the Talent Manager opens.
-const PARTIAL_AND_ON_HOLD_STATUSES: EngagementLeadStatus[] = [
-  EngagementLeadStatus.PARTIALLY_FULFILLED,
-  EngagementLeadStatus.ON_HOLD,
+// A lead in any of these is in the Screening stage, so putting it on hold or losing it keeps that.
+const SCREENING_STAGE_STATUSES: EngagementLeadStatus[] = [
+  EngagementLeadStatus.SCREENING,
+  EngagementLeadStatus.ON_HOLD_SCREENING,
+  EngagementLeadStatus.LOST_SCREENING,
 ];
 
-/** Statuses a Talent Manager can move a lead to, by its current status. */
-const ALLOWED_STATUS_TRANSITIONS: Record<
-  EngagementLeadStatus,
-  EngagementLeadStatus[]
-> = {
-  [EngagementLeadStatus.SUBMITTED]: [
-    EngagementLeadStatus.UNDER_REVIEW,
-    EngagementLeadStatus.FULFILLED,
-    EngagementLeadStatus.REJECTED,
-    ...PARTIAL_AND_ON_HOLD_STATUSES,
-  ],
-  [EngagementLeadStatus.REJECTED]: [
-    EngagementLeadStatus.UNDER_REVIEW,
-    EngagementLeadStatus.FULFILLED,
-    ...PARTIAL_AND_ON_HOLD_STATUSES,
-  ],
-  [EngagementLeadStatus.UNDER_REVIEW]: [
-    EngagementLeadStatus.FULFILLED,
-    EngagementLeadStatus.REJECTED,
-    ...PARTIAL_AND_ON_HOLD_STATUSES,
-  ],
-  [EngagementLeadStatus.QUALIFIED]: [
-    EngagementLeadStatus.FULFILLED,
-    EngagementLeadStatus.REJECTED,
-    ...PARTIAL_AND_ON_HOLD_STATUSES,
-  ],
-  [EngagementLeadStatus.CONVERTED]: [
-    EngagementLeadStatus.FULFILLED,
-    EngagementLeadStatus.REJECTED,
-    ...PARTIAL_AND_ON_HOLD_STATUSES,
-  ],
-  [EngagementLeadStatus.FULFILLED]: [
-    EngagementLeadStatus.UNDER_REVIEW,
-    ...PARTIAL_AND_ON_HOLD_STATUSES,
-  ],
-  [EngagementLeadStatus.PARTIALLY_FULFILLED]: [
-    EngagementLeadStatus.UNDER_REVIEW,
-    EngagementLeadStatus.FULFILLED,
-    EngagementLeadStatus.REJECTED,
-    EngagementLeadStatus.ON_HOLD,
-  ],
-  [EngagementLeadStatus.ON_HOLD]: [
-    EngagementLeadStatus.UNDER_REVIEW,
-    EngagementLeadStatus.FULFILLED,
-    EngagementLeadStatus.REJECTED,
-    EngagementLeadStatus.PARTIALLY_FULFILLED,
-  ],
-};
+/**
+ * The status a requested update saves on the lead. On Hold and Lost take the lead's stage:
+ * Screening for a lead in a Screening status, Sourcing for any other lead.
+ */
+function resolveLeadStatus(
+  current: EngagementLeadStatus,
+  requested: EngagementLeadStatusUpdate,
+): EngagementLeadStatus {
+  const isScreening = SCREENING_STAGE_STATUSES.includes(current);
+
+  switch (requested) {
+    case EngagementLeadStatusUpdate.NEW:
+      return EngagementLeadStatus.SUBMITTED;
+    case EngagementLeadStatusUpdate.SOURCING:
+    case EngagementLeadStatusUpdate.UNDER_REVIEW:
+      return EngagementLeadStatus.SOURCING;
+    case EngagementLeadStatusUpdate.SCREENING:
+      return EngagementLeadStatus.SCREENING;
+    case EngagementLeadStatusUpdate.FULFILLED:
+      return EngagementLeadStatus.FULFILLED;
+    case EngagementLeadStatusUpdate.PARTIALLY_FULFILLED:
+      return EngagementLeadStatus.PARTIALLY_FULFILLED;
+    case EngagementLeadStatusUpdate.ON_HOLD:
+      return isScreening
+        ? EngagementLeadStatus.ON_HOLD_SCREENING
+        : EngagementLeadStatus.ON_HOLD_SOURCING;
+    case EngagementLeadStatusUpdate.LOST:
+    case EngagementLeadStatusUpdate.REJECTED:
+      return isScreening
+        ? EngagementLeadStatus.LOST_SCREENING
+        : EngagementLeadStatus.LOST_SOURCING;
+    default:
+      throw new BadRequestException(
+        `Unknown engagement lead status ${String(requested)}.`,
+      );
+  }
+}
 
 type EngagementLeadWithNotes = EngagementLead & {
   notes: EngagementLeadNote[];
@@ -382,26 +397,29 @@ export class EngagementLeadsService {
       throw new NotFoundException("Engagement lead not found.");
     }
 
-    if (!ALLOWED_STATUS_TRANSITIONS[lead.status].includes(updateDto.status)) {
+    // A lead can move from any status to any other, but not to the one it is already in.
+    const nextStatus = resolveLeadStatus(lead.status, updateDto.status);
+
+    if (nextStatus === lead.status) {
       throw new BadRequestException(
-        `Cannot change the status of a ${lead.status} engagement lead to ${updateDto.status}.`,
+        `The engagement lead is already ${lead.status}.`,
       );
     }
 
-    const isRejection = updateDto.status === EngagementLeadStatus.REJECTED;
-    const rejectionReason = updateDto.reason?.trim() ?? "";
+    const isLost = isLostStatusUpdate(updateDto.status);
+    const lostReason = updateDto.reason?.trim() ?? "";
 
-    if (isRejection && !rejectionReason) {
+    if (isLost && !lostReason) {
       throw new BadRequestException(
-        "A reason is required to reject an engagement lead.",
+        "A reason is required to mark an engagement lead as lost.",
       );
     }
 
     const updated = await this.db.engagementLead.update({
       where: { id },
       data: {
-        status: updateDto.status,
-        rejectionReason: isRejection ? rejectionReason : null,
+        status: nextStatus,
+        rejectionReason: isLost ? lostReason : null,
         updatedBy: updatedBy ?? null,
       },
       include: LEAD_INCLUDE,
@@ -468,12 +486,15 @@ export class EngagementLeadsService {
       );
     }
 
-    // The lead stays under review while the engagement is being filled; it is marked
-    // fulfilled by hand once it is.
+    // A new lead moves to Sourcing while the engagement is being filled, and one already in
+    // Screening stays there; it is marked fulfilled by hand once it is.
     const updated = await this.db.engagementLead.update({
       where: { id },
       data: {
-        status: EngagementLeadStatus.UNDER_REVIEW,
+        status:
+          lead.status === EngagementLeadStatus.SCREENING
+            ? EngagementLeadStatus.SCREENING
+            : EngagementLeadStatus.SOURCING,
         convertedEngagementId: engagementId,
         updatedBy: updatedBy ?? null,
       },

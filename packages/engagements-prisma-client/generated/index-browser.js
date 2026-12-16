@@ -457,13 +457,16 @@ exports.LeadPriority = exports.$Enums.LeadPriority = {
 
 exports.EngagementLeadStatus = exports.$Enums.EngagementLeadStatus = {
   SUBMITTED: 'SUBMITTED',
-  UNDER_REVIEW: 'UNDER_REVIEW',
+  SOURCING: 'SOURCING',
   QUALIFIED: 'QUALIFIED',
   CONVERTED: 'CONVERTED',
-  REJECTED: 'REJECTED',
+  LOST_SOURCING: 'LOST_SOURCING',
   FULFILLED: 'FULFILLED',
   PARTIALLY_FULFILLED: 'PARTIALLY_FULFILLED',
-  ON_HOLD: 'ON_HOLD'
+  ON_HOLD_SOURCING: 'ON_HOLD_SOURCING',
+  SCREENING: 'SCREENING',
+  ON_HOLD_SCREENING: 'ON_HOLD_SCREENING',
+  LOST_SCREENING: 'LOST_SCREENING'
 };
 
 exports.LeadCalculationMemberInput = exports.$Enums.LeadCalculationMemberInput = {

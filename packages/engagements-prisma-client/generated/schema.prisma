@@ -101,13 +101,16 @@ enum RoleLevel {
 /// engagement is created from them.
 enum EngagementLeadStatus {
   SUBMITTED
-  UNDER_REVIEW
+  SOURCING
   QUALIFIED
   CONVERTED
-  REJECTED
+  LOST_SOURCING
   FULFILLED
   PARTIALLY_FULFILLED
-  ON_HOLD
+  ON_HOLD_SOURCING
+  SCREENING
+  ON_HOLD_SCREENING
+  LOST_SCREENING
 }
 
 enum EngagementModel {
