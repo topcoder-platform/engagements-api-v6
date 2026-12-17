@@ -126,6 +126,12 @@ enum ExperienceLevel {
   LEAD_ARCHITECT
 }
 
+/// Who put a lead on hold or lost it: Topcoder or the account.
+enum EngagementLeadStatusInitiator {
+  TOPCODER
+  ACCOUNT
+}
+
 enum LeadPriority {
   CRITICAL
   HIGH
@@ -282,8 +288,8 @@ model MemberExperience {
 }
 
 model EngagementLead {
-  id                       String                      @id @default(uuid())
-  leadType                 EngagementLeadType          @default(WIPRO_CONSUMPTION)
+  id                       String                         @id @default(uuid())
+  leadType                 EngagementLeadType             @default(WIPRO_CONSUMPTION)
   workEmail                String
   accountName              String
   smu                      String
@@ -306,12 +312,16 @@ model EngagementLead {
   maximumCost              String?
   priority                 LeadPriority?
   additionalRequirements   String?
-  status                   EngagementLeadStatus        @default(SUBMITTED)
-  /// Why the lead was rejected. Required when it is rejected and cleared when it moves to another status.
+  status                   EngagementLeadStatus           @default(SUBMITTED)
+  /// Why the lead was lost. Required when it is lost and cleared when it moves to another status.
   rejectionReason          String?
+  /// Why the lead was put on hold. Required when it is put on hold and cleared when it moves to another status.
+  onHoldReason             String?
+  /// Who put the lead on hold or lost it. Required for both and cleared when it moves to another status.
+  statusInitiatedBy        EngagementLeadStatusInitiator?
   convertedEngagementId    String?
-  createdAt                DateTime                    @default(now())
-  updatedAt                DateTime                    @updatedAt
+  createdAt                DateTime                       @default(now())
+  updatedAt                DateTime                       @updatedAt
   updatedBy                String?
   notes                    EngagementLeadNote[]
   calculations             EngagementLeadCalculation[]

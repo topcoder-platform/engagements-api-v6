@@ -236,6 +236,14 @@ export const ExperienceLevel: {
 export type ExperienceLevel = (typeof ExperienceLevel)[keyof typeof ExperienceLevel]
 
 
+export const EngagementLeadStatusInitiator: {
+  TOPCODER: 'TOPCODER',
+  ACCOUNT: 'ACCOUNT'
+};
+
+export type EngagementLeadStatusInitiator = (typeof EngagementLeadStatusInitiator)[keyof typeof EngagementLeadStatusInitiator]
+
+
 export const LeadPriority: {
   CRITICAL: 'CRITICAL',
   HIGH: 'HIGH',
@@ -338,6 +346,10 @@ export const EngagementModel: typeof $Enums.EngagementModel
 export type ExperienceLevel = $Enums.ExperienceLevel
 
 export const ExperienceLevel: typeof $Enums.ExperienceLevel
+
+export type EngagementLeadStatusInitiator = $Enums.EngagementLeadStatusInitiator
+
+export const EngagementLeadStatusInitiator: typeof $Enums.EngagementLeadStatusInitiator
 
 export type LeadPriority = $Enums.LeadPriority
 
@@ -8882,6 +8894,8 @@ export namespace Prisma {
     additionalRequirements: string | null
     status: $Enums.EngagementLeadStatus | null
     rejectionReason: string | null
+    onHoldReason: string | null
+    statusInitiatedBy: $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId: string | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -8914,6 +8928,8 @@ export namespace Prisma {
     additionalRequirements: string | null
     status: $Enums.EngagementLeadStatus | null
     rejectionReason: string | null
+    onHoldReason: string | null
+    statusInitiatedBy: $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId: string | null
     createdAt: Date | null
     updatedAt: Date | null
@@ -8947,6 +8963,8 @@ export namespace Prisma {
     additionalRequirements: number
     status: number
     rejectionReason: number
+    onHoldReason: number
+    statusInitiatedBy: number
     convertedEngagementId: number
     createdAt: number
     updatedAt: number
@@ -8993,6 +9011,8 @@ export namespace Prisma {
     additionalRequirements?: true
     status?: true
     rejectionReason?: true
+    onHoldReason?: true
+    statusInitiatedBy?: true
     convertedEngagementId?: true
     createdAt?: true
     updatedAt?: true
@@ -9025,6 +9045,8 @@ export namespace Prisma {
     additionalRequirements?: true
     status?: true
     rejectionReason?: true
+    onHoldReason?: true
+    statusInitiatedBy?: true
     convertedEngagementId?: true
     createdAt?: true
     updatedAt?: true
@@ -9058,6 +9080,8 @@ export namespace Prisma {
     additionalRequirements?: true
     status?: true
     rejectionReason?: true
+    onHoldReason?: true
+    statusInitiatedBy?: true
     convertedEngagementId?: true
     createdAt?: true
     updatedAt?: true
@@ -9178,6 +9202,8 @@ export namespace Prisma {
     additionalRequirements: string | null
     status: $Enums.EngagementLeadStatus
     rejectionReason: string | null
+    onHoldReason: string | null
+    statusInitiatedBy: $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId: string | null
     createdAt: Date
     updatedAt: Date
@@ -9230,6 +9256,8 @@ export namespace Prisma {
     additionalRequirements?: boolean
     status?: boolean
     rejectionReason?: boolean
+    onHoldReason?: boolean
+    statusInitiatedBy?: boolean
     convertedEngagementId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -9266,6 +9294,8 @@ export namespace Prisma {
     additionalRequirements?: boolean
     status?: boolean
     rejectionReason?: boolean
+    onHoldReason?: boolean
+    statusInitiatedBy?: boolean
     convertedEngagementId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -9299,6 +9329,8 @@ export namespace Prisma {
     additionalRequirements?: boolean
     status?: boolean
     rejectionReason?: boolean
+    onHoldReason?: boolean
+    statusInitiatedBy?: boolean
     convertedEngagementId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
@@ -9332,13 +9364,15 @@ export namespace Prisma {
     additionalRequirements?: boolean
     status?: boolean
     rejectionReason?: boolean
+    onHoldReason?: boolean
+    statusInitiatedBy?: boolean
     convertedEngagementId?: boolean
     createdAt?: boolean
     updatedAt?: boolean
     updatedBy?: boolean
   }
 
-  export type EngagementLeadOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "leadType" | "workEmail" | "accountName" | "smu" | "engagementModel" | "roleTitle" | "jobDescription" | "requiredSkills" | "experienceLevel" | "minYearsExperience" | "industryDomain" | "resourcesRequired" | "preferredStartDate" | "engagementDuration" | "workingHoursPerDay" | "timeZoneRequirement" | "remoteWorkAccepted" | "workLocationRestrictions" | "billRateCurrency" | "billRateAmount" | "maximumCost" | "priority" | "additionalRequirements" | "status" | "rejectionReason" | "convertedEngagementId" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["engagementLead"]>
+  export type EngagementLeadOmit<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = $Extensions.GetOmit<"id" | "leadType" | "workEmail" | "accountName" | "smu" | "engagementModel" | "roleTitle" | "jobDescription" | "requiredSkills" | "experienceLevel" | "minYearsExperience" | "industryDomain" | "resourcesRequired" | "preferredStartDate" | "engagementDuration" | "workingHoursPerDay" | "timeZoneRequirement" | "remoteWorkAccepted" | "workLocationRestrictions" | "billRateCurrency" | "billRateAmount" | "maximumCost" | "priority" | "additionalRequirements" | "status" | "rejectionReason" | "onHoldReason" | "statusInitiatedBy" | "convertedEngagementId" | "createdAt" | "updatedAt" | "updatedBy", ExtArgs["result"]["engagementLead"]>
   export type EngagementLeadInclude<ExtArgs extends $Extensions.InternalArgs = $Extensions.DefaultArgs> = {
     notes?: boolean | EngagementLead$notesArgs<ExtArgs>
     calculations?: boolean | EngagementLead$calculationsArgs<ExtArgs>
@@ -9380,9 +9414,17 @@ export namespace Prisma {
       additionalRequirements: string | null
       status: $Enums.EngagementLeadStatus
       /**
-       * Why the lead was rejected. Required when it is rejected and cleared when it moves to another status.
+       * Why the lead was lost. Required when it is lost and cleared when it moves to another status.
        */
       rejectionReason: string | null
+      /**
+       * Why the lead was put on hold. Required when it is put on hold and cleared when it moves to another status.
+       */
+      onHoldReason: string | null
+      /**
+       * Who put the lead on hold or lost it. Required for both and cleared when it moves to another status.
+       */
+      statusInitiatedBy: $Enums.EngagementLeadStatusInitiator | null
       convertedEngagementId: string | null
       createdAt: Date
       updatedAt: Date
@@ -9838,6 +9880,8 @@ export namespace Prisma {
     readonly additionalRequirements: FieldRef<"EngagementLead", 'String'>
     readonly status: FieldRef<"EngagementLead", 'EngagementLeadStatus'>
     readonly rejectionReason: FieldRef<"EngagementLead", 'String'>
+    readonly onHoldReason: FieldRef<"EngagementLead", 'String'>
+    readonly statusInitiatedBy: FieldRef<"EngagementLead", 'EngagementLeadStatusInitiator'>
     readonly convertedEngagementId: FieldRef<"EngagementLead", 'String'>
     readonly createdAt: FieldRef<"EngagementLead", 'DateTime'>
     readonly updatedAt: FieldRef<"EngagementLead", 'DateTime'>
@@ -17583,6 +17627,8 @@ export namespace Prisma {
     additionalRequirements: 'additionalRequirements',
     status: 'status',
     rejectionReason: 'rejectionReason',
+    onHoldReason: 'onHoldReason',
+    statusInitiatedBy: 'statusInitiatedBy',
     convertedEngagementId: 'convertedEngagementId',
     createdAt: 'createdAt',
     updatedAt: 'updatedAt',
@@ -18002,6 +18048,20 @@ export namespace Prisma {
    * Reference to a field of type 'EngagementLeadStatus[]'
    */
   export type ListEnumEngagementLeadStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EngagementLeadStatus[]'>
+    
+
+
+  /**
+   * Reference to a field of type 'EngagementLeadStatusInitiator'
+   */
+  export type EnumEngagementLeadStatusInitiatorFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EngagementLeadStatusInitiator'>
+    
+
+
+  /**
+   * Reference to a field of type 'EngagementLeadStatusInitiator[]'
+   */
+  export type ListEnumEngagementLeadStatusInitiatorFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'EngagementLeadStatusInitiator[]'>
     
 
 
@@ -18741,6 +18801,8 @@ export namespace Prisma {
     additionalRequirements?: StringNullableFilter<"EngagementLead"> | string | null
     status?: EnumEngagementLeadStatusFilter<"EngagementLead"> | $Enums.EngagementLeadStatus
     rejectionReason?: StringNullableFilter<"EngagementLead"> | string | null
+    onHoldReason?: StringNullableFilter<"EngagementLead"> | string | null
+    statusInitiatedBy?: EnumEngagementLeadStatusInitiatorNullableFilter<"EngagementLead"> | $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: StringNullableFilter<"EngagementLead"> | string | null
     createdAt?: DateTimeFilter<"EngagementLead"> | Date | string
     updatedAt?: DateTimeFilter<"EngagementLead"> | Date | string
@@ -18776,6 +18838,8 @@ export namespace Prisma {
     additionalRequirements?: SortOrderInput | SortOrder
     status?: SortOrder
     rejectionReason?: SortOrderInput | SortOrder
+    onHoldReason?: SortOrderInput | SortOrder
+    statusInitiatedBy?: SortOrderInput | SortOrder
     convertedEngagementId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -18814,6 +18878,8 @@ export namespace Prisma {
     additionalRequirements?: StringNullableFilter<"EngagementLead"> | string | null
     status?: EnumEngagementLeadStatusFilter<"EngagementLead"> | $Enums.EngagementLeadStatus
     rejectionReason?: StringNullableFilter<"EngagementLead"> | string | null
+    onHoldReason?: StringNullableFilter<"EngagementLead"> | string | null
+    statusInitiatedBy?: EnumEngagementLeadStatusInitiatorNullableFilter<"EngagementLead"> | $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: StringNullableFilter<"EngagementLead"> | string | null
     createdAt?: DateTimeFilter<"EngagementLead"> | Date | string
     updatedAt?: DateTimeFilter<"EngagementLead"> | Date | string
@@ -18849,6 +18915,8 @@ export namespace Prisma {
     additionalRequirements?: SortOrderInput | SortOrder
     status?: SortOrder
     rejectionReason?: SortOrderInput | SortOrder
+    onHoldReason?: SortOrderInput | SortOrder
+    statusInitiatedBy?: SortOrderInput | SortOrder
     convertedEngagementId?: SortOrderInput | SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -18890,6 +18958,8 @@ export namespace Prisma {
     additionalRequirements?: StringNullableWithAggregatesFilter<"EngagementLead"> | string | null
     status?: EnumEngagementLeadStatusWithAggregatesFilter<"EngagementLead"> | $Enums.EngagementLeadStatus
     rejectionReason?: StringNullableWithAggregatesFilter<"EngagementLead"> | string | null
+    onHoldReason?: StringNullableWithAggregatesFilter<"EngagementLead"> | string | null
+    statusInitiatedBy?: EnumEngagementLeadStatusInitiatorNullableWithAggregatesFilter<"EngagementLead"> | $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: StringNullableWithAggregatesFilter<"EngagementLead"> | string | null
     createdAt?: DateTimeWithAggregatesFilter<"EngagementLead"> | Date | string
     updatedAt?: DateTimeWithAggregatesFilter<"EngagementLead"> | Date | string
@@ -20203,6 +20273,8 @@ export namespace Prisma {
     additionalRequirements?: string | null
     status?: $Enums.EngagementLeadStatus
     rejectionReason?: string | null
+    onHoldReason?: string | null
+    statusInitiatedBy?: $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -20238,6 +20310,8 @@ export namespace Prisma {
     additionalRequirements?: string | null
     status?: $Enums.EngagementLeadStatus
     rejectionReason?: string | null
+    onHoldReason?: string | null
+    statusInitiatedBy?: $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -20273,6 +20347,8 @@ export namespace Prisma {
     additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    onHoldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    statusInitiatedBy?: NullableEnumEngagementLeadStatusInitiatorFieldUpdateOperationsInput | $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -20308,6 +20384,8 @@ export namespace Prisma {
     additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    onHoldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    statusInitiatedBy?: NullableEnumEngagementLeadStatusInitiatorFieldUpdateOperationsInput | $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -20343,6 +20421,8 @@ export namespace Prisma {
     additionalRequirements?: string | null
     status?: $Enums.EngagementLeadStatus
     rejectionReason?: string | null
+    onHoldReason?: string | null
+    statusInitiatedBy?: $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -20376,6 +20456,8 @@ export namespace Prisma {
     additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    onHoldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    statusInitiatedBy?: NullableEnumEngagementLeadStatusInitiatorFieldUpdateOperationsInput | $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -20409,6 +20491,8 @@ export namespace Prisma {
     additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    onHoldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    statusInitiatedBy?: NullableEnumEngagementLeadStatusInitiatorFieldUpdateOperationsInput | $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -21877,6 +21961,13 @@ export namespace Prisma {
     not?: NestedEnumEngagementLeadStatusFilter<$PrismaModel> | $Enums.EngagementLeadStatus
   }
 
+  export type EnumEngagementLeadStatusInitiatorNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.EngagementLeadStatusInitiator | EnumEngagementLeadStatusInitiatorFieldRefInput<$PrismaModel> | null
+    in?: $Enums.EngagementLeadStatusInitiator[] | ListEnumEngagementLeadStatusInitiatorFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.EngagementLeadStatusInitiator[] | ListEnumEngagementLeadStatusInitiatorFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumEngagementLeadStatusInitiatorNullableFilter<$PrismaModel> | $Enums.EngagementLeadStatusInitiator | null
+  }
+
   export type EngagementLeadNoteListRelationFilter = {
     every?: EngagementLeadNoteWhereInput
     some?: EngagementLeadNoteWhereInput
@@ -21924,6 +22015,8 @@ export namespace Prisma {
     additionalRequirements?: SortOrder
     status?: SortOrder
     rejectionReason?: SortOrder
+    onHoldReason?: SortOrder
+    statusInitiatedBy?: SortOrder
     convertedEngagementId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -21962,6 +22055,8 @@ export namespace Prisma {
     additionalRequirements?: SortOrder
     status?: SortOrder
     rejectionReason?: SortOrder
+    onHoldReason?: SortOrder
+    statusInitiatedBy?: SortOrder
     convertedEngagementId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -21994,6 +22089,8 @@ export namespace Prisma {
     additionalRequirements?: SortOrder
     status?: SortOrder
     rejectionReason?: SortOrder
+    onHoldReason?: SortOrder
+    statusInitiatedBy?: SortOrder
     convertedEngagementId?: SortOrder
     createdAt?: SortOrder
     updatedAt?: SortOrder
@@ -22086,6 +22183,16 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumEngagementLeadStatusFilter<$PrismaModel>
     _max?: NestedEnumEngagementLeadStatusFilter<$PrismaModel>
+  }
+
+  export type EnumEngagementLeadStatusInitiatorNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.EngagementLeadStatusInitiator | EnumEngagementLeadStatusInitiatorFieldRefInput<$PrismaModel> | null
+    in?: $Enums.EngagementLeadStatusInitiator[] | ListEnumEngagementLeadStatusInitiatorFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.EngagementLeadStatusInitiator[] | ListEnumEngagementLeadStatusInitiatorFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumEngagementLeadStatusInitiatorNullableWithAggregatesFilter<$PrismaModel> | $Enums.EngagementLeadStatusInitiator | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedEnumEngagementLeadStatusInitiatorNullableFilter<$PrismaModel>
+    _max?: NestedEnumEngagementLeadStatusInitiatorNullableFilter<$PrismaModel>
   }
 
   export type EngagementLeadScalarRelationFilter = {
@@ -23169,6 +23276,10 @@ export namespace Prisma {
     set?: $Enums.EngagementLeadStatus
   }
 
+  export type NullableEnumEngagementLeadStatusInitiatorFieldUpdateOperationsInput = {
+    set?: $Enums.EngagementLeadStatusInitiator | null
+  }
+
   export type EngagementLeadNoteUpdateManyWithoutLeadNestedInput = {
     create?: XOR<EngagementLeadNoteCreateWithoutLeadInput, EngagementLeadNoteUncheckedCreateWithoutLeadInput> | EngagementLeadNoteCreateWithoutLeadInput[] | EngagementLeadNoteUncheckedCreateWithoutLeadInput[]
     connectOrCreate?: EngagementLeadNoteCreateOrConnectWithoutLeadInput | EngagementLeadNoteCreateOrConnectWithoutLeadInput[]
@@ -23796,6 +23907,13 @@ export namespace Prisma {
     not?: NestedEnumEngagementLeadStatusFilter<$PrismaModel> | $Enums.EngagementLeadStatus
   }
 
+  export type NestedEnumEngagementLeadStatusInitiatorNullableFilter<$PrismaModel = never> = {
+    equals?: $Enums.EngagementLeadStatusInitiator | EnumEngagementLeadStatusInitiatorFieldRefInput<$PrismaModel> | null
+    in?: $Enums.EngagementLeadStatusInitiator[] | ListEnumEngagementLeadStatusInitiatorFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.EngagementLeadStatusInitiator[] | ListEnumEngagementLeadStatusInitiatorFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumEngagementLeadStatusInitiatorNullableFilter<$PrismaModel> | $Enums.EngagementLeadStatusInitiator | null
+  }
+
   export type NestedEnumEngagementLeadTypeWithAggregatesFilter<$PrismaModel = never> = {
     equals?: $Enums.EngagementLeadType | EnumEngagementLeadTypeFieldRefInput<$PrismaModel>
     in?: $Enums.EngagementLeadType[] | ListEnumEngagementLeadTypeFieldRefInput<$PrismaModel>
@@ -23876,6 +23994,16 @@ export namespace Prisma {
     _count?: NestedIntFilter<$PrismaModel>
     _min?: NestedEnumEngagementLeadStatusFilter<$PrismaModel>
     _max?: NestedEnumEngagementLeadStatusFilter<$PrismaModel>
+  }
+
+  export type NestedEnumEngagementLeadStatusInitiatorNullableWithAggregatesFilter<$PrismaModel = never> = {
+    equals?: $Enums.EngagementLeadStatusInitiator | EnumEngagementLeadStatusInitiatorFieldRefInput<$PrismaModel> | null
+    in?: $Enums.EngagementLeadStatusInitiator[] | ListEnumEngagementLeadStatusInitiatorFieldRefInput<$PrismaModel> | null
+    notIn?: $Enums.EngagementLeadStatusInitiator[] | ListEnumEngagementLeadStatusInitiatorFieldRefInput<$PrismaModel> | null
+    not?: NestedEnumEngagementLeadStatusInitiatorNullableWithAggregatesFilter<$PrismaModel> | $Enums.EngagementLeadStatusInitiator | null
+    _count?: NestedIntNullableFilter<$PrismaModel>
+    _min?: NestedEnumEngagementLeadStatusInitiatorNullableFilter<$PrismaModel>
+    _max?: NestedEnumEngagementLeadStatusInitiatorNullableFilter<$PrismaModel>
   }
 
   export type NestedDecimalNullableFilter<$PrismaModel = never> = {
@@ -25379,6 +25507,8 @@ export namespace Prisma {
     additionalRequirements?: string | null
     status?: $Enums.EngagementLeadStatus
     rejectionReason?: string | null
+    onHoldReason?: string | null
+    statusInitiatedBy?: $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -25413,6 +25543,8 @@ export namespace Prisma {
     additionalRequirements?: string | null
     status?: $Enums.EngagementLeadStatus
     rejectionReason?: string | null
+    onHoldReason?: string | null
+    statusInitiatedBy?: $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -25463,6 +25595,8 @@ export namespace Prisma {
     additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    onHoldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    statusInitiatedBy?: NullableEnumEngagementLeadStatusInitiatorFieldUpdateOperationsInput | $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -25497,6 +25631,8 @@ export namespace Prisma {
     additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    onHoldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    statusInitiatedBy?: NullableEnumEngagementLeadStatusInitiatorFieldUpdateOperationsInput | $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -25531,6 +25667,8 @@ export namespace Prisma {
     additionalRequirements?: string | null
     status?: $Enums.EngagementLeadStatus
     rejectionReason?: string | null
+    onHoldReason?: string | null
+    statusInitiatedBy?: $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -25565,6 +25703,8 @@ export namespace Prisma {
     additionalRequirements?: string | null
     status?: $Enums.EngagementLeadStatus
     rejectionReason?: string | null
+    onHoldReason?: string | null
+    statusInitiatedBy?: $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: string | null
     createdAt?: Date | string
     updatedAt?: Date | string
@@ -25615,6 +25755,8 @@ export namespace Prisma {
     additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    onHoldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    statusInitiatedBy?: NullableEnumEngagementLeadStatusInitiatorFieldUpdateOperationsInput | $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
@@ -25649,6 +25791,8 @@ export namespace Prisma {
     additionalRequirements?: NullableStringFieldUpdateOperationsInput | string | null
     status?: EnumEngagementLeadStatusFieldUpdateOperationsInput | $Enums.EngagementLeadStatus
     rejectionReason?: NullableStringFieldUpdateOperationsInput | string | null
+    onHoldReason?: NullableStringFieldUpdateOperationsInput | string | null
+    statusInitiatedBy?: NullableEnumEngagementLeadStatusInitiatorFieldUpdateOperationsInput | $Enums.EngagementLeadStatusInitiator | null
     convertedEngagementId?: NullableStringFieldUpdateOperationsInput | string | null
     createdAt?: DateTimeFieldUpdateOperationsInput | Date | string
     updatedAt?: DateTimeFieldUpdateOperationsInput | Date | string
