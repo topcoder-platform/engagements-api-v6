@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   Logger,
   NotFoundException,
@@ -419,17 +420,47 @@ export class EngagementLeadsService {
       );
     }
 
-    const updated = await this.db.engagementLead.update({
-      where: { id },
-      data: {
+    const updated = await this.updateLeadInStatus(
+      { id, status: lead.status },
+      {
         status: nextStatus,
         rejectionReason: isLost ? lostReason : null,
         updatedBy: updatedBy ?? null,
       },
-      include: LEAD_INCLUDE,
-    });
+    );
 
     return this.transformToResponseDto(updated);
+  }
+
+  /**
+   * Updates a lead only while it is still in the status the update was worked out from. The new
+   * status (and the stage of On Hold and Lost) depends on that status, so a lead another request
+   * moved in the meantime is refused instead of saved with a stale stage.
+   */
+  private async updateLeadInStatus(
+    where: Prisma.EngagementLeadWhereUniqueInput & {
+      status: EngagementLeadStatus;
+    },
+    data: Prisma.EngagementLeadUpdateInput,
+  ): Promise<EngagementLeadWithNotes> {
+    try {
+      return await this.db.engagementLead.update({
+        where,
+        data,
+        include: LEAD_INCLUDE,
+      });
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2025"
+      ) {
+        throw new ConflictException(
+          "The engagement lead was changed by someone else. Reload it and try again.",
+        );
+      }
+
+      throw error;
+    }
   }
 
   async addNote(
@@ -492,18 +523,19 @@ export class EngagementLeadsService {
 
     // A new lead moves to Sourcing while the engagement is being filled, and one already in
     // Screening stays there; it is marked fulfilled by hand once it is.
-    const updated = await this.db.engagementLead.update({
-      where: { id },
-      data: {
+    // A lead that was lost is not anymore, so its lost reason goes.
+    const updated = await this.updateLeadInStatus(
+      { id, status: lead.status, convertedEngagementId: null },
+      {
         status:
           lead.status === EngagementLeadStatus.SCREENING
             ? EngagementLeadStatus.SCREENING
             : EngagementLeadStatus.SOURCING,
         convertedEngagementId: engagementId,
+        rejectionReason: null,
         updatedBy: updatedBy ?? null,
       },
-      include: LEAD_INCLUDE,
-    });
+    );
 
     return this.transformToResponseDto(updated);
   }

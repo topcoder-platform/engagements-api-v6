@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   NotFoundException,
   ValidationPipe,
 } from "@nestjs/common";
@@ -9,6 +10,7 @@ import {
   EngagementModel,
   ExperienceLevel,
   LeadPriority,
+  Prisma,
 } from "@prisma/client";
 import { EngagementLeadsService } from "./engagement-leads.service";
 import {
@@ -492,7 +494,7 @@ describe("EngagementLeadsService", () => {
 
       expect(db.engagementLead.update).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { id: "lead-1" },
+          where: { id: "lead-1", status: current },
           data: { status: saved, rejectionReason: null, updatedBy: "tm-1" },
         }),
       );
@@ -611,6 +613,25 @@ describe("EngagementLeadsService", () => {
       },
     );
 
+    it("refuses the update when the lead's status changed since it was read", async () => {
+      mockLead(S.SOURCING);
+      db.engagementLead.update.mockRejectedValue(
+        new Prisma.PrismaClientKnownRequestError("Record not found", {
+          code: "P2025",
+          clientVersion: "test",
+        }),
+      );
+
+      await expect(
+        service.updateStatus("lead-1", { status: U.ON_HOLD }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      expect(db.engagementLead.update).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { id: "lead-1", status: S.SOURCING },
+        }),
+      );
+    });
+
     it("clears the lost reason on any other status", async () => {
       mockLead(S.LOST_SOURCING);
 
@@ -635,6 +656,8 @@ describe("EngagementLeadsService", () => {
       [EngagementLeadStatus.SUBMITTED, EngagementLeadStatus.SOURCING],
       [EngagementLeadStatus.SOURCING, EngagementLeadStatus.SOURCING],
       [EngagementLeadStatus.SCREENING, EngagementLeadStatus.SCREENING],
+      // A lost lead is not lost anymore, so its reason is cleared too.
+      [EngagementLeadStatus.LOST_SOURCING, EngagementLeadStatus.SOURCING],
     ])(
       "links the engagement and moves a %s lead to %s",
       async (current, saved) => {
@@ -648,9 +671,15 @@ describe("EngagementLeadsService", () => {
 
         expect(db.engagementLead.update).toHaveBeenCalledWith(
           expect.objectContaining({
+            where: {
+              id: "lead-1",
+              status: current,
+              convertedEngagementId: null,
+            },
             data: {
               status: saved,
               convertedEngagementId: "eng-1",
+              rejectionReason: null,
               updatedBy: "tm-1",
             },
           }),
