@@ -247,6 +247,8 @@ exports.Prisma.EngagementLeadScalarFieldEnum = {
   additionalRequirements: 'additionalRequirements',
   status: 'status',
   rejectionReason: 'rejectionReason',
+  onHoldReason: 'onHoldReason',
+  statusInitiatedBy: 'statusInitiatedBy',
   convertedEngagementId: 'convertedEngagementId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt',
@@ -467,6 +469,11 @@ exports.EngagementLeadStatus = exports.$Enums.EngagementLeadStatus = {
   SCREENING: 'SCREENING',
   ON_HOLD_SCREENING: 'ON_HOLD_SCREENING',
   LOST_SCREENING: 'LOST_SCREENING'
+};
+
+exports.EngagementLeadStatusInitiator = exports.$Enums.EngagementLeadStatusInitiator = {
+  TOPCODER: 'TOPCODER',
+  ACCOUNT: 'ACCOUNT'
 };
 
 exports.LeadCalculationMemberInput = exports.$Enums.LeadCalculationMemberInput = {

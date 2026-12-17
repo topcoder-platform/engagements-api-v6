@@ -28,6 +28,7 @@ import {
   EngagementLeadStatusGroup,
   EngagementLeadStatusUpdate,
   isLostStatusUpdate,
+  isOnHoldStatusUpdate,
   UpdateEngagementLeadStatusDto,
 } from "./dto";
 
@@ -184,6 +185,8 @@ export class EngagementLeadsService {
       })),
       status: lead.status,
       rejectionReason: lead.rejectionReason,
+      onHoldReason: lead.onHoldReason,
+      statusInitiatedBy: lead.statusInitiatedBy,
       convertedEngagementId: lead.convertedEngagementId,
       createdAt: lead.createdAt,
       updatedAt: lead.updatedAt,
@@ -411,12 +414,21 @@ export class EngagementLeadsService {
       );
     }
 
+    // Losing a lead or putting it on hold needs a reason and who initiated it. Both are kept only
+    // while the lead stays lost or on hold.
     const isLost = isLostStatusUpdate(updateDto.status);
-    const lostReason = updateDto.reason?.trim() ?? "";
+    const isOnHold = isOnHoldStatusUpdate(updateDto.status);
+    const reason = updateDto.reason?.trim() ?? "";
 
-    if (isLost && !lostReason) {
+    if ((isLost || isOnHold) && !reason) {
       throw new BadRequestException(
-        "A reason is required to mark an engagement lead as lost.",
+        `A reason is required to ${isLost ? "mark an engagement lead as lost" : "put an engagement lead on hold"}.`,
+      );
+    }
+
+    if ((isLost || isOnHold) && !updateDto.initiatedBy) {
+      throw new BadRequestException(
+        `Select who initiated ${isLost ? "losing" : "putting on hold"} the engagement lead.`,
       );
     }
 
@@ -424,7 +436,9 @@ export class EngagementLeadsService {
       { id, status: lead.status },
       {
         status: nextStatus,
-        rejectionReason: isLost ? lostReason : null,
+        rejectionReason: isLost ? reason : null,
+        onHoldReason: isOnHold ? reason : null,
+        statusInitiatedBy: isLost || isOnHold ? updateDto.initiatedBy : null,
         updatedBy: updatedBy ?? null,
       },
     );
@@ -523,7 +537,7 @@ export class EngagementLeadsService {
 
     // A new lead moves to Sourcing while the engagement is being filled, and one already in
     // Screening stays there; it is marked fulfilled by hand once it is.
-    // A lead that was lost is not anymore, so its lost reason goes.
+    // A lead that was lost or on hold is not anymore, so its reason and initiator go.
     const updated = await this.updateLeadInStatus(
       { id, status: lead.status, convertedEngagementId: null },
       {
@@ -533,6 +547,8 @@ export class EngagementLeadsService {
             : EngagementLeadStatus.SOURCING,
         convertedEngagementId: engagementId,
         rejectionReason: null,
+        onHoldReason: null,
+        statusInitiatedBy: null,
         updatedBy: updatedBy ?? null,
       },
     );

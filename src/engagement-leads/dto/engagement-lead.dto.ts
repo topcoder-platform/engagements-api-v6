@@ -12,6 +12,7 @@ import {
 } from "class-validator";
 import {
   EngagementLeadStatus,
+  EngagementLeadStatusInitiator,
   EngagementLeadType,
   EngagementModel,
   ExperienceLevel,
@@ -71,6 +72,20 @@ export function isLostStatusUpdate(
     status === EngagementLeadStatusUpdate.LOST ||
     status === EngagementLeadStatusUpdate.REJECTED
   );
+}
+
+/** Whether an update puts the lead on hold. */
+export function isOnHoldStatusUpdate(
+  status: EngagementLeadStatusUpdate | string | undefined,
+): boolean {
+  return status === EngagementLeadStatusUpdate.ON_HOLD;
+}
+
+/** Whether an update puts the lead on hold or loses it, which needs a reason and an initiator. */
+export function needsStatusReason(
+  status: EngagementLeadStatusUpdate | string | undefined,
+): boolean {
+  return isLostStatusUpdate(status) || isOnHoldStatusUpdate(status);
 }
 
 export enum EngagementLeadSortField {
@@ -189,17 +204,29 @@ export class UpdateEngagementLeadStatusDto {
 
   @ApiPropertyOptional({
     description:
-      "Why the lead is lost. Required when status is LOST or its deprecated alias REJECTED.",
+      "Why the lead is lost or put on hold. Required when status is LOST (or its deprecated alias REJECTED) or ON_HOLD.",
     example: "The customer chose another vendor.",
   })
   @ValidateIf((dto: UpdateEngagementLeadStatusDto) =>
-    isLostStatusUpdate(dto.status),
+    needsStatusReason(dto.status),
   )
   @IsString()
   @IsNotEmpty()
   @IsNotWhitespace()
   @MaxLength(2000)
   reason?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Who initiated losing the lead or putting it on hold. Required when status is LOST (or its deprecated alias REJECTED) or ON_HOLD.",
+    enum: EngagementLeadStatusInitiator,
+    example: EngagementLeadStatusInitiator.ACCOUNT,
+  })
+  @ValidateIf((dto: UpdateEngagementLeadStatusDto) =>
+    needsStatusReason(dto.status),
+  )
+  @IsEnum(EngagementLeadStatusInitiator)
+  initiatedBy?: EngagementLeadStatusInitiator;
 }
 
 export class CreateEngagementLeadNoteDto {
@@ -321,9 +348,21 @@ export class EngagementLeadResponseDto {
   status: string;
 
   @ApiPropertyOptional({
-    description: "Why the lead was rejected; set only while it is rejected.",
+    description: "Why the lead was lost; set only while it is lost.",
   })
   rejectionReason?: string | null;
+
+  @ApiPropertyOptional({
+    description: "Why the lead was put on hold; set only while it is on hold.",
+  })
+  onHoldReason?: string | null;
+
+  @ApiPropertyOptional({
+    description:
+      "Who put the lead on hold or lost it; set only while it is on hold or lost. Leads put on hold or lost before this was recorded have none.",
+    enum: EngagementLeadStatusInitiator,
+  })
+  statusInitiatedBy?: EngagementLeadStatusInitiator | null;
 
   @ApiPropertyOptional()
   convertedEngagementId?: string | null;
