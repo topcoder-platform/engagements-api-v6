@@ -12,6 +12,7 @@ import { Request } from "express";
 import { PermissionsGuard } from "../auth/guards/permissions.guard";
 import {
   PaidWorkPeriodListResponseDto,
+  PaidWorkPeriodQueryDto,
   WorkPeriodQueryDto,
   WorkPeriodSummaryResponseDto,
 } from "./dto";
@@ -63,19 +64,22 @@ export class WorkPeriodsController {
       "Payments made for a work period, newest first. Payments made from approved timesheets cover the \
       dates of the entries they paid, and match the work period filter when those overlap it. Payments \
       made from the assignment without timesheets have no work period in finance, so their paid date \
-      is shown and filtered on instead. Amounts and who paid come from finance; when it cannot be read, \
-      `financeAvailable` is false and only the timesheet payments are listed, without amounts.",
+      is shown and filtered on instead. The paid date filter matches when the payment was made; with \
+      both a work period and a paid date range, a row matches either. `totals` adds up the amounts of \
+      every matching row. Amounts and who paid come from finance; when it cannot be read, \
+      `financeAvailable` is false, `totals` is null and only the timesheet payments are listed, without amounts.",
   })
   @ApiResponse({ status: 200, type: PaidWorkPeriodListResponseDto })
   @ApiBadRequestResponse({
-    description: "Invalid or inverted work period, or one longer than 45 days.",
+    description:
+      "Invalid or inverted work period or paid date range, or one longer than 45 days.",
   })
   @ApiUnauthorizedResponse({ description: "Caller is not authenticated." })
   @ApiForbiddenResponse({
     description: "Caller is neither an administrator nor a talent manager.",
   })
   async findPaidWorkPeriods(
-    @Query() query: WorkPeriodQueryDto,
+    @Query() query: PaidWorkPeriodQueryDto,
     @Req() req: Request & { authUser?: Record<string, any> },
   ): Promise<PaidWorkPeriodListResponseDto> {
     return this.workPeriodsService.findPaidWorkPeriods(

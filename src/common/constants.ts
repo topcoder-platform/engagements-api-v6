@@ -116,6 +116,7 @@ export const ERROR_MESSAGES = {
   PendingSubmissionRemindersNotConfigured:
     "Timesheet submission reminder emails are not configured.",
   WorkPeriodRangeTooLong: "The work period cannot span more than 45 days.",
+  PaidDateRangeTooLong: "The paid date range cannot span more than 45 days.",
   EngagementNotFound: "Engagement not found",
   ManagerUserIdRequired: "A Topcoder user id is required.",
   ManagerHandleUnresolved:

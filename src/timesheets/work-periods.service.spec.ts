@@ -313,6 +313,177 @@ describe("WorkPeriodsService", () => {
     });
   });
 
+  describe("findPaidWorkPeriods paid date filter and totals", () => {
+    const entry = (reference: string, workDate: string, paidAt: string) => ({
+      engagementAssignmentId: "asg1",
+      paidPaymentReference: reference,
+      paidAt: new Date(paidAt),
+      workDate: utcDate(workDate),
+      hoursWorked: decimal("8.00"),
+    });
+
+    it("lists the payments made inside the paid date range", async () => {
+      db.engagementTimesheetEntry.findMany
+        // Payments with an entry paid inside the range.
+        .mockResolvedValueOnce([{ paidPaymentReference: "win-ts" }])
+        .mockResolvedValueOnce([
+          entry("win-ts", "2026-10-20", "2026-11-05T10:00:00.000Z"),
+        ])
+        .mockResolvedValueOnce([{ paidPaymentReference: "win-ts" }]);
+      financeService.getProcessedPaymentsByAssignmentIds.mockResolvedValue([
+        payment({ id: "win-ts", timesheetEntryIds: ["e1"] }),
+        payment({
+          id: "win-in",
+          createdAt: new Date("2026-11-30T23:59:00.000Z"),
+        }),
+        payment({
+          id: "win-out",
+          createdAt: new Date("2026-12-01T00:00:00.000Z"),
+        }),
+      ]);
+
+      const result = await service.findPaidWorkPeriods(
+        {
+          page: 1,
+          perPage: 20,
+          paidFromDate: "2026-11-01",
+          paidToDate: "2026-11-30",
+        },
+        admin,
+      );
+
+      expect(
+        db.engagementTimesheetEntry.findMany.mock.calls[0][0].where,
+      ).toEqual({
+        engagementAssignmentId: { in: ["asg1"] },
+        paidPaymentReference: { not: null },
+        paidAt: { gte: utcDate("2026-11-01"), lt: utcDate("2026-12-01") },
+      });
+      expect(result.data.map((row) => row.id)).toEqual([
+        "payment:win-in",
+        "timesheet:asg1:win-ts",
+      ]);
+    });
+
+    it("lists rows matching either the work period or the paid date range", async () => {
+      db.engagementTimesheetEntry.findMany
+        // Payments with an entry in the work period.
+        .mockResolvedValueOnce([{ paidPaymentReference: "win-work" }])
+        // Payments with an entry paid inside the paid date range.
+        .mockResolvedValueOnce([{ paidPaymentReference: "win-paid" }])
+        .mockResolvedValueOnce([
+          entry("win-paid", "2026-10-20", "2026-11-05T10:00:00.000Z"),
+          entry("win-work", "2026-12-02", "2026-12-16T10:00:00.000Z"),
+        ])
+        .mockResolvedValueOnce([
+          { paidPaymentReference: "win-work" },
+          { paidPaymentReference: "win-paid" },
+        ]);
+      financeService.getProcessedPaymentsByAssignmentIds.mockResolvedValue([
+        payment({ id: "win-work", timesheetEntryIds: ["e1"] }),
+        payment({ id: "win-paid", timesheetEntryIds: ["e2"] }),
+        // Paid on a day in the work period, or in the paid date range: both listed.
+        payment({
+          id: "win-dec",
+          createdAt: new Date("2026-12-10T09:00:00.000Z"),
+        }),
+        payment({
+          id: "win-nov",
+          createdAt: new Date("2026-11-20T09:00:00.000Z"),
+        }),
+        // In neither range.
+        payment({
+          id: "win-oct",
+          createdAt: new Date("2026-10-20T09:00:00.000Z"),
+        }),
+      ]);
+
+      const result = await service.findPaidWorkPeriods(
+        {
+          page: 1,
+          perPage: 20,
+          fromDate: "2026-12-01",
+          toDate: "2026-12-15",
+          paidFromDate: "2026-11-01",
+          paidToDate: "2026-11-30",
+        },
+        admin,
+      );
+
+      expect(result.data.map((row) => row.id)).toEqual([
+        "timesheet:asg1:win-work",
+        "payment:win-dec",
+        "payment:win-nov",
+        "timesheet:asg1:win-paid",
+      ]);
+    });
+
+    it("adds up the amounts of every matching row, not just the page", async () => {
+      financeService.getProcessedPaymentsByAssignmentIds.mockResolvedValue([
+        payment({ id: "win-1", memberAmount: 800.1, challengeFee: 120.2 }),
+        payment({
+          id: "win-2",
+          createdAt: new Date("2026-11-11T09:00:00.000Z"),
+          memberAmount: 400.2,
+          challengeFee: null,
+        }),
+      ]);
+
+      const result = await service.findPaidWorkPeriods(
+        { page: 1, perPage: 1 },
+        admin,
+      );
+
+      expect(result.data).toHaveLength(1);
+      expect(result.totals).toEqual({
+        memberPaymentAmount: 1200.3,
+        challengeFee: 120.2,
+        total: 1320.5,
+      });
+    });
+
+    it("has no totals when finance cannot be read", async () => {
+      financeService.getProcessedPaymentsByAssignmentIds.mockResolvedValue(
+        null,
+      );
+
+      const result = await service.findPaidWorkPeriods(
+        { page: 1, perPage: 20 },
+        admin,
+      );
+
+      expect(result.totals).toBeNull();
+    });
+
+    it("rejects an inverted paid date range", async () => {
+      await expect(
+        service.findPaidWorkPeriods(
+          {
+            page: 1,
+            perPage: 20,
+            paidFromDate: "2026-11-15",
+            paidToDate: "2026-11-01",
+          },
+          admin,
+        ),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it("rejects a paid date range longer than 45 days", async () => {
+      await expect(
+        service.findPaidWorkPeriods(
+          {
+            page: 1,
+            perPage: 20,
+            paidFromDate: "2026-10-01",
+            paidToDate: "2026-11-15",
+          },
+          admin,
+        ),
+      ).rejects.toThrow("The paid date range cannot span more than 45 days.");
+    });
+  });
+
   describe("findWorkPeriodSummary", () => {
     const entry = (
       assignmentId: string,

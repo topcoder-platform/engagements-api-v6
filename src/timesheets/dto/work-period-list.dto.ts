@@ -70,6 +70,35 @@ export class WorkPeriodQueryDto extends PaginationDto {
   excludeTestProjects?: boolean;
 }
 
+/** The Paid Work Periods filters: the work period ones, plus when the payment was made. */
+export class PaidWorkPeriodQueryDto extends WorkPeriodQueryDto {
+  @ApiPropertyOptional({
+    description:
+      "First day the payment was made, as YYYY-MM-DD. With a work period too, a row matches either range.",
+    example: "2026-11-01",
+  })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsISO8601(
+    { strict: false },
+    { message: "paidFromDate must be a YYYY-MM-DD date." },
+  )
+  paidFromDate?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Last day the payment was made, as YYYY-MM-DD. With a work period too, a row matches either range.",
+    example: "2026-11-30",
+  })
+  @IsOptional()
+  @Transform(trimOrUndefined)
+  @IsISO8601(
+    { strict: false },
+    { message: "paidToDate must be a YYYY-MM-DD date." },
+  )
+  paidToDate?: string;
+}
+
 export class WorkPeriodListMetaDto {
   @ApiProperty({ description: "Current page", example: 1 })
   page: number;
@@ -174,12 +203,34 @@ export class PaidWorkPeriodRowDto {
   challengeFee: number | null;
 }
 
+export class PaidWorkPeriodTotalsDto {
+  @ApiProperty({ description: "Sum of the member payments", example: 1600 })
+  memberPaymentAmount: number;
+
+  @ApiProperty({ description: "Sum of the challenge fees", example: 240 })
+  challengeFee: number;
+
+  @ApiProperty({
+    description: "Sum of the member payments and challenge fees",
+    example: 1840,
+  })
+  total: number;
+}
+
 export class PaidWorkPeriodListResponseDto {
   @ApiProperty({ type: PaidWorkPeriodRowDto, isArray: true })
   data: PaidWorkPeriodRowDto[];
 
   @ApiProperty({ type: WorkPeriodListMetaDto })
   meta: WorkPeriodListMetaDto;
+
+  @ApiPropertyOptional({
+    description:
+      "Totals over every row matching the filters, on all pages. Null when finance could not be read, as the amounts are unknown.",
+    type: PaidWorkPeriodTotalsDto,
+    nullable: true,
+  })
+  totals: PaidWorkPeriodTotalsDto | null;
 
   @ApiProperty({
     description:
