@@ -304,7 +304,7 @@ export class EngagementLeadsController {
   @ApiOperation({
     summary: "Update engagement lead status",
     description:
-      "Updates the status of an engagement lead to UNDER_REVIEW, FULFILLED, PARTIALLY_FULFILLED, ON_HOLD, or REJECTED (Lost). Requires Admin or Talent Manager role.",
+      "Moves an engagement lead to SUBMITTED (New), SOURCING, SCREENING, FULFILLED, PARTIALLY_FULFILLED, ON_HOLD or LOST, from any other status. ON_HOLD and LOST are saved for the lead's stage: ON_HOLD_SOURCING or LOST_SOURCING for a lead in SUBMITTED, SOURCING, ON_HOLD_SOURCING or LOST_SOURCING, ON_HOLD_SCREENING or LOST_SCREENING otherwise. Requires Admin or Talent Manager role.",
   })
   @ApiResponse({
     status: 200,
@@ -474,7 +474,7 @@ export class EngagementLeadsController {
   @ApiOperation({
     summary: "Link an engagement lead to the engagement created from it",
     description:
-      "Links an engagement lead to a created engagement and moves the lead to UNDER_REVIEW.",
+      "Links an engagement lead to a created engagement and moves the lead to SOURCING, or keeps it in SCREENING.",
   })
   @ApiResponse({
     status: 200,

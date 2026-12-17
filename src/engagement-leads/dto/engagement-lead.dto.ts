@@ -22,27 +22,56 @@ import { IsNotWhitespace, transformArray } from "../../common/validation.util";
 
 export enum EngagementLeadStatusGroup {
   NEW = "NEW",
-  UNDER_REVIEW = "UNDER_REVIEW",
+  SOURCING = "SOURCING",
+  SCREENING = "SCREENING",
   FULFILLED = "FULFILLED",
-  LOST = "LOST",
   PARTIALLY_FULFILLED = "PARTIALLY_FULFILLED",
+  ON_HOLD_SOURCING = "ON_HOLD_SOURCING",
+  ON_HOLD_SCREENING = "ON_HOLD_SCREENING",
+  LOST_SOURCING = "LOST_SOURCING",
+  LOST_SCREENING = "LOST_SCREENING",
+  /** Both On Hold statuses. */
   ON_HOLD = "ON_HOLD",
-  /** @deprecated Use UNDER_REVIEW. Kept so clients built before the rename keep working. */
+  /** Both Lost statuses. */
+  LOST = "LOST",
+  /** @deprecated Under Review is now Sourcing. Use SOURCING. */
+  UNDER_REVIEW = "UNDER_REVIEW",
+  /** @deprecated Use SOURCING. Kept so clients built before the rename keep working. */
   IN_PROGRESS = "IN_PROGRESS",
-  /** @deprecated Converted leads are now under review. Use UNDER_REVIEW. */
+  /** @deprecated Converted leads are now in Sourcing. Use SOURCING. */
   CONVERTED = "CONVERTED",
   /** @deprecated Use LOST. */
   DECLINED = "DECLINED",
 }
 
-/** Statuses a Talent Manager can move a lead to from the lead view page. */
-export const MANUAL_ENGAGEMENT_LEAD_STATUSES = [
-  EngagementLeadStatus.UNDER_REVIEW,
-  EngagementLeadStatus.FULFILLED,
-  EngagementLeadStatus.PARTIALLY_FULFILLED,
-  EngagementLeadStatus.ON_HOLD,
-  EngagementLeadStatus.REJECTED,
-] as const;
+/**
+ * Statuses a Talent Manager can pick on the lead view page. ON_HOLD and LOST are saved as the
+ * On Hold or Lost status of the lead's stage: Sourcing for a new lead or one in a Sourcing status,
+ * Screening for any other lead.
+ */
+export enum EngagementLeadStatusUpdate {
+  NEW = "SUBMITTED",
+  SOURCING = "SOURCING",
+  SCREENING = "SCREENING",
+  FULFILLED = "FULFILLED",
+  PARTIALLY_FULFILLED = "PARTIALLY_FULFILLED",
+  ON_HOLD = "ON_HOLD",
+  LOST = "LOST",
+  /** @deprecated Under Review is now Sourcing. Use SOURCING. */
+  UNDER_REVIEW = "UNDER_REVIEW",
+  /** @deprecated Use LOST. */
+  REJECTED = "REJECTED",
+}
+
+/** Whether an update marks the lead lost, which needs a reason. */
+export function isLostStatusUpdate(
+  status: EngagementLeadStatusUpdate | string | undefined,
+): boolean {
+  return (
+    status === EngagementLeadStatusUpdate.LOST ||
+    status === EngagementLeadStatusUpdate.REJECTED
+  );
+}
 
 export enum EngagementLeadSortField {
   PREFERRED_START_DATE = "preferredStartDate",
@@ -114,7 +143,7 @@ export class EngagementLeadQueryDto extends PaginationDto {
     isArray: true,
     example: [
       EngagementLeadStatusGroup.NEW,
-      EngagementLeadStatusGroup.UNDER_REVIEW,
+      EngagementLeadStatusGroup.SOURCING,
     ],
   })
   @IsOptional()
@@ -151,20 +180,20 @@ export class EngagementLeadQueryDto extends PaginationDto {
 export class UpdateEngagementLeadStatusDto {
   @ApiProperty({
     description:
-      "Updated lead status. REJECTED is shown as Lost. New leads can move to any of these; Lost leads to UNDER_REVIEW or FULFILLED; leads under review to FULFILLED or REJECTED; fulfilled leads back to UNDER_REVIEW. Any lead can move to PARTIALLY_FULFILLED or ON_HOLD, and leads in either of those can move to any other of these statuses.",
-    enum: MANUAL_ENGAGEMENT_LEAD_STATUSES,
-    example: EngagementLeadStatus.UNDER_REVIEW,
+      "Status to move the lead to; a lead can move from any status to any other. SUBMITTED is shown as New. ON_HOLD and LOST are saved as ON_HOLD_SOURCING or LOST_SOURCING for a lead in SUBMITTED, SOURCING, ON_HOLD_SOURCING or LOST_SOURCING, and as ON_HOLD_SCREENING or LOST_SCREENING for any other lead. UNDER_REVIEW (now SOURCING) and REJECTED (now LOST) are deprecated aliases.",
+    enum: EngagementLeadStatusUpdate,
+    example: EngagementLeadStatusUpdate.SOURCING,
   })
-  @IsIn(MANUAL_ENGAGEMENT_LEAD_STATUSES)
-  status: EngagementLeadStatus;
+  @IsEnum(EngagementLeadStatusUpdate)
+  status: EngagementLeadStatusUpdate;
 
   @ApiPropertyOptional({
-    description: "Why the lead is rejected. Required when status is REJECTED.",
+    description:
+      "Why the lead is lost. Required when status is LOST or its deprecated alias REJECTED.",
     example: "The customer chose another vendor.",
   })
-  @ValidateIf(
-    (dto: UpdateEngagementLeadStatusDto) =>
-      dto.status === EngagementLeadStatus.REJECTED,
+  @ValidateIf((dto: UpdateEngagementLeadStatusDto) =>
+    isLostStatusUpdate(dto.status),
   )
   @IsString()
   @IsNotEmpty()
