@@ -96,9 +96,10 @@ enum RoleLevel {
   SENIOR
 }
 
-/// SUBMITTED shows as "New" and REJECTED as "Lost". QUALIFIED and CONVERTED are no longer
-/// used: leads in either were moved to UNDER_REVIEW, and leads now stay UNDER_REVIEW when an
-/// engagement is created from them.
+/// SUBMITTED shows as "New". Leads go through SOURCING and then SCREENING, and On Hold and Lost
+/// keep the stage: ON_HOLD_SOURCING / LOST_SOURCING for a lead that is new or in a Sourcing status,
+/// ON_HOLD_SCREENING / LOST_SCREENING for any other lead. QUALIFIED and CONVERTED are no longer
+/// used: leads in either were moved to SOURCING.
 enum EngagementLeadStatus {
   SUBMITTED
   SOURCING

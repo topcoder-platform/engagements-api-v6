@@ -188,7 +188,8 @@ export class UpdateEngagementLeadStatusDto {
   status: EngagementLeadStatusUpdate;
 
   @ApiPropertyOptional({
-    description: "Why the lead is lost. Required when status is LOST.",
+    description:
+      "Why the lead is lost. Required when status is LOST or its deprecated alias REJECTED.",
     example: "The customer chose another vendor.",
   })
   @ValidateIf((dto: UpdateEngagementLeadStatusDto) =>
