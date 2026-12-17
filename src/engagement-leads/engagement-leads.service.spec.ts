@@ -476,10 +476,10 @@ describe("EngagementLeadsService", () => {
       [S.SCREENING, U.ON_HOLD, S.ON_HOLD_SCREENING],
       [S.LOST_SCREENING, U.ON_HOLD, S.ON_HOLD_SCREENING],
       [S.LOST_SOURCING, U.ON_HOLD, S.ON_HOLD_SOURCING],
-      // Leads outside both stages default to Sourcing.
+      // New leads are in Sourcing; fulfilled and partially fulfilled ones are past it.
       [S.SUBMITTED, U.ON_HOLD, S.ON_HOLD_SOURCING],
-      [S.FULFILLED, U.ON_HOLD, S.ON_HOLD_SOURCING],
-      [S.PARTIALLY_FULFILLED, U.ON_HOLD, S.ON_HOLD_SOURCING],
+      [S.FULFILLED, U.ON_HOLD, S.ON_HOLD_SCREENING],
+      [S.PARTIALLY_FULFILLED, U.ON_HOLD, S.ON_HOLD_SCREENING],
       [S.QUALIFIED, U.ON_HOLD, S.ON_HOLD_SOURCING],
     ])("moves a %s lead to %s as %s", async (current, requested, saved) => {
       mockLead(current);
@@ -505,7 +505,8 @@ describe("EngagementLeadsService", () => {
       [S.ON_HOLD_SCREENING, U.LOST, S.LOST_SCREENING],
       [S.ON_HOLD_SOURCING, U.LOST, S.LOST_SOURCING],
       [S.SUBMITTED, U.LOST, S.LOST_SOURCING],
-      [S.FULFILLED, U.LOST, S.LOST_SOURCING],
+      [S.FULFILLED, U.LOST, S.LOST_SCREENING],
+      [S.PARTIALLY_FULFILLED, U.LOST, S.LOST_SCREENING],
       [S.SCREENING, U.REJECTED, S.LOST_SCREENING],
     ])(
       "marks a %s lead %s as %s with the reason",
@@ -523,6 +524,44 @@ describe("EngagementLeadsService", () => {
             data: { status: saved, rejectionReason: REASON, updatedBy: "tm-1" },
           }),
         );
+      },
+    );
+
+    // Sourcing for a lead not yet past it, Screening for every other lead.
+    it.each([
+      [S.SUBMITTED, S.ON_HOLD_SOURCING, S.LOST_SOURCING],
+      [S.SOURCING, S.ON_HOLD_SOURCING, S.LOST_SOURCING],
+      [S.SCREENING, S.ON_HOLD_SCREENING, S.LOST_SCREENING],
+      [S.FULFILLED, S.ON_HOLD_SCREENING, S.LOST_SCREENING],
+      [S.PARTIALLY_FULFILLED, S.ON_HOLD_SCREENING, S.LOST_SCREENING],
+      [S.ON_HOLD_SOURCING, null, S.LOST_SOURCING],
+      [S.ON_HOLD_SCREENING, null, S.LOST_SCREENING],
+      [S.LOST_SOURCING, S.ON_HOLD_SOURCING, null],
+      [S.LOST_SCREENING, S.ON_HOLD_SCREENING, null],
+    ])(
+      "puts a %s lead on hold as %s and loses it as %s",
+      async (current, onHold, lost) => {
+        for (const [requested, saved] of [
+          [U.ON_HOLD, onHold],
+          [U.LOST, lost],
+        ] as const) {
+          if (!saved) {
+            continue;
+          }
+
+          db.engagementLead.update.mockClear();
+          mockLead(current);
+          await service.updateStatus("lead-1", {
+            status: requested,
+            reason: REASON,
+          });
+
+          expect(db.engagementLead.update).toHaveBeenCalledWith(
+            expect.objectContaining({
+              data: expect.objectContaining({ status: saved }),
+            }),
+          );
+        }
       },
     );
 

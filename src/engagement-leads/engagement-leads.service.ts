@@ -84,22 +84,26 @@ const STATUS_GROUP_STATUSES: Record<
   [EngagementLeadStatusGroup.DECLINED]: LOST_STATUSES,
 };
 
-// A lead in any of these is in the Screening stage, so putting it on hold or losing it keeps that.
-const SCREENING_STAGE_STATUSES: EngagementLeadStatus[] = [
-  EngagementLeadStatus.SCREENING,
-  EngagementLeadStatus.ON_HOLD_SCREENING,
-  EngagementLeadStatus.LOST_SCREENING,
+// A lead in any of these is still in the Sourcing stage, so putting it on hold or losing it saves
+// the Sourcing status. Every other lead (Screening, Fulfilled, Partially Fulfilled, and On Hold or
+// Lost Screening) is past Sourcing and gets the Screening status. Retired qualified and converted
+// leads count as Sourcing.
+const SOURCING_STAGE_STATUSES: EngagementLeadStatus[] = [
+  EngagementLeadStatus.SUBMITTED,
+  ...SOURCING_STATUSES,
+  EngagementLeadStatus.ON_HOLD_SOURCING,
+  EngagementLeadStatus.LOST_SOURCING,
 ];
 
 /**
- * The status a requested update saves on the lead. On Hold and Lost take the lead's stage:
- * Screening for a lead in a Screening status, Sourcing for any other lead.
+ * The status a requested update saves on the lead. On Hold and Lost take the lead's stage: Sourcing
+ * for a new lead or one in a Sourcing status, Screening for any other lead.
  */
 function resolveLeadStatus(
   current: EngagementLeadStatus,
   requested: EngagementLeadStatusUpdate,
 ): EngagementLeadStatus {
-  const isScreening = SCREENING_STAGE_STATUSES.includes(current);
+  const isScreening = !SOURCING_STAGE_STATUSES.includes(current);
 
   switch (requested) {
     case EngagementLeadStatusUpdate.NEW:

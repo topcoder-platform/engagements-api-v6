@@ -46,8 +46,8 @@ export enum EngagementLeadStatusGroup {
 
 /**
  * Statuses a Talent Manager can pick on the lead view page. ON_HOLD and LOST are saved as the
- * On Hold or Lost status of the lead's stage: Screening for a lead in a Screening status, Sourcing
- * for any other lead.
+ * On Hold or Lost status of the lead's stage: Sourcing for a new lead or one in a Sourcing status,
+ * Screening for any other lead.
  */
 export enum EngagementLeadStatusUpdate {
   NEW = "SUBMITTED",
@@ -180,7 +180,7 @@ export class EngagementLeadQueryDto extends PaginationDto {
 export class UpdateEngagementLeadStatusDto {
   @ApiProperty({
     description:
-      "Status to move the lead to; a lead can move from any status to any other. SUBMITTED is shown as New. ON_HOLD and LOST are saved as ON_HOLD_SCREENING or LOST_SCREENING for a lead in a Screening status, and as ON_HOLD_SOURCING or LOST_SOURCING for any other lead. UNDER_REVIEW (now SOURCING) and REJECTED (now LOST) are deprecated aliases.",
+      "Status to move the lead to; a lead can move from any status to any other. SUBMITTED is shown as New. ON_HOLD and LOST are saved as ON_HOLD_SOURCING or LOST_SOURCING for a lead in SUBMITTED, SOURCING, ON_HOLD_SOURCING or LOST_SOURCING, and as ON_HOLD_SCREENING or LOST_SCREENING for any other lead. UNDER_REVIEW (now SOURCING) and REJECTED (now LOST) are deprecated aliases.",
     enum: EngagementLeadStatusUpdate,
     example: EngagementLeadStatusUpdate.SOURCING,
   })
