@@ -16,8 +16,10 @@ import { MemberService } from "../integrations/member.service";
 import { ProjectService } from "../integrations/project.service";
 import {
   PaidWorkPeriodListResponseDto,
+  PaidWorkPeriodQueryDto,
   PaidWorkPeriodRowDto,
   PaidWorkPeriodSource,
+  PaidWorkPeriodTotalsDto,
   WorkPeriodQueryDto,
   WorkPeriodStatus,
   WorkPeriodSummaryPeriodDto,
@@ -90,19 +92,25 @@ export class WorkPeriodsService {
    * Payments made for a work period, newest first. Two kinds:
    *
    * - paid from approved timesheets: one row per payment, its work period being the dates of the
-   *   entries it paid. It matches the filter when that period overlaps it.
+   *   entries it paid. It matches the work period filter when it has an entry dated inside it.
    * - paid from the assignment directly, without timesheets: finance records no work period for
    *   these, so the paid date stands in for it, both in the row and for the filter.
+   *
+   * The paid date filter matches when the payment was made. With both a work period and a paid date
+   * range, a row matching either one is listed.
    *
    * Amounts and who paid come from finance. When finance cannot be read the timesheet payments are
    * still listed, without amounts, and `financeAvailable` says the list is incomplete.
    */
   async findPaidWorkPeriods(
-    query: WorkPeriodQueryDto,
+    query: PaidWorkPeriodQueryDto,
     authUser?: Record<string, any>,
     authorizationHeader?: string | string[],
   ): Promise<PaidWorkPeriodListResponseDto> {
     const range = this.parseRange(query);
+    const paidRange = this.parsePaidRange(query);
+    const hasWorkRange = Boolean(range.fromDate || range.toDate);
+    const hasPaidRange = Boolean(paidRange.fromDate || paidRange.toDate);
     const assignments = await this.findScopedAssignments(
       query,
       authUser,
@@ -118,8 +126,21 @@ export class WorkPeriodsService {
     );
     const assignmentIds = Array.from(assignmentsById.keys());
 
+    // Timesheet payments with an entry in the work period (every one when no range is set at all),
+    // and those paid inside the paid date range.
+    const [workPeriodReferences, paidReferences] = await Promise.all([
+      hasWorkRange || !hasPaidRange
+        ? this.findPaidReferences(assignmentIds, this.workDateWhere(range))
+        : Promise.resolve(new Set<string>()),
+      hasPaidRange
+        ? this.findPaidReferences(assignmentIds, this.paidAtWhere(paidRange))
+        : Promise.resolve(new Set<string>()),
+    ]);
+
     const [timesheetPeriods, payments] = await Promise.all([
-      this.findTimesheetPaymentPeriods(assignmentIds, range),
+      this.findTimesheetPaymentPeriods(assignmentIds, [
+        ...new Set([...workPeriodReferences, ...paidReferences]),
+      ]),
       this.financeService.getProcessedPaymentsByAssignmentIds(assignmentIds),
     ]);
     const financeAvailable = payments !== null;
@@ -131,22 +152,37 @@ export class WorkPeriodsService {
     const timesheetPaymentIds =
       await this.findTimesheetPaymentIds(assignmentIds);
 
+    // A timesheet payment found by its entries' paid date is kept only when the date the row shows
+    // falls in the range.
+    const matchingTimesheetPeriods = timesheetPeriods.filter((period) => {
+      if (workPeriodReferences.has(period.paymentReference)) {
+        return true;
+      }
+      const paidAt =
+        period.paidAt ?? paymentsById.get(period.paymentReference)?.createdAt;
+
+      return Boolean(paidAt && this.isPaidInRange(paidAt, paidRange));
+    });
+
+    // Its paid date is both the work period and the paid date of a payment made without timesheets.
     const individualPayments = (payments ?? []).filter(
       (payment) =>
         !timesheetPaymentIds.has(payment.id) &&
         !payment.timesheetEntryIds.length &&
-        this.isPaidInRange(payment.createdAt, range),
+        ((!hasWorkRange && !hasPaidRange) ||
+          (hasWorkRange && this.isPaidInRange(payment.createdAt, range)) ||
+          (hasPaidRange && this.isPaidInRange(payment.createdAt, paidRange))),
     );
 
     const handles = await this.resolveHandles([
-      ...timesheetPeriods.map(
+      ...matchingTimesheetPeriods.map(
         (period) => paymentsById.get(period.paymentReference)?.createdBy,
       ),
       ...individualPayments.map((payment) => payment.createdBy),
     ]);
 
     const rows: PaidWorkPeriodRowDto[] = [
-      ...timesheetPeriods.flatMap((period) => {
+      ...matchingTimesheetPeriods.flatMap((period) => {
         const assignment = assignmentsById.get(period.assignmentId);
         if (!assignment) {
           return [];
@@ -409,13 +445,32 @@ export class WorkPeriodsService {
     });
   }
 
-  /**
-   * One period per timesheet payment whose entries overlap the range: the payments with an entry
-   * dated inside it, each spanning all of its entries.
-   */
+  /** The payments of the timesheet entries on these assignments that match `where`. */
+  private async findPaidReferences(
+    assignmentIds: string[],
+    where: Prisma.EngagementTimesheetEntryWhereInput,
+  ): Promise<Set<string>> {
+    const entries = await this.db.engagementTimesheetEntry.findMany({
+      where: {
+        engagementAssignmentId: { in: assignmentIds },
+        paidPaymentReference: { not: null },
+        ...where,
+      },
+      select: { paidPaymentReference: true },
+      distinct: ["paidPaymentReference"],
+    });
+
+    return new Set(
+      entries
+        .map((entry) => entry.paidPaymentReference)
+        .filter((reference): reference is string => Boolean(reference)),
+    );
+  }
+
+  /** One period per timesheet payment, spanning all of the entries it paid. */
   private async findTimesheetPaymentPeriods(
     assignmentIds: string[],
-    range: WorkPeriodRange,
+    references: string[],
   ): Promise<
     Array<{
       assignmentId: string;
@@ -426,19 +481,6 @@ export class WorkPeriodsService {
       hours: number;
     }>
   > {
-    const inRange = await this.db.engagementTimesheetEntry.findMany({
-      where: {
-        engagementAssignmentId: { in: assignmentIds },
-        paidPaymentReference: { not: null },
-        ...this.workDateWhere(range),
-      },
-      select: { paidPaymentReference: true },
-      distinct: ["paidPaymentReference"],
-    });
-    const references = inRange
-      .map((entry) => entry.paidPaymentReference)
-      .filter((reference): reference is string => Boolean(reference));
-
     if (!references.length) {
       return [];
     }
@@ -508,20 +550,7 @@ export class WorkPeriodsService {
   private async findTimesheetPaymentIds(
     assignmentIds: string[],
   ): Promise<Set<string>> {
-    const entries = await this.db.engagementTimesheetEntry.findMany({
-      where: {
-        engagementAssignmentId: { in: assignmentIds },
-        paidPaymentReference: { not: null },
-      },
-      select: { paidPaymentReference: true },
-      distinct: ["paidPaymentReference"],
-    });
-
-    return new Set(
-      entries
-        .map((entry) => entry.paidPaymentReference)
-        .filter((reference): reference is string => Boolean(reference)),
-    );
+    return this.findPaidReferences(assignmentIds, {});
   }
 
   private async resolveHandles(
@@ -599,7 +628,30 @@ export class WorkPeriodsService {
         totalCount: rows.length,
         totalPages: Math.ceil(rows.length / perPage) || 0,
       },
+      totals: financeAvailable ? this.sumAmounts(rows) : null,
       financeAvailable,
+    };
+  }
+
+  /**
+   * Totals over every matching row, not just the page. A payment finance has no amount for adds
+   * nothing. Amounts are summed in cents, so the totals do not pick up floating point drift.
+   */
+  private sumAmounts(rows: PaidWorkPeriodRowDto[]): PaidWorkPeriodTotalsDto {
+    const toCents = (amount: number | null) => Math.round((amount ?? 0) * 100);
+    const memberCents = rows.reduce(
+      (sum, row) => sum + toCents(row.memberPaymentAmount),
+      0,
+    );
+    const feeCents = rows.reduce(
+      (sum, row) => sum + toCents(row.challengeFee),
+      0,
+    );
+
+    return {
+      memberPaymentAmount: memberCents / 100,
+      challengeFee: feeCents / 100,
+      total: (memberCents + feeCents) / 100,
     };
   }
 
@@ -623,6 +675,41 @@ export class WorkPeriodsService {
     }
 
     return { fromDate, toDate };
+  }
+
+  /** The paid date filter; the same rules as the work period, with its own limit message. */
+  private parsePaidRange(query: PaidWorkPeriodQueryDto): WorkPeriodRange {
+    const fromDate = query.paidFromDate
+      ? parseWorkDateFilter(query.paidFromDate, "paidFromDate")
+      : undefined;
+    const toDate = query.paidToDate
+      ? parseWorkDateFilter(query.paidToDate, "paidToDate")
+      : undefined;
+
+    if (fromDate && toDate && toDate.getTime() < fromDate.getTime()) {
+      throw new BadRequestException(ERROR_MESSAGES.TimesheetRangeInverted);
+    }
+    if (
+      fromDate &&
+      toDate &&
+      countWorkDays(fromDate, toDate) > WORK_PERIOD_MAX_RANGE_DAYS
+    ) {
+      throw new BadRequestException(ERROR_MESSAGES.PaidDateRangeTooLong);
+    }
+
+    return { fromDate, toDate };
+  }
+
+  /** Entries paid inside the range; paid dates are timestamps, so the whole last day counts. */
+  private paidAtWhere(
+    range: WorkPeriodRange,
+  ): Prisma.EngagementTimesheetEntryWhereInput {
+    return {
+      paidAt: {
+        ...(range.fromDate ? { gte: range.fromDate } : {}),
+        ...(range.toDate ? { lt: addWorkDays(range.toDate, 1) } : {}),
+      },
+    };
   }
 
   private workDateWhere(
