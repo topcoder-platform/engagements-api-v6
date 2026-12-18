@@ -239,6 +239,8 @@ describe("FinanceService", () => {
                 createdAt: "2026-11-10T09:00:00.000Z",
                 createdBy: "2002",
                 hoursWorked: "16",
+                title:
+                  "Project - Engagement - Work Period Nov 2, 2026 - Nov 6, 2026",
                 attributes: { timesheetEntryIds: ["e1", "e2"] },
                 details: [
                   {
@@ -253,6 +255,10 @@ describe("FinanceService", () => {
                 id: "win-2",
                 externalId: "asg-1",
                 createdAt: "2026-11-12T09:00:00.000Z",
+                attributes: {
+                  workPeriodStart: "2026-11-01",
+                  workPeriodEnd: "2026-11-07",
+                },
                 details: [
                   { status: "PAID", grossAmount: 400, totalAmount: 460 },
                 ],
@@ -282,6 +288,9 @@ describe("FinanceService", () => {
           memberAmount: 800,
           challengeFee: 120.5,
           timesheetEntryIds: ["e1", "e2"],
+          // Read from the title.
+          workPeriodStart: "2026-11-02",
+          workPeriodEnd: "2026-11-06",
         },
         {
           id: "win-2",
@@ -293,6 +302,8 @@ describe("FinanceService", () => {
           // No stored fee: the markup is total minus gross.
           challengeFee: 60,
           timesheetEntryIds: [],
+          workPeriodStart: "2026-11-01",
+          workPeriodEnd: "2026-11-07",
         },
       ]);
     });

@@ -3,6 +3,7 @@ import { Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { firstValueFrom } from "rxjs";
 import * as core from "tc-core-library-js";
+import { getPaymentWorkPeriod } from "./payment-work-period.util";
 
 /** The parts of a finance winning this service reads. */
 type FinancePayment = {
@@ -12,7 +13,13 @@ type FinancePayment = {
   externalId?: string | null;
   hoursWorked?: number | string | null;
   status?: string | null;
-  attributes?: { timesheetEntryIds?: unknown } | null;
+  title?: string | null;
+  description?: string | null;
+  attributes?: {
+    timesheetEntryIds?: unknown;
+    workPeriodStart?: unknown;
+    workPeriodEnd?: unknown;
+  } | null;
   details?: Array<{
     status?: string | null;
     grossAmount?: number | string | null;
@@ -35,6 +42,12 @@ export interface ProcessedAssignmentPayment {
   challengeFee: number | null;
   /** Timesheet entries the payment consumed, when it was made from approved timesheets. */
   timesheetEntryIds: string[];
+  /**
+   * First and last day of the work period the payment was made for, as YYYY-MM-DD, when it records
+   * one: in its attributes, or the "Work Period ..." part of its title. Null otherwise.
+   */
+  workPeriodStart: string | null;
+  workPeriodEnd: string | null;
 }
 
 function toAmount(value: unknown): number | null {
@@ -265,6 +278,7 @@ export class FinanceService {
                 ? Math.round((totalAmount - grossAmount) * 100) / 100
                 : null;
           const entryIds = payment.attributes?.timesheetEntryIds;
+          const workPeriod = getPaymentWorkPeriod(payment);
 
           payments.push({
             id,
@@ -277,6 +291,8 @@ export class FinanceService {
             timesheetEntryIds: Array.isArray(entryIds)
               ? entryIds.map(String).filter(Boolean)
               : [],
+            workPeriodStart: workPeriod?.start ?? null,
+            workPeriodEnd: workPeriod?.end ?? null,
           });
         });
       }

@@ -93,8 +93,10 @@ export class WorkPeriodsService {
    *
    * - paid from approved timesheets: one row per payment, its work period being the dates of the
    *   entries it paid. It matches the work period filter when it has an entry dated inside it.
-   * - paid from the assignment directly, without timesheets: finance records no work period for
-   *   these, so the paid date stands in for it, both in the row and for the filter.
+   * - paid from the assignment directly, without timesheets: the work period the payment records
+   *   (in its attributes, or the "Work Period ..." part of its title), matching the work period
+   *   filter when it overlaps it. When it records none, the paid date stands in, both in the row
+   *   and for the filter.
    *
    * The paid date filter matches when the payment was made. With both a work period and a paid date
    * range, a row matching either one is listed.
@@ -170,7 +172,7 @@ export class WorkPeriodsService {
         !timesheetPaymentIds.has(payment.id) &&
         !payment.timesheetEntryIds.length &&
         ((!hasWorkRange && !hasPaidRange) ||
-          (hasWorkRange && this.isPaidInRange(payment.createdAt, range)) ||
+          (hasWorkRange && this.isPaymentInWorkRange(payment, range)) ||
           (hasPaidRange && this.isPaidInRange(payment.createdAt, paidRange))),
     );
 
@@ -216,8 +218,8 @@ export class WorkPeriodsService {
             source: PaidWorkPeriodSource.ASSIGNMENT,
             payment,
             paymentId: payment.id,
-            workPeriodStart: paidDate,
-            workPeriodEnd: paidDate,
+            workPeriodStart: payment.workPeriodStart ?? paidDate,
+            workPeriodEnd: payment.workPeriodEnd ?? paidDate,
             paidAt: payment.createdAt,
             hours: payment.hoursWorked,
             handles,
@@ -725,6 +727,28 @@ export class WorkPeriodsService {
         ...(range.toDate ? { lte: range.toDate } : {}),
       },
     };
+  }
+
+  /**
+   * Whether a payment made without timesheets falls in the work period filter: its own work period
+   * overlaps it when the payment records one, otherwise its paid date stands in.
+   */
+  private isPaymentInWorkRange(
+    payment: ProcessedAssignmentPayment,
+    range: WorkPeriodRange,
+  ): boolean {
+    if (!payment.workPeriodStart || !payment.workPeriodEnd) {
+      return this.isPaidInRange(payment.createdAt, range);
+    }
+
+    // YYYY-MM-DD strings compare in date order.
+    const from = range.fromDate ? toWorkDateString(range.fromDate) : undefined;
+    const to = range.toDate ? toWorkDateString(range.toDate) : undefined;
+
+    return (
+      (!to || payment.workPeriodStart <= to) &&
+      (!from || payment.workPeriodEnd >= from)
+    );
   }
 
   /** Paid dates are timestamps: anything on the last day of the range still counts. */

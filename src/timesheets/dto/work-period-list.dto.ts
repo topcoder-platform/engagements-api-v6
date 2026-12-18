@@ -156,13 +156,13 @@ export class PaidWorkPeriodRowDto {
 
   @ApiProperty({
     description:
-      "First day of the work period, as YYYY-MM-DD. For a payment made without timesheets, the paid date.",
+      "First day of the work period, as YYYY-MM-DD. For a payment made without timesheets, the work period it was made for, or the paid date when it records none.",
   })
   workPeriodStart: string;
 
   @ApiProperty({
     description:
-      "Last day of the work period, as YYYY-MM-DD. For a payment made without timesheets, the paid date.",
+      "Last day of the work period, as YYYY-MM-DD. For a payment made without timesheets, the work period it was made for, or the paid date when it records none.",
   })
   workPeriodEnd: string;
 

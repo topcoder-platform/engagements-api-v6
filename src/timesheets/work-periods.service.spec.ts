@@ -41,6 +41,8 @@ describe("WorkPeriodsService", () => {
     memberAmount: 800,
     challengeFee: 120,
     timesheetEntryIds: [],
+    workPeriodStart: null,
+    workPeriodEnd: null,
     ...overrides,
   });
 
@@ -171,6 +173,46 @@ describe("WorkPeriodsService", () => {
           PaidWorkPeriodSource.ASSIGNMENT,
         ],
         ["win-in", "2026-11-10", "2026-11-10", PaidWorkPeriodSource.ASSIGNMENT],
+      ]);
+    });
+
+    it("shows the work period a payment made without timesheets was made for, and filters on it", async () => {
+      financeService.getProcessedPaymentsByAssignmentIds.mockResolvedValue([
+        // Paid after the filter, for a period that overlaps it.
+        payment({
+          id: "win-period",
+          createdAt: new Date("2026-12-20T09:00:00.000Z"),
+          workPeriodStart: "2026-12-10",
+          workPeriodEnd: "2026-12-16",
+        }),
+        // Paid inside the filter, for a period before it.
+        payment({
+          id: "win-before",
+          createdAt: new Date("2026-12-05T09:00:00.000Z"),
+          workPeriodStart: "2026-11-20",
+          workPeriodEnd: "2026-11-30",
+        }),
+        // Records no period: its paid date still stands in.
+        payment({
+          id: "win-no-period",
+          createdAt: new Date("2026-12-03T09:00:00.000Z"),
+        }),
+      ]);
+
+      const result = await service.findPaidWorkPeriods(
+        { page: 1, perPage: 20, fromDate: "2026-12-01", toDate: "2026-12-15" },
+        admin,
+      );
+
+      expect(
+        result.data.map((row) => [
+          row.paymentId,
+          row.workPeriodStart,
+          row.workPeriodEnd,
+        ]),
+      ).toEqual([
+        ["win-period", "2026-12-10", "2026-12-16"],
+        ["win-no-period", "2026-12-03", "2026-12-03"],
       ]);
     });
 
