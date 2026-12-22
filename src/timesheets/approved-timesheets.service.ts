@@ -388,30 +388,42 @@ export class ApprovedTimesheetsService {
 
   /**
    * Total hours minus processed payment hours, per assignment on the page. Mirrors the hours left the
-   * timesheet view and the Work App's Assignees page show.
+   * timesheet view and the Work App's Assignees page show. Finance is read once for the whole page,
+   * batched, not once per assignment; when it cannot be read the figures are left out.
    */
   private async resolveHoursLeft(
     assignments: ApprovedEntryAssignment[],
   ): Promise<Map<string, number>> {
     const hoursLeft = new Map<string, number>();
-
-    await Promise.all(
-      assignments.map(async (assignment) => {
-        const totalHours = assignment.totalHours;
-        if (!totalHours || totalHours <= 0) {
-          return;
-        }
-
-        const processedHours =
-          await this.financeService.getProcessedPaymentHours(assignment.id);
-        if (processedHours !== null) {
-          hoursLeft.set(
-            assignment.id,
-            Math.round((totalHours - processedHours) * 100) / 100,
-          );
-        }
-      }),
+    const assignmentsWithHours = assignments.filter(
+      (assignment) => assignment.totalHours && assignment.totalHours > 0,
     );
+
+    if (!assignmentsWithHours.length) {
+      return hoursLeft;
+    }
+
+    const processedHoursByAssignment =
+      await this.financeService.getProcessedPaymentHoursByAssignmentIds(
+        assignmentsWithHours.map((assignment) => assignment.id),
+      );
+    if (!processedHoursByAssignment) {
+      return hoursLeft;
+    }
+
+    assignmentsWithHours.forEach((assignment) => {
+      const processedHours = processedHoursByAssignment.get(
+        assignment.id.trim(),
+      );
+      if (processedHours !== undefined) {
+        hoursLeft.set(
+          assignment.id,
+          Math.round(
+            ((assignment.totalHours as number) - processedHours) * 100,
+          ) / 100,
+        );
+      }
+    });
 
     return hoursLeft;
   }

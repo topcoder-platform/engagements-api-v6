@@ -1707,6 +1707,94 @@ describe("EngagementsService", () => {
       expect(projectService.getProjectNamesByIds).toHaveBeenCalled();
     });
 
+    it("hydrates project and skill names side by side for public listings", async () => {
+      db.engagement.findMany.mockResolvedValue([
+        {
+          ...privateEngagement(),
+          assignments: undefined,
+          isPrivate: false,
+          requiredSkills: ["skill-1"],
+        },
+      ]);
+      let resolveProjects!: (value: Map<string, string>) => void;
+      projectService.getProjectNamesByIds.mockReturnValue(
+        new Promise((resolve) => {
+          resolveProjects = resolve;
+        }),
+      );
+      skillsService.getSkillNamesByIds.mockResolvedValue(
+        new Map([["skill-1", "React"]]),
+      );
+
+      const pending = service.findAll(listQuery());
+      await new Promise((resolve) => setImmediate(resolve));
+
+      // The skill lookup is already out while the project lookup is still waiting.
+      expect(projectService.getProjectNamesByIds).toHaveBeenCalledWith([
+        "project-1",
+      ]);
+      expect(skillsService.getSkillNamesByIds).toHaveBeenCalledWith([
+        "skill-1",
+      ]);
+
+      resolveProjects(new Map([["project-1", "Platform"]]));
+      const result = await pending;
+
+      expect(result.data[0]).toMatchObject({
+        project: { id: "project-1", name: "Platform" },
+        projectName: "Platform",
+        skills: [{ id: "skill-1", name: "React" }],
+      });
+    });
+
+    it("hydrates creator emails, lastPaidAt and project details side by side for privileged listings", async () => {
+      let resolveProjects!: (value: Map<string, unknown>) => void;
+      projectService.getProjectSummariesByIds.mockReturnValue(
+        new Promise((resolve) => {
+          resolveProjects = resolve;
+        }),
+      );
+      memberService.getMemberEmailsByUserIds.mockResolvedValue(
+        new Map([["123456", "creator@example.com"]]),
+      );
+      financeService.getLastPaidAtByAssignmentIds.mockResolvedValue(
+        new Map([["assignment-1", new Date("2026-10-01T00:00:00.000Z")]]),
+      );
+
+      const pending = service.findAll(
+        listQuery({ includePrivate: true, includeLastPaidAt: true }),
+      );
+      await new Promise((resolve) => setImmediate(resolve));
+
+      expect(projectService.getProjectSummariesByIds).toHaveBeenCalled();
+      expect(memberService.getMemberEmailsByUserIds).toHaveBeenCalledWith([
+        "123456",
+      ]);
+      expect(financeService.getLastPaidAtByAssignmentIds).toHaveBeenCalled();
+
+      resolveProjects(
+        new Map([
+          [
+            "project-1",
+            { id: "project-1", name: "Platform", customer: "Acme Corp" },
+          ],
+        ]),
+      );
+      const result = await pending;
+      const row = result.data[0] as any;
+
+      expect(row).toMatchObject({
+        createdByEmail: "creator@example.com",
+        project: { id: "project-1", name: "Platform", customer: "Acme Corp" },
+        projectName: "Platform",
+      });
+      expect(row.assignments.map((item: any) => item.lastPaidAt)).toEqual([
+        new Date("2026-10-01T00:00:00.000Z"),
+        null,
+      ]);
+      expect(row).not.toHaveProperty("skills");
+    });
+
     it("adds lastPaidAt to every assignment when asked", async () => {
       financeService.getLastPaidAtByAssignmentIds.mockResolvedValue(
         new Map([["assignment-1", new Date("2026-10-01T00:00:00.000Z")]]),

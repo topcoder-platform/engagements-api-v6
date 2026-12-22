@@ -15,7 +15,7 @@ describe("ApprovedTimesheetsService", () => {
   let db: any;
   let memberService: { getMemberNamesByUserIds: jest.Mock };
   let financeService: {
-    getProcessedPaymentHours: jest.Mock;
+    getProcessedPaymentHoursByAssignmentIds: jest.Mock;
     getPaymentStatusesByAssignmentIds: jest.Mock;
   };
   let projectService: {
@@ -143,7 +143,9 @@ describe("ApprovedTimesheetsService", () => {
         .mockResolvedValue(new Map([["2002", "Mary Jones"]])),
     };
     financeService = {
-      getProcessedPaymentHours: jest.fn().mockResolvedValue(40),
+      getProcessedPaymentHoursByAssignmentIds: jest.fn((ids: string[]) =>
+        Promise.resolve(new Map(ids.map((id) => [id, 40]))),
+      ),
       getPaymentStatusesByAssignmentIds: jest.fn().mockResolvedValue(new Map()),
     };
     projectService = {
@@ -443,7 +445,12 @@ describe("ApprovedTimesheetsService", () => {
       }),
     );
     // Hours left is per assignment, so finance is asked once even with two rows.
-    expect(financeService.getProcessedPaymentHours).toHaveBeenCalledTimes(1);
+    expect(
+      financeService.getProcessedPaymentHoursByAssignmentIds,
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      financeService.getProcessedPaymentHoursByAssignmentIds,
+    ).toHaveBeenCalledWith(["asg1"]);
   });
 
   it("sorts by engagement and assignee and paginates the grouped rows", async () => {
@@ -521,7 +528,9 @@ describe("ApprovedTimesheetsService", () => {
   });
 
   it("leaves hours left empty without a total or when finance is unavailable", async () => {
-    financeService.getProcessedPaymentHours.mockResolvedValue(null);
+    financeService.getProcessedPaymentHoursByAssignmentIds.mockResolvedValue(
+      null,
+    );
     useEntries([
       entry(),
       entry({
@@ -536,7 +545,58 @@ describe("ApprovedTimesheetsService", () => {
     );
 
     expect(result.data.map((row) => row.hoursLeft)).toEqual([null, null]);
-    expect(financeService.getProcessedPaymentHours).toHaveBeenCalledTimes(1);
+    // Only the assignment with a total is looked up.
+    expect(
+      financeService.getProcessedPaymentHoursByAssignmentIds,
+    ).toHaveBeenCalledWith(["asg1"]);
+  });
+
+  it("reads hours left for every assignment on the page in one finance call", async () => {
+    financeService.getProcessedPaymentHoursByAssignmentIds.mockResolvedValue(
+      new Map([
+        ["asg1", 40],
+        ["asg2", 12.5],
+      ]),
+    );
+    useEntries([
+      entry(),
+      entry({
+        id: "entry2",
+        assignment: assignment({
+          id: "asg2",
+          memberHandle: "kate",
+          totalHours: 100,
+        }),
+      }),
+      entry({
+        id: "entry3",
+        assignment: assignment({
+          id: "asg3",
+          memberHandle: "zed",
+          totalHours: 80,
+        }),
+      }),
+    ]);
+
+    const result = await service.findApprovedTimesheets(
+      { page: 1, perPage: 20 },
+      admin,
+    );
+
+    expect(result.data.map((row) => [row.assignmentId, row.hoursLeft])).toEqual(
+      [
+        ["asg1", 160],
+        ["asg2", 87.5],
+        // Finance returned nothing for this one, so it is shown as unavailable.
+        ["asg3", null],
+      ],
+    );
+    expect(
+      financeService.getProcessedPaymentHoursByAssignmentIds,
+    ).toHaveBeenCalledTimes(1);
+    expect(
+      financeService.getProcessedPaymentHoursByAssignmentIds.mock.calls[0][0],
+    ).toEqual(expect.arrayContaining(["asg1", "asg2", "asg3"]));
   });
 
   it("falls back to the handle when approver names cannot be read", async () => {

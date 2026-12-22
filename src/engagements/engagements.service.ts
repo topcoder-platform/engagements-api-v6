@@ -963,22 +963,53 @@ export class EngagementsService {
     });
     const isMemberScopedPrivateFeed = includeAssignmentScopedAppliedByMe;
     const isPrivilegedFeed = includeAssignments && !isMemberScopedPrivateFeed;
-    const engagementsWithProjectDetails = await this.hydrateProjectDetails(
+    const includeSkills = isMemberScopedPrivateFeed || !includeAssignments;
+    // Each hydration reads only database fields and adds fields of its own, so they run side by
+    // side against the page rows and are merged afterwards; none of them throws.
+    const [
+      rowsWithProjectDetails,
+      rowsWithCreatorEmails,
+      rowsWithLastPaidAt,
+      rowsWithSkills,
+    ] = await Promise.all([
+      this.hydrateProjectDetails(engagements, {
+        includeCustomer: isPrivilegedFeed,
+      }),
+      isPrivilegedFeed ? this.hydrateCreatorEmails(engagements) : undefined,
       isPrivilegedFeed
-        ? await this.hydrateAssignmentLastPaidAt(
-            await this.hydrateCreatorEmails(engagements),
+        ? this.hydrateAssignmentLastPaidAt(
+            engagements,
             query.includeLastPaidAt === true,
           )
-        : engagements,
-      { includeCustomer: isPrivilegedFeed },
-    );
-    const engagementsWithSkills =
-      isMemberScopedPrivateFeed || !includeAssignments
-        ? await this.hydratePublicSkillReferences(
-            engagementsWithProjectDetails,
+        : undefined,
+      includeSkills
+        ? this.hydratePublicSkillReferences(
+            engagements,
             resolvedSkillNamesById.size ? resolvedSkillNamesById : undefined,
           )
-        : [];
+        : undefined,
+    ]);
+    const engagementsWithProjectDetails = rowsWithProjectDetails.map(
+      (engagement, index) => {
+        const lastPaidAtAssignments = rowsWithLastPaidAt?.[index]?.assignments;
+
+        return {
+          ...engagement,
+          ...(rowsWithCreatorEmails
+            ? { createdByEmail: rowsWithCreatorEmails[index].createdByEmail }
+            : {}),
+          ...(lastPaidAtAssignments
+            ? { assignments: lastPaidAtAssignments }
+            : {}),
+        };
+      },
+    );
+    const engagementsWithSkills = rowsWithSkills
+      ? engagementsWithProjectDetails.map((engagement, index) => ({
+          ...engagement,
+          skills: rowsWithSkills[index].skills,
+        }))
+      : [];
 
     const responseData = (isMemberScopedPrivateFeed
       ? engagementsWithSkills.map((engagement) =>
@@ -1121,9 +1152,16 @@ export class EngagementsService {
         applicationsCount: _count.applications,
       }),
     );
-    const hydratedEngagements = await this.hydrateCreatorEmails(engagements);
-    const hydratedEngagementsWithProjectDetails =
-      await this.hydrateProjectDetails(hydratedEngagements);
+    const [rowsWithCreatorEmails, rowsWithProjectDetails] = await Promise.all([
+      this.hydrateCreatorEmails(engagements),
+      this.hydrateProjectDetails(engagements),
+    ]);
+    const hydratedEngagementsWithProjectDetails = rowsWithProjectDetails.map(
+      (engagement, index) => ({
+        ...engagement,
+        createdByEmail: rowsWithCreatorEmails[index].createdByEmail,
+      }),
+    );
 
     return {
       data: hydratedEngagementsWithProjectDetails,
@@ -1628,12 +1666,16 @@ export class EngagementsService {
       throw new NotFoundException("Member assignment history not found.");
     }
 
-    const projectNamesById = await this.getFlexiProjectNames(
-      assignments.map((assignment) => assignment.engagement.projectId),
-    );
-    const skillNamesById = await this.getFlexiSkillNames(
-      assignments.flatMap((assignment) => assignment.engagement.requiredSkills),
-    );
+    const [projectNamesById, skillNamesById] = await Promise.all([
+      this.getFlexiProjectNames(
+        assignments.map((assignment) => assignment.engagement.projectId),
+      ),
+      this.getFlexiSkillNames(
+        assignments.flatMap(
+          (assignment) => assignment.engagement.requiredSkills,
+        ),
+      ),
+    ]);
     const data = assignments
       .map((assignment) =>
         this.buildFlexiMemberHistoryItem(
@@ -2625,11 +2667,15 @@ export class EngagementsService {
       },
       orderBy: { createdAt: "desc" },
     });
-    const hydratedEngagements = await this.hydrateProjectDetails(engagements);
-    const engagementsWithSkills =
-      await this.hydratePublicSkillReferences(hydratedEngagements);
-    return engagementsWithSkills.map((engagement) =>
-      this.serializePublicEngagement(engagement),
+    const [hydratedEngagements, rowsWithSkills] = await Promise.all([
+      this.hydrateProjectDetails(engagements),
+      this.hydratePublicSkillReferences(engagements),
+    ]);
+    return hydratedEngagements.map((engagement, index) =>
+      this.serializePublicEngagement({
+        ...engagement,
+        skills: rowsWithSkills[index].skills,
+      }),
     );
   }
 

@@ -89,6 +89,137 @@ describe("FinanceService", () => {
     await expect(service.getProcessedPaymentHours("asg-1")).resolves.toBeNull();
   });
 
+  describe("getProcessedPaymentHoursByAssignmentIds", () => {
+    const winning = (
+      id: string,
+      externalId: string,
+      hoursWorked: number,
+      status = "PAID",
+    ) => ({ id, externalId, hoursWorked, details: [{ status }] });
+
+    it("sums each assignment's processed hours in one search, every winning type included", async () => {
+      httpService.post.mockReturnValue(
+        of({
+          data: {
+            data: [
+              winning("w1", "asg-1", 40),
+              winning("w2", "asg-1", 8.5, "PROCESSING"),
+              winning("w3", "asg-1", 10, "CANCELLED"),
+              winning("w4", "asg-1", 2, "FAILED"),
+              winning("w5", "asg-2", 0.1),
+              winning("w6", "asg-2", 0.2, "CREDITED"),
+              winning("w7", "asg-2", 0.2),
+              winning("w8", "other", 99),
+            ],
+          },
+        }),
+      );
+
+      const result = await service.getProcessedPaymentHoursByAssignmentIds([
+        "asg-1",
+        " asg-2 ",
+        "asg-3",
+        "asg-1",
+      ]);
+
+      // Same rule as getProcessedPaymentHours; an assignment without payments has 0 hours.
+      expect(result).toEqual(
+        new Map([
+          ["asg-1", 50.5],
+          ["asg-2", 0.3],
+          ["asg-3", 0],
+        ]),
+      );
+      expect(httpService.get).not.toHaveBeenCalled();
+      expect(httpService.post).toHaveBeenCalledTimes(1);
+      // No type filter: the per-assignment endpoint this replaces reads every winning type.
+      expect(httpService.post).toHaveBeenCalledWith(
+        "https://api.example.com/v6/finance/winnings/list",
+        {
+          externalIds: ["asg-1", "asg-2", "asg-3"],
+          limit: 500,
+          offset: 0,
+        },
+        { headers: { Authorization: "Bearer m2m-token" } },
+      );
+    });
+
+    it("matches getProcessedPaymentHours for the same payments", async () => {
+      const payments = [
+        winning("w1", "asg-1", 40),
+        winning("w2", "asg-1", 8.5, "PROCESSING"),
+        winning("w3", "asg-1", 10, "OWED"),
+        winning("w4", "asg-1", 2, "ON_HOLD_ADMIN"),
+        winning("w5", "asg-1", 7, "RETURNED"),
+        winning("w6", "asg-1", 3, "CANCELLED"),
+      ];
+      httpService.get.mockReturnValue(of({ data: { data: payments } }));
+      httpService.post.mockReturnValue(of({ data: { data: payments } }));
+
+      const single = await service.getProcessedPaymentHours("asg-1");
+      const batched = await service.getProcessedPaymentHoursByAssignmentIds([
+        "asg-1",
+      ]);
+
+      expect(batched?.get("asg-1")).toBe(single);
+    });
+
+    it("chunks ids into batches of 100 and reads every page", async () => {
+      const ids = Array.from({ length: 150 }, (_, index) => `asg-${index}`);
+      const fullPage = Array.from({ length: 500 }, (_, index) =>
+        winning(`p${index}`, "asg-0", 1),
+      );
+      httpService.post
+        .mockReturnValueOnce(of({ data: { data: fullPage } }))
+        .mockReturnValueOnce(
+          of({
+            // A row repeated across pages is counted once.
+            data: {
+              data: [winning("p0", "asg-0", 1), winning("q", "asg-0", 2)],
+            },
+          }),
+        )
+        .mockReturnValueOnce(
+          of({ data: { data: [winning("r", "asg-120", 4)] } }),
+        );
+
+      const result = await service.getProcessedPaymentHoursByAssignmentIds(ids);
+
+      expect(httpService.post).toHaveBeenCalledTimes(3);
+      expect(httpService.post.mock.calls[0][1]).toEqual(
+        expect.objectContaining({ externalIds: ids.slice(0, 100), offset: 0 }),
+      );
+      expect(httpService.post.mock.calls[1][1]).toEqual(
+        expect.objectContaining({
+          externalIds: ids.slice(0, 100),
+          offset: 500,
+        }),
+      );
+      expect(httpService.post.mock.calls[2][1]).toEqual(
+        expect.objectContaining({ externalIds: ids.slice(100), offset: 0 }),
+      );
+      expect(result?.size).toBe(150);
+      expect(result?.get("asg-0")).toBe(502);
+      expect(result?.get("asg-120")).toBe(4);
+      expect(result?.get("asg-1")).toBe(0);
+    });
+
+    it("does not call finance without assignments", async () => {
+      await expect(
+        service.getProcessedPaymentHoursByAssignmentIds([" "]),
+      ).resolves.toEqual(new Map());
+      expect(httpService.post).not.toHaveBeenCalled();
+    });
+
+    it("returns null when finance cannot be read", async () => {
+      httpService.post.mockReturnValue(throwError(() => new Error("503")));
+
+      await expect(
+        service.getProcessedPaymentHoursByAssignmentIds(["asg-1"]),
+      ).resolves.toBeNull();
+    });
+  });
+
   describe("getLastPaidAtByAssignmentIds", () => {
     const winning = (
       externalId: string,
