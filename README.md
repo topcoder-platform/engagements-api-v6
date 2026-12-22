@@ -94,6 +94,8 @@ Set the following environment variables (see `.env.example` for defaults):
 | `AUTH_SECRET` | Shared secret for JWT verification in local/dev scenarios. |
 | `VALID_ISSUERS` | JSON array of allowed JWT issuers. |
 | `TOPCODER_API_URL_BASE` | Base URL for Topcoder API services. |
+| `SKILL_NAME_CACHE_TTL_MS` | How long, in milliseconds, a standardized skill name resolved for engagement responses is reused before it is looked up again. Defaults to `3600000` (one hour); `0` turns the cache off. Failed lookups are never cached. |
+| `SKILL_NAME_CACHE_MAX_ENTRIES` | Most skill names kept in that cache; the oldest are dropped first. Defaults to `5000`. |
 | `PLATFORM_UI_BASE_URL` | Platform UI base URL used to generate anonymous feedback links. |
 | `FLEXI_TALENT_IGNORED_PROJECT_IDS` | Comma-separated Work project IDs excluded from all Flexi Talent engagement and member responses. |
 | `TIMESHEET_IGNORED_PROJECT_IDS` | Comma-separated Work project IDs (e.g. test projects) excluded from the timesheet landing list (`GET /timesheets/engagements`) for every viewer. |

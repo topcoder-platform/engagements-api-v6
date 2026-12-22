@@ -159,6 +159,85 @@ export class FinanceService {
   }
 
   /**
+   * {@link getProcessedPaymentHours} for many assignments at once, read through the batched winnings
+   * search instead of one finance call per assignment. Like the per-assignment endpoint, it counts
+   * winnings of every type, not only payments.
+   *
+   * @param assignmentIds engagement assignment ids, which finance stores as winning external ids.
+   * @returns processed hours rounded to 2 decimals for every requested assignment (0 when it has no
+   *   payments), or `null` when finance could not be read, so the caller can show the figures as
+   *   unavailable rather than guess.
+   */
+  async getProcessedPaymentHoursByAssignmentIds(
+    assignmentIds: string[],
+  ): Promise<Map<string, number> | null> {
+    const uniqueAssignmentIds = Array.from(
+      new Set(assignmentIds.map((id) => id.trim()).filter(Boolean)),
+    );
+    const hoursByAssignmentId = new Map<string, number>();
+
+    if (!uniqueAssignmentIds.length) {
+      return hoursByAssignmentId;
+    }
+
+    try {
+      const token = await this.getM2MToken();
+      const paymentsByAssignmentId = new Map<string, FinancePayment[]>(
+        uniqueAssignmentIds.map((id) => [id, []]),
+      );
+      const seenPaymentIds = new Set<string>();
+
+      for (
+        let batchStart = 0;
+        batchStart < uniqueAssignmentIds.length;
+        batchStart += LAST_PAID_LOOKUP_BATCH_SIZE
+      ) {
+        const payments = await this.searchPaymentsByExternalIds(
+          uniqueAssignmentIds.slice(
+            batchStart,
+            batchStart + LAST_PAID_LOOKUP_BATCH_SIZE,
+          ),
+          token,
+          null,
+        );
+
+        payments.forEach((payment) => {
+          const assignmentPayments = paymentsByAssignmentId.get(
+            String(payment.externalId ?? "").trim(),
+          );
+          if (!assignmentPayments) {
+            return;
+          }
+
+          // Offset paging over rows that share a creation time can repeat a row; count it once.
+          const paymentId = String(payment.id ?? "").trim();
+          if (paymentId) {
+            if (seenPaymentIds.has(paymentId)) {
+              return;
+            }
+            seenPaymentIds.add(paymentId);
+          }
+
+          assignmentPayments.push(payment);
+        });
+      }
+
+      paymentsByAssignmentId.forEach((payments, assignmentId) => {
+        hoursByAssignmentId.set(assignmentId, this.sumProcessedHours(payments));
+      });
+
+      return hoursByAssignmentId;
+    } catch (error) {
+      this.logger.warn(
+        `Failed to read finance payment hours for ${uniqueAssignmentIds.length} assignments: ${
+          error instanceof Error ? error.message : "unknown error"
+        }`,
+      );
+      return null;
+    }
+  }
+
+  /**
    * When each assignment was last paid: the creation date of its latest processed payment, under
    * the same status rule as {@link getProcessedPaymentHours}.
    *
@@ -363,9 +442,16 @@ export class FinanceService {
     }
   }
 
+  /**
+   * Every winning on the given external ids, paging through `POST /winnings/list`.
+   *
+   * @param type winning type to filter on; `null` reads every type, as `GET /winnings/by-external-id`
+   *   does.
+   */
   private async searchPaymentsByExternalIds(
     externalIds: string[],
     token: string,
+    type: "PAYMENT" | null = "PAYMENT",
   ): Promise<FinancePayment[]> {
     const payments: FinancePayment[] = [];
 
@@ -375,7 +461,7 @@ export class FinanceService {
           `${this.getFinanceApiUrl()}/winnings/list`,
           {
             externalIds,
-            type: "PAYMENT",
+            ...(type ? { type } : {}),
             limit: LAST_PAID_LOOKUP_PAGE_SIZE,
             offset,
           },

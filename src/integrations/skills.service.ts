@@ -24,15 +24,60 @@ export type SkillFilterResolution = {
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** How long a resolved skill name is reused, unless `SKILL_NAME_CACHE_TTL_MS` says otherwise. */
+export const DEFAULT_SKILL_NAME_CACHE_TTL_MS = 60 * 60 * 1000;
+
+/** Most skill names kept at once, unless `SKILL_NAME_CACHE_MAX_ENTRIES` says otherwise. */
+export const DEFAULT_SKILL_NAME_CACHE_MAX_ENTRIES = 5000;
+
+type CachedSkillName = {
+  expiresAt: number;
+  name: string;
+};
+
+/**
+ * Reads a non-negative integer setting, falling back to the default when it is missing or
+ * unreadable so a typo cannot switch the cache off or make it unbounded.
+ */
+function readNonNegativeInteger(
+  value: string | number | undefined,
+  fallback: number,
+): number {
+  if (value === undefined || value === null || String(value).trim() === "") {
+    return fallback;
+  }
+
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed >= 0 ? parsed : fallback;
+}
+
 @Injectable()
 export class SkillsService {
   private readonly logger = new Logger(SkillsService.name);
   private readonly m2m;
+  /** Resolved names by skill id, oldest first so the first key is the one to evict. */
+  private readonly skillNameCache = new Map<string, CachedSkillName>();
+  /** Lookups still on the wire, so concurrent requests for the same id share one call. */
+  private readonly inFlightSkillNames = new Map<
+    string,
+    Promise<string | undefined>
+  >();
+  private readonly skillNameCacheTtlMs: number;
+  private readonly skillNameCacheMaxEntries: number;
 
   constructor(
     private readonly httpService: HttpService,
     private readonly configService: ConfigService,
   ) {
+    this.skillNameCacheTtlMs = readNonNegativeInteger(
+      this.configService.get<string>("SKILL_NAME_CACHE_TTL_MS"),
+      DEFAULT_SKILL_NAME_CACHE_TTL_MS,
+    );
+    this.skillNameCacheMaxEntries = readNonNegativeInteger(
+      this.configService.get<string>("SKILL_NAME_CACHE_MAX_ENTRIES"),
+      DEFAULT_SKILL_NAME_CACHE_MAX_ENTRIES,
+    );
+
     const authUrl = this.configService.get<string>(
       "AUTH0_URL",
       "https://topcoder-dev.auth0.com/oauth/token",
@@ -381,8 +426,16 @@ export class SkillsService {
    * and treats hydration as non-fatal. Missing or failed lookups fall back to
    * the raw skill id so detail and history payloads can still be rendered.
    *
+   * Resolved names are cached in memory for `SKILL_NAME_CACHE_TTL_MS`
+   * (default one hour), up to `SKILL_NAME_CACHE_MAX_ENTRIES` ids (default
+   * 5000, oldest evicted first). Ids already being looked up by a concurrent
+   * call share that call instead of starting another. Raw-id fallbacks - a
+   * failed or empty lookup - are never cached, so the next call tries again.
+   *
    * @param skillIds Raw skill ids from engagement.requiredSkills.
    * @returns Map keyed by skill id with hydrated names or raw-id fallbacks.
+   * @throws Error when the M2M credentials are missing or the token cannot be
+   * read, as before caching; such failures are not cached.
    */
   async getSkillNamesByIds(skillIds: string[]): Promise<Map<string, string>> {
     const normalizedSkillIds = Array.from(
@@ -402,6 +455,87 @@ export class SkillsService {
       return skillNamesById;
     }
 
+    const now = Date.now();
+    const sharedLookups: Array<Promise<void>> = [];
+    const idsToFetch: string[] = [];
+
+    normalizedSkillIds.forEach((skillId) => {
+      const cachedName = this.getCachedSkillName(skillId, now);
+      if (cachedName !== undefined) {
+        skillNamesById.set(skillId, cachedName);
+        return;
+      }
+
+      const inFlight = this.inFlightSkillNames.get(skillId);
+      if (inFlight) {
+        sharedLookups.push(
+          inFlight.then((name) => {
+            if (name) {
+              skillNamesById.set(skillId, name);
+            }
+          }),
+        );
+        return;
+      }
+
+      idsToFetch.push(skillId);
+    });
+
+    if (idsToFetch.length) {
+      const lookup = this.fetchSkillNamesByIds(idsToFetch).then((names) => {
+        this.setCachedSkillNames(names);
+        return names;
+      });
+      const lookupsById = new Map<string, Promise<string | undefined>>();
+
+      idsToFetch.forEach((skillId) => {
+        const idLookup = lookup.then((names) => names.get(skillId));
+        // A shared lookup nobody else joins must not surface as an unhandled rejection.
+        idLookup.catch(() => undefined);
+        lookupsById.set(skillId, idLookup);
+        this.inFlightSkillNames.set(skillId, idLookup);
+      });
+
+      const clearInFlight = () => {
+        lookupsById.forEach((idLookup, skillId) => {
+          if (this.inFlightSkillNames.get(skillId) === idLookup) {
+            this.inFlightSkillNames.delete(skillId);
+          }
+        });
+      };
+
+      sharedLookups.push(
+        lookup.then(
+          (names) => {
+            clearInFlight();
+            // Every returned name is kept, including ids the service spelled differently.
+            names.forEach((name, skillId) => skillNamesById.set(skillId, name));
+          },
+          (error: unknown) => {
+            clearInFlight();
+            throw error;
+          },
+        ),
+      );
+    }
+
+    await Promise.all(sharedLookups);
+
+    return skillNamesById;
+  }
+
+  /**
+   * Looks up names for ids not in the cache: one bulk list request, then one
+   * request per id when the bulk request fails.
+   *
+   * @returns Only the names standardized-skills returned, keyed by the id it
+   * returned; ids it did not resolve are absent.
+   * @throws Error when the M2M token cannot be read.
+   */
+  private async fetchSkillNamesByIds(
+    normalizedSkillIds: string[],
+  ): Promise<Map<string, string>> {
+    const skillNamesById = new Map<string, string>();
     const apiBaseUrl = this.configService.get<string>(
       "TOPCODER_API_URL_BASE",
       "https://api.topcoder-dev.com",
@@ -463,6 +597,41 @@ export class SkillsService {
     });
 
     return skillNamesById;
+  }
+
+  private getCachedSkillName(skillId: string, now: number): string | undefined {
+    const entry = this.skillNameCache.get(skillId);
+    if (!entry) {
+      return undefined;
+    }
+
+    if (entry.expiresAt <= now) {
+      this.skillNameCache.delete(skillId);
+      return undefined;
+    }
+
+    return entry.name;
+  }
+
+  private setCachedSkillNames(names: Map<string, string>): void {
+    if (this.skillNameCacheTtlMs <= 0 || this.skillNameCacheMaxEntries <= 0) {
+      return;
+    }
+
+    const expiresAt = Date.now() + this.skillNameCacheTtlMs;
+    names.forEach((name, skillId) => {
+      // Re-inserting moves the id to the newest end of the eviction order.
+      this.skillNameCache.delete(skillId);
+      this.skillNameCache.set(skillId, { expiresAt, name });
+    });
+
+    while (this.skillNameCache.size > this.skillNameCacheMaxEntries) {
+      const oldestSkillId = this.skillNameCache.keys().next().value;
+      if (oldestSkillId === undefined) {
+        break;
+      }
+      this.skillNameCache.delete(oldestSkillId);
+    }
   }
 
   private async getM2MToken(): Promise<string> {
