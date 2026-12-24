@@ -51,6 +51,12 @@ import {
 } from "./dto";
 import { EngagementLeadCalculationsService } from "./engagement-lead-calculations.service";
 import { EngagementLeadsService } from "./engagement-leads.service";
+import { RecaptchaService } from "../integrations/recaptcha.service";
+
+// Must match the actions platform-ui passes to grecaptcha.execute on the intake pages.
+export const INTAKE_RECAPTCHA_ACTION = "engagement_lead_intake";
+export const WIPRO_DIRECT_INTAKE_RECAPTCHA_ACTION =
+  "engagement_lead_intake_wipro_direct";
 
 @ApiTags("Engagement Leads")
 @Controller("engagement-leads")
@@ -62,6 +68,7 @@ export class EngagementLeadsController {
   constructor(
     private readonly engagementLeadsService: EngagementLeadsService,
     private readonly calculationsService: EngagementLeadCalculationsService,
+    private readonly recaptchaService: RecaptchaService,
   ) {}
 
   @Post("intake")
@@ -81,6 +88,10 @@ export class EngagementLeadsController {
   async submitIntake(
     @Body() intakeDto: CreateEngagementLeadIntakeDto,
   ): Promise<EngagementLeadIntakeResponseDto> {
+    await this.recaptchaService.verify(
+      intakeDto.recaptchaToken,
+      INTAKE_RECAPTCHA_ACTION,
+    );
     const lead = await this.engagementLeadsService.createFromIntake(intakeDto);
 
     return {
@@ -107,6 +118,10 @@ export class EngagementLeadsController {
   async submitWiproDirectIntake(
     @Body() intakeDto: CreateWiproDirectEngagementLeadIntakeDto,
   ): Promise<EngagementLeadIntakeResponseDto> {
+    await this.recaptchaService.verify(
+      intakeDto.recaptchaToken,
+      WIPRO_DIRECT_INTAKE_RECAPTCHA_ACTION,
+    );
     const lead =
       await this.engagementLeadsService.createFromWiproDirectIntake(intakeDto);
 

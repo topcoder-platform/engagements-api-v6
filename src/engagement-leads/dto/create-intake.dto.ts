@@ -232,6 +232,15 @@ export class CreateEngagementLeadIntakeDto {
   @IsString()
   @MaxLength(5000)
   additionalRequirements?: string;
+
+  @ApiPropertyOptional({
+    description:
+      "Google reCAPTCHA v3 token for this submission. Required when the API has RECAPTCHA_SECRET configured.",
+  })
+  @IsOptional()
+  @IsString()
+  @MaxLength(4096)
+  recaptchaToken?: string;
 }
 
 export class CreateWiproDirectEngagementLeadIntakeDto extends PickType(
@@ -248,6 +257,7 @@ export class CreateWiproDirectEngagementLeadIntakeDto extends PickType(
     "timeZoneRequirement",
     "remoteWorkAccepted",
     "workLocationRestrictions",
+    "recaptchaToken",
   ] as const,
 ) {
   @ApiPropertyOptional({

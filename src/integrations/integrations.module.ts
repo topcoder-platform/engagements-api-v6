@@ -10,6 +10,7 @@ import { AssignmentOfferEmailService } from "./assignment-offer-email.service";
 import { AssignmentOfferResponseEmailService } from "./assignment-offer-response-email.service";
 import { ApplicationStatusEmailService } from "./application-status-email.service";
 import { IdentityService } from "./identity.service";
+import { RecaptchaService } from "./recaptcha.service";
 
 @Global()
 @Module({
@@ -24,6 +25,7 @@ import { IdentityService } from "./identity.service";
     AssignmentOfferResponseEmailService,
     ApplicationStatusEmailService,
     IdentityService,
+    RecaptchaService,
   ],
   exports: [
     ProjectService,
@@ -35,6 +37,7 @@ import { IdentityService } from "./identity.service";
     AssignmentOfferResponseEmailService,
     ApplicationStatusEmailService,
     IdentityService,
+    RecaptchaService,
   ],
 })
 export class IntegrationsModule {}
