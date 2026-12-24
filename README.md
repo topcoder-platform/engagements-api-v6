@@ -130,8 +130,8 @@ Set the following environment variables (see `.env.example` for defaults):
 | `SENDGRID_ENGAGEMENT_LEAD_SUBMITTED_TEMPLATE_ID` | SendGrid template ID for telling the Flexi Talent Managers a new engagement lead was submitted. Template data: `handle`, `leadId`, `leadUrl`, `leadType`, `accountName`, `roleTitle`. Disabled while empty. |
 | `SENDGRID_ENGAGEMENT_LEAD_SUBMISSION_CONFIRMATION_TEMPLATE_ID` | SendGrid template ID for confirming to the intake form's submitter, at their work email, that the lead was received ([`docs/emails/engagement-lead-submission-confirmation.html`](docs/emails/engagement-lead-submission-confirmation.html)). Template data: `leadId`, `leadName` (role title, or `Lead <id>` without one), `accountName`. Disabled while empty. |
 | `RECAPTCHA_SECRET` | Google reCAPTCHA v3 secret for the public intake endpoints (`POST /engagement-leads/intake` and `/intake/wipro-direct`). When set, each request needs a valid `recaptchaToken` for the action platform-ui uses (`engagement_lead_intake` / `engagement_lead_intake_wipro_direct`). Verification is off while empty. |
-| `RECAPTCHA_MIN_SCORE` | Lowest reCAPTCHA v3 score accepted, 0-1. Defaults to `0.5`. |
-| `RECAPTCHA_ALLOWED_HOSTNAMES` | Optional comma-separated hostnames a reCAPTCHA token may come from (for example `engagements.topcoder.com`). Any hostname is accepted while empty. |
+| `RECAPTCHA_MIN_SCORE` | Lowest reCAPTCHA v3 score accepted, 0-1. Defaults to `0.5`. Applies only when Google returns a score (v3 keys; v2 invisible keys return no score or action). |
+| `RECAPTCHA_ALLOWED_HOSTNAMES` | Comma-separated hostnames a reCAPTCHA token may come from (for example `engagements.topcoder.com`). Any hostname is accepted while empty. Set it in deployed environments, because it is the main check for a v2 key. |
 | `FLEXI_TALENT_MANAGER_ROLE_NAME` | Identity role whose members receive the lead submitted email and the managers' timesheet auto-approved email. Defaults to `Flexi Talent Manager`. |
 | `WORK_APP_BASE_URL` | Optional work app base URL used for the lead link in that email; derived from `TOPCODER_API_URL_BASE` (`https://work.<domain>`) when empty. |
 
