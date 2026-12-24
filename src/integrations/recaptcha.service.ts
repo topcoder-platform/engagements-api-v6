@@ -16,7 +16,7 @@ const FAILED_MESSAGE =
 
 type SiteverifyResponse = {
   success?: boolean;
-  score?: number;
+  score?: number | string;
   action?: string;
   hostname?: string;
   "error-codes"?: string[];
@@ -24,6 +24,11 @@ type SiteverifyResponse = {
 
 /**
  * Verifies Google reCAPTCHA v3 tokens sent by public forms.
+ *
+ * Works with v3 keys (action and score are checked) and v2 invisible keys (siteverify returns
+ * no action or score, so only `success` and the hostname allowlist apply). The shared
+ * topcoder.com key is currently a v2 key, so set `RECAPTCHA_ALLOWED_HOSTNAMES` in deployed
+ * environments.
  *
  * Verification is on when `RECAPTCHA_SECRET` is set. Without it every token is accepted and a
  * warning is logged, so local and test environments work without Google. `RECAPTCHA_MIN_SCORE`
@@ -107,11 +112,13 @@ export class RecaptchaService {
       const codes = (result["error-codes"] ?? []).join(",");
       return `invalid token (${codes || "no error code"})`;
     }
-    if (result.action !== expectedAction) {
+    // v3 keys return action and score. v2 (invisible) keys return neither, so for them the
+    // success flag and the hostname allowlist are the checks.
+    if (result.action !== undefined && result.action !== expectedAction) {
       return `action "${result.action}" does not match "${expectedAction}"`;
     }
     const minScore = this.getMinScore();
-    if (typeof result.score !== "number" || result.score < minScore) {
+    if (result.score !== undefined && !(Number(result.score) >= minScore)) {
       return `score ${result.score} is below ${minScore}`;
     }
     const allowedHostnames = this.getAllowedHostnames();
