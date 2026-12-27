@@ -66,10 +66,21 @@ describe("RecaptchaService", () => {
     ],
     ["another action", { success: true, action: "website_form", score: 0.9 }],
     ["a low score", { success: true, action, score: 0.3 }],
-    ["no score", { success: true, action }],
+    ["a non-numeric score", { success: true, action, score: "high" }],
   ])("rejects %s", async (_label, data) => {
     respond(data);
 
+    await expect(service.verify("tok", action)).rejects.toBeInstanceOf(
+      BadRequestException,
+    );
+  });
+
+  it("accepts a v2 invisible key response, which has no action or score", async () => {
+    config.RECAPTCHA_ALLOWED_HOSTNAMES = "engagements.topcoder.com";
+    respond({ success: true, hostname: "engagements.topcoder.com" });
+    await expect(service.verify("tok", action)).resolves.toBeUndefined();
+
+    respond({ success: true, hostname: "evil.example.com" });
     await expect(service.verify("tok", action)).rejects.toBeInstanceOf(
       BadRequestException,
     );
